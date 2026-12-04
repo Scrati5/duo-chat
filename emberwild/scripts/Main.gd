@@ -25,7 +25,7 @@ var death_box: Control
 var loading_label: Label
 var death_label: Label
 
-var settings := {"render": 8, "shadows": true, "sens": 1.0, "fps": false, "autojump": true}
+var settings := {"render": 7, "scale": 0.75, "shadows": true, "sens": 1.0, "fps": false, "autojump": true}
 var has_save := false
 var _autosave_t := 0.0
 var _biome_t := 0.0
@@ -339,6 +339,7 @@ func _build_settings() -> Control:
 	var v: VBoxContainer = c.get_node("Panel/VBox")
 	_setting_slider(v, "View distance", 4, 14, 1, "render")
 	_setting_slider(v, "Look sensitivity", 0.3, 2.5, 0.05, "sens")
+	_setting_slider(v, "Render scale", 0.5, 1.0, 0.05, "scale")
 	_setting_toggle(v, "Sun shadows", "shadows")
 	_setting_toggle(v, "Auto-jump", "autojump")
 	_setting_toggle(v, "Show FPS", "fps")
@@ -467,6 +468,8 @@ func _respawn() -> void:
 
 func _apply_settings() -> void:
 	world.render_dist = int(settings.render)
+	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+	get_viewport().scaling_3d_scale = float(settings.scale)
 	day_night.set_view(int(settings.render))
 	day_night.set_shadows(settings.shadows)
 	hud.sensitivity = settings.sens

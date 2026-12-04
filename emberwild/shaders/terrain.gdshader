@@ -20,7 +20,7 @@ float vnoise(vec3 p) {
 }
 float fbm(vec3 p) {
 	float a = 0.5, s = 0.0;
-	for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; }
+	for (int i = 0; i < 3; i++) { s += a * vnoise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; }
 	return s;
 }
 float fbm2(vec3 p) {
@@ -49,7 +49,7 @@ void fragment() {
 	vec2 uv = UV;
 	vec3 sp = wpos - wnorm * 0.01;
 	float dist = length(VERTEX);
-	float detail = 1.0 - smoothstep(25.0, 70.0, dist);
+	float detail = 1.0 - smoothstep(14.0, 40.0, dist);
 	vec3 n = normalize(wnorm);
 	float rough = 0.9;
 	float spec = 0.3;
@@ -160,7 +160,7 @@ void fragment() {
 		bevel = smoothstep(0.0, 0.05, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
 	}
 	base *= mix(0.8, 1.0, bevel);
-	if (bumps > 0.0 && detail > 0.0) {
+	if (bumps > 0.0 && detail > 0.01) {
 		vec3 bn = bump(sp, n, bumpf, bumps * detail);
 		NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
 	}

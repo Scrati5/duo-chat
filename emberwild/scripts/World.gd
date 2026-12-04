@@ -318,7 +318,23 @@ func _apply_mesh(c: Chunk, m: Dictionary) -> void:
 		c.mi = MeshInstance3D.new()
 		c.mi.position = Vector3(c.key.x * CS, 0, c.key.y * CS)
 		add_child(c.mi)
+		# Grass/flowers: separate instance that casts no shadows (avoids noisy, flickering ground shadows).
+		var pm := MeshInstance3D.new()
+		pm.name = "Plants"
+		pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pm.visibility_range_end = 64.0
+		pm.visibility_range_end_margin = 8.0
+		pm.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		c.mi.add_child(pm)
 	c.mi.mesh = mesh
+	var plants: MeshInstance3D = c.mi.get_node("Plants")
+	if m.has(3):
+		var pmesh := ArrayMesh.new()
+		pmesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m[3])
+		pmesh.surface_set_material(0, mat_cutout)
+		plants.mesh = pmesh
+	else:
+		plants.mesh = null
 
 func _unload_far() -> void:
 	var lim := render_dist + 3

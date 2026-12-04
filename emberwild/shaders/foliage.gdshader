@@ -45,10 +45,11 @@ void fragment() {
 		vec2 q = uv * (kind == 14 ? 7.0 : 5.0) + rnd * 13.0;
 		float acc = 0.0;
 		float shade = 0.0;
-		for (int ox = -1; ox <= 1; ox++) {
-			for (int oy = -1; oy <= 1; oy++) {
-				vec2 cell = floor(q) + vec2(float(ox), float(oy));
-				vec2 c = cell + vec2(h2(cell), h2(cell + 7.1));
+		vec2 qb = floor(q - 0.5);
+		for (int ox = 0; ox <= 1; ox++) {
+			for (int oy = 0; oy <= 1; oy++) {
+				vec2 cell = qb + vec2(float(ox), float(oy));
+				vec2 c = cell + 0.25 + 0.5 * vec2(h2(cell), h2(cell + 7.1));
 				float ang = h2(cell + 3.3) * 6.2831;
 				vec2 d = q - c;
 				d = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * d;

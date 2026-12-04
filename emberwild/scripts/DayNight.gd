@@ -47,11 +47,13 @@ func setup(we: WorldEnvironment) -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 85.0
-	sun.directional_shadow_split_1 = 0.25
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
-	sun.shadow_blur = 1.6
+	sun.directional_shadow_max_distance = 56.0
+	sun.directional_shadow_split_1 = 0.22
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_fade_start = 0.75
+	sun.shadow_bias = 0.03
+	sun.shadow_normal_bias = 1.6
+	sun.shadow_blur = 2.2
 	add_child(sun)
 	moon = DirectionalLight3D.new()
 	moon.shadow_enabled = false

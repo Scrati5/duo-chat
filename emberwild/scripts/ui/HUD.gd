@@ -21,6 +21,9 @@ var _joy_vec := Vector2.ZERO
 var _look_start_t := 0.0
 var _look_moved := 0.0
 var _look_breaking := false
+var _joy_start_t := 0.0
+var _joy_moved := 0.0
+var _jump_t := 0.0
 var _keys := {}
 var _toasts: Array = []
 var _hurt_flash := 0.0
@@ -50,11 +53,9 @@ func toast(t: String) -> void:
 func _layout() -> void:
 	var vs := size
 	_buttons = {
-		"jump": [Vector2(vs.x - 105, vs.y - 115), 64.0, "JUMP"],
-		"sprint": [Vector2(vs.x - 235, vs.y - 70), 44.0, "RUN"],
-		"mine": [Vector2(vs.x - 105, vs.y - 265), 52.0, "MINE"],
-		"use": [Vector2(vs.x - 245, vs.y - 195), 48.0, "USE"],
-		"eat": [Vector2(vs.x - 360, vs.y - 95), 40.0, "EAT"],
+		"sprint": [Vector2(vs.x - 100, vs.y - 90), 46.0, "RUN"],
+		"use": [Vector2(vs.x - 100, vs.y - 210), 46.0, "USE"],
+		"eat": [Vector2(vs.x - 215, vs.y - 90), 40.0, "EAT"],
 		"menu": [Vector2(vs.x - 48, 46), 30.0, "II"],
 		"bag": [Vector2(vs.x - 118, 46), 30.0, "BAG"],
 		"cam": [Vector2(vs.x - 188, 46), 30.0, "CAM"],
@@ -111,6 +112,8 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 			_touch_owner[e.index] = "joy"
 			_joy_origin = p
 			_joy_vec = Vector2.ZERO
+			_joy_start_t = Time.get_ticks_msec() / 1000.0
+			_joy_moved = 0.0
 		elif not _touch_owner.values().has("look"):
 			_touch_owner[e.index] = "look"
 			_look_start_t = Time.get_ticks_msec() / 1000.0
@@ -122,11 +125,14 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 		match own:
 			"joy":
 				_joy_vec = Vector2.ZERO
+				# Quick tap on the movement side = jump
+				if _joy_moved < 18.0 and Time.get_ticks_msec() / 1000.0 - _joy_start_t < 0.25:
+					_jump_t = 0.18
 			"look":
 				var dt := Time.get_ticks_msec() / 1000.0 - _look_start_t
 				if _look_breaking:
 					player.break_held = false
-				elif _look_moved < 14.0 and dt < 0.3:
+				elif _look_moved < 18.0 and dt < 0.22:
 					player.use_action()
 				_look_breaking = false
 			"", "hotbar":
@@ -137,6 +143,7 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 func _on_drag(e: InputEventScreenDrag) -> void:
 	var own: String = _touch_owner.get(e.index, "")
 	if own == "joy":
+		_joy_moved += e.relative.length()
 		var d := e.position - _joy_origin
 		if d.length() > JOY_R:
 			_joy_origin = e.position - d.normalized() * JOY_R
@@ -205,13 +212,16 @@ func _process(delta: float) -> void:
 		if _k(KEY_A): mv.x -= 1
 		if _k(KEY_D): mv.x += 1
 		player.move_input = mv.limit_length(1.0)
+		if _jump_t > 0.0:
+			_jump_t -= delta
+			player.jump_held = _jump_t > 0.0
 		if not touch_mode or _keys.size() > 0:
 			if _keys.has(KEY_SPACE): player.jump_held = _k(KEY_SPACE)
 			if _keys.has(KEY_SHIFT): player.sprint_on = _k(KEY_SHIFT)
 		# Long-press on the look area = mine
 		if _touch_owner.values().has("look") and not _look_breaking:
 			var dt := Time.get_ticks_msec() / 1000.0 - _look_start_t
-			if dt > 0.3 and _look_moved < 22.0:
+			if dt > 0.22 and _look_moved < 30.0:
 				_look_breaking = true
 				player.break_held = true
 	for t in _toasts:

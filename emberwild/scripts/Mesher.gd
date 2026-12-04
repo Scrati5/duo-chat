@@ -108,7 +108,7 @@ static func _pattern(id: int, d: int) -> int:
 
 static func build(p: PackedByteArray, maxy: int, ox: int, oz: int) -> Dictionary:
 	init()
-	var S := [_surf(), _surf(), _surf()]  # 0 opaque, 1 cutout (plants/leaves/glass), 2 water
+	var S := [_surf(), _surf(), _surf(), _surf()]  # 0 opaque, 1 cutout (leaves/glass), 2 water, 3 plants (no shadows)
 	var opaque := Blocks.OPAQUE
 	var render := Blocks.RENDER
 	var natural := Blocks.NATURAL
@@ -163,7 +163,7 @@ static func build(p: PackedByteArray, maxy: int, ox: int, oz: int) -> Dictionary
 						for c in 4:
 							drop += _lattice(p, i - 1 + LOFF[2 * 4 + c]).w
 						drop *= 0.25
-					_cross(S[1], p, hm, b, i, Vector3(x, y + drop, z), WorldGen.hash3(ox + x, y, oz + z, 9))
+					_cross(S[3], p, hm, b, i, Vector3(x, y + drop, z), WorldGen.hash3(ox + x, y, oz + z, 9))
 				elif rt == Blocks.R_TORCH:
 					var sky := _sky(hm, i)
 					if b == Blocks.TORCH:
@@ -176,7 +176,7 @@ static func build(p: PackedByteArray, maxy: int, ox: int, oz: int) -> Dictionary
 						_box(S[0], Vector3(x + 0.38, y + 0.18, z + 0.08), Vector3(x + 0.62, y + 0.36, z + 0.92), lc, 4, 0.0, sky)
 						_box(S[0], Vector3(x + 0.3, y, z + 0.3), Vector3(x + 0.7, y + 0.12, z + 0.7), Color(1.0, 0.45, 0.12), 0, 1.0, 1.0)
 	var out := {}
-	for s in 3:
+	for s in 4:
 		var sd: Dictionary = S[s]
 		if sd.v.size() > 0:
 			var arr := []

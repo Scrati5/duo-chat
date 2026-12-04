@@ -53,6 +53,7 @@ var break_held := false
 var auto_jump := true
 
 var sprinting := false
+var r_wall_last := false
 var third_person := false
 var target: Dictionary = {}
 var target_mob = null
@@ -241,7 +242,8 @@ func _physics(delta: float) -> void:
 	if in_water:
 		vel.y -= GRAVITY * 0.25 * delta
 		vel.y = maxf(vel.y, -3.0)
-		if jump_held:
+		# Swim up when jumping, or automatically float while submerged unless looking down to dive.
+		if jump_held or (head_in_water and pitch > -0.45) or (in_water and r_wall_last and mv.length() > 0.3):
 			vel.y = minf(vel.y + 18.0 * delta, 3.2)
 		fall_peak = pos.y
 	else:
@@ -254,6 +256,7 @@ func _physics(delta: float) -> void:
 	pos = r.pos
 	vel = r.vel
 	on_ground = r.on_ground
+	r_wall_last = r.hit_wall
 	if r.hit_wall and on_ground and auto_jump and mv.length() > 0.3:
 		# Auto-step: jump if the obstacle is only one block high.
 		var ahead := pos + wish.normalized() * 0.55
