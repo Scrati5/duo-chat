@@ -24,6 +24,8 @@ var _look_breaking := false
 var _joy_start_t := 0.0
 var _joy_moved := 0.0
 var _jump_t := 0.0
+var _hot_slot := -1
+var _hot_t := 0.0
 var _keys := {}
 var _toasts: Array = []
 var _hurt_flash := 0.0
@@ -53,6 +55,7 @@ func toast(t: String) -> void:
 func _layout() -> void:
 	var vs := size
 	_buttons = {
+		"mine": [Vector2(vs.x - 110, vs.y - 360), 66.0, "MINE"],
 		"sprint": [Vector2(vs.x - 100, vs.y - 90), 46.0, "RUN"],
 		"use": [Vector2(vs.x - 100, vs.y - 210), 46.0, "USE"],
 		"eat": [Vector2(vs.x - 215, vs.y - 90), 40.0, "EAT"],
@@ -107,6 +110,8 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 			if _hotbar_rect(i).grow(3).has_point(p):
 				player.select_slot(i)
 				_touch_owner[e.index] = "hotbar"
+				_hot_slot = i
+				_hot_t = Time.get_ticks_msec() / 1000.0
 				return
 		if p.x < size.x * 0.42 and not _touch_owner.values().has("joy"):
 			_touch_owner[e.index] = "joy"
@@ -130,12 +135,12 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 					_jump_t = 0.18
 			"look":
 				var dt := Time.get_ticks_msec() / 1000.0 - _look_start_t
-				if _look_breaking:
-					player.break_held = false
-				elif _look_moved < 18.0 and dt < 0.22:
+				if _look_moved < 18.0 and dt < 0.25:
 					player.use_action()
 				_look_breaking = false
-			"", "hotbar":
+			"hotbar":
+				_hot_slot = -1
+			"":
 				pass
 			_:
 				_press(own, false)
@@ -218,12 +223,16 @@ func _process(delta: float) -> void:
 		if not touch_mode or _keys.size() > 0:
 			if _keys.has(KEY_SPACE): player.jump_held = _k(KEY_SPACE)
 			if _keys.has(KEY_SHIFT): player.sprint_on = _k(KEY_SHIFT)
-		# Long-press on the look area = mine
-		if _touch_owner.values().has("look") and not _look_breaking:
-			var dt := Time.get_ticks_msec() / 1000.0 - _look_start_t
-			if dt > 0.22 and _look_moved < 30.0:
-				_look_breaking = true
-				player.break_held = true
+		# Long-press a hotbar slot = take that item off the hotbar
+		if _hot_slot >= 0 and _touch_owner.values().has("hotbar") and Time.get_ticks_msec() / 1000.0 - _hot_t > 0.6:
+			var it = player.inv.get_slot(_hot_slot)
+			if it != null:
+				var nm := Items.name_of(it.id)
+				if player.inv.stow(_hot_slot):
+					toast("%s moved to backpack" % nm)
+				else:
+					toast("Backpack full - %s discarded" % nm)
+			_hot_slot = -1
 	for t in _toasts:
 		t[1] -= delta
 	_toasts = _toasts.filter(func(t): return t[1] > 0)

@@ -50,7 +50,7 @@ var move_input := Vector2.ZERO
 var jump_held := false
 var sprint_on := false
 var break_held := false
-var auto_jump := true
+var auto_jump := false
 
 var sprinting := false
 var r_wall_last := false

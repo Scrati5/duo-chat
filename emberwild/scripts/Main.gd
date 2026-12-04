@@ -25,7 +25,7 @@ var death_box: Control
 var loading_label: Label
 var death_label: Label
 
-var settings := {"render": 7, "scale": 0.75, "shadows": true, "sens": 1.0, "fps": false, "autojump": true}
+var settings := {"render": 7, "scale": 0.75, "sun_shadows": false, "sens": 1.0, "fps": false, "auto_jump": false}
 var has_save := false
 var _autosave_t := 0.0
 var _biome_t := 0.0
@@ -340,8 +340,8 @@ func _build_settings() -> Control:
 	_setting_slider(v, "View distance", 4, 14, 1, "render")
 	_setting_slider(v, "Look sensitivity", 0.3, 2.5, 0.05, "sens")
 	_setting_slider(v, "Render scale", 0.5, 1.0, 0.05, "scale")
-	_setting_toggle(v, "Sun shadows", "shadows")
-	_setting_toggle(v, "Auto-jump", "autojump")
+	_setting_toggle(v, "Sun shadows", "sun_shadows")
+	_setting_toggle(v, "Auto-jump", "auto_jump")
 	_setting_toggle(v, "Show FPS", "fps")
 	v.add_child(UiKit.button("Back", _close_settings, 360, 24))
 	return c
@@ -471,10 +471,10 @@ func _apply_settings() -> void:
 	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 	get_viewport().scaling_3d_scale = float(settings.scale)
 	day_night.set_view(int(settings.render))
-	day_night.set_shadows(settings.shadows)
+	day_night.set_shadows(settings.sun_shadows)
 	hud.sensitivity = settings.sens
 	hud.show_fps = settings.fps
-	player.auto_jump = settings.autojump
+	player.auto_jump = settings.auto_jump
 	player.camera.far = settings.render * 16.0 + 80.0
 
 # ---------------------------------------------------------------- persistence

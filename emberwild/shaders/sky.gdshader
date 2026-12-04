@@ -8,7 +8,7 @@ uniform vec3 sun_color : source_color = vec3(1.0, 0.9, 0.7);
 uniform float night = 0.0;
 uniform float glow = 0.0;
 
-float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float h3(highp vec3 p) { highp vec3 q = fract(p * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.x + q.y) * q.z); }
 
 void sky() {
 	vec3 d = EYEDIR;

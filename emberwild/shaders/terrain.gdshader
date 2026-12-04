@@ -3,27 +3,27 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 // Procedural "realistic" surface materials. World-space so neighbouring blocks blend seamlessly.
 
-varying vec3 wpos;
+varying highp vec3 wpos;
 varying vec3 wnorm;
 
-float h3(vec3 p) {
-	p = fract(p * 0.3183099 + vec3(0.1, 0.17, 0.13));
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+float h3(highp vec3 p) {
+	highp vec3 q = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yxz + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
-float vnoise(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
+float vnoise(highp vec3 p) {
+	highp vec3 i = floor(p);
+	highp vec3 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
 		mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
-float fbm(vec3 p) {
+float fbm(highp vec3 p) {
 	float a = 0.5, s = 0.0;
 	for (int i = 0; i < 3; i++) { s += a * vnoise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; }
 	return s;
 }
-float fbm2(vec3 p) {
+float fbm2(highp vec3 p) {
 	return vnoise(p) * 0.6 + vnoise(p * 2.1 + 3.3) * 0.4;
 }
 vec3 lin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
@@ -34,7 +34,7 @@ void vertex() {
 }
 
 // Height-field bump: returns world-space normal perturbation.
-vec3 bump(vec3 p, vec3 n, float freq, float strength) {
+vec3 bump(highp vec3 p, vec3 n, float freq, float strength) {
 	float e = 0.06;
 	float h0 = fbm2(p * freq);
 	vec3 g = vec3(fbm2((p + vec3(e,0,0)) * freq) - h0, fbm2((p + vec3(0,e,0)) * freq) - h0, fbm2((p + vec3(0,0,e)) * freq) - h0) / e;
@@ -47,7 +47,7 @@ void fragment() {
 	int pat = int(UV2.x + 0.5);
 	float emit = UV2.y;
 	vec2 uv = UV;
-	vec3 sp = wpos - wnorm * 0.01;
+	highp vec3 sp = wpos - wnorm * 0.01;
 	float dist = length(VERTEX);
 	float detail = 1.0 - smoothstep(14.0, 40.0, dist);
 	vec3 n = normalize(wnorm);
@@ -126,7 +126,13 @@ void fragment() {
 		float ang = atan(sp.z - floor(sp.z) - 0.5, sp.x - floor(sp.x) - 0.5);
 		float f = vnoise(vec3(ang * 3.0 + floor(sp.x) * 7.0, sp.y * 1.3, floor(sp.z) * 3.0));
 		float fiss = smoothstep(0.45, 0.25, abs(f - 0.5) * 2.0);
-		base *= 0.85 + 0.45 * (1.0 - fiss) * (0.8 + 0.2 * vnoise(sp * 8.0)) - 0.25 * fiss;
+		if (dot(base, vec3(0.33)) > 0.45) {
+			// pale bark: smooth with thin dark horizontal marks
+			float mark = step(0.78, vnoise(vec3(ang * 4.0, sp.y * 9.0, floor(sp.x) + floor(sp.z) * 3.0)));
+			base *= (0.92 + 0.08 * vnoise(sp * 6.0)) * (1.0 - 0.7 * mark);
+		} else {
+			base *= 0.85 + 0.45 * (1.0 - fiss) * (0.8 + 0.2 * vnoise(sp * 8.0)) - 0.25 * fiss;
+		}
 		bumpf = 4.0; bumps = 0.3;
 	} else if (pat == 5) {
 		float row = floor(uv.y * 4.0);

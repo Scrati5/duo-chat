@@ -99,6 +99,20 @@ func wear_held() -> bool:
 	changed.emit()
 	return false
 
+## Move a stack out of the hotbar into the backpack. Returns false if it had to be discarded.
+func stow(i: int) -> bool:
+	if slots[i] == null:
+		return true
+	for j in range(HOTBAR, SIZE):
+		if slots[j] == null:
+			slots[j] = slots[i]
+			slots[i] = null
+			changed.emit()
+			return true
+	slots[i] = null
+	changed.emit()
+	return false
+
 func swap(a: int, b: int) -> void:
 	var t = slots[a]
 	slots[a] = slots[b]
