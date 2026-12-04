@@ -29,7 +29,7 @@ void vertex() {
 		float base_fix = kind == 44 ? 1.0 : (1.0 - UV.y);
 		VERTEX.x += sin(TIME * 0.8 + wpos.y * 0.6 + wpos.x * 0.3) * 0.13 * base_fix;
 		VERTEX.z += cos(TIME * 0.6 + wpos.y * 0.5 + wpos.z * 0.3) * 0.1 * base_fix;
-	} else if (kind != 23) {
+	} else if (kind != 23 && kind != 53) {
 		float sway = (1.0 - UV.y);
 		sway *= sway;
 		VERTEX.x += sin(TIME * 1.9 + wpos.x * 0.6 + wpos.z * 0.4) * (0.06 + 0.12 * gust) * sway;
@@ -77,6 +77,9 @@ void fragment() {
 		a = step(abs(fx), (1.0 - y / hgt) * 0.42) * step(y, hgt);
 		vec3 tip = lin(vec3(0.62, 0.7, 0.32));
 		col = mix(col * 0.62, mix(col, tip, h1(cell * 3.1)), smoothstep(0.0, 0.8, y));
+		// wind waves rolling across the field: tips catch the light as gusts pass
+		float wave = sin(dot(wpos.xz, vec2(0.13, 0.09)) - TIME * 1.6) * 0.5 + 0.5;
+		col *= 1.0 + 0.22 * wave * wave * y;
 		back = col * 0.5;
 	} else if (kind == 43) { // seagrass: long ribbon blades
 		float cell = floor(x * 6.0);
@@ -105,6 +108,55 @@ void fragment() {
 		a = max(a, step(abs(x - 0.5), 0.03) * step(y, 0.15));
 		col *= 0.75 + 0.4 * rr;
 		back = col * 0.7;
+	} else if (kind == 52) { // fern: curved fronds with paired leaflets
+		float curve = (y * y) * (rnd - 0.5) * 0.5;
+		float dx = x - 0.5 - curve;
+		float span = (1.0 - y) * 0.38 + 0.03;
+		float leaflet = step(fract(y * 11.0 + abs(dx) * 4.0), 0.62);
+		a = step(abs(dx), span) * leaflet * step(y, 0.97);
+		a = max(a, step(abs(dx), 0.018) * step(y, 0.95));
+		col = mix(col * 0.6, col * 1.15, smoothstep(0.0, 0.8, y));
+		back = col * 0.6;
+	} else if (kind == 53) { // redcap mushroom
+		float stem = step(abs(x - 0.5), 0.07 + 0.02 * (1.0 - y)) * step(y, 0.62);
+		vec2 cp = vec2((x - 0.5) / 0.44, (y - 0.6) / 0.3);
+		float cap = step(length(cp), 1.0) * step(0.5, y);
+		a = max(stem, cap);
+		vec2 sp2 = fract(uv * vec2(6.0, 4.0)) - 0.5;
+		float spot = step(length(sp2), 0.17) * step(0.5, h2(floor(uv * vec2(6.0, 4.0)) + rnd * 9.0));
+		vec3 stemc = lin(vec3(0.92, 0.88, 0.78));
+		col = mix(stemc, mix(col, lin(vec3(1.0, 0.97, 0.9)), spot), cap);
+		back = col * 0.3;
+		rough = 0.5;
+	} else if (kind == 54) { // bluebell: arching stem with nodding bells
+		float arc = (y - 0.2) * (y - 0.2) * 0.5;
+		float stem = step(abs(x - 0.42 - arc), 0.022) * step(y, 0.9);
+		float bells = 0.0;
+		for (int i = 0; i < 4; i++) {
+			float by = 0.5 + float(i) * 0.12;
+			vec2 bp = vec2(x - (0.5 + (by - 0.2) * (by - 0.2) * 0.5) - 0.06, y - by + 0.05);
+			bells = max(bells, step(length(bp * vec2(1.4, 1.0)), 0.06));
+		}
+		a = max(stem, bells);
+		col = mix(lin(vec3(0.3, 0.5, 0.25)), col, bells);
+		back = col * 0.4;
+	} else if (kind == 55) { // reeds with brown seed heads
+		float cell = floor(x * 4.0);
+		float fx = fract(x * 4.0) - 0.5 + sin(y * 2.0 + cell) * 0.08 * y;
+		float hgt = 0.75 + 0.25 * h1(cell + rnd * 11.0);
+		float stalk = step(abs(fx), 0.05) * step(y, hgt);
+		float head = step(abs(fx), 0.11) * step(hgt - 0.22, y) * step(y, hgt - 0.05);
+		a = max(stalk, head);
+		col = mix(col * (0.7 + 0.4 * y), lin(vec3(0.42, 0.28, 0.16)), head);
+		back = col * 0.5;
+	} else if (kind == 56) { // heather: low twiggy bush covered in tiny blooms
+		vec2 p = vec2(x - 0.5, y);
+		float dome = step(length(p * vec2(1.1, 1.2)), 0.55);
+		float twig = step(0.42, vn(uv * 14.0 + rnd * 5.0));
+		float bloom = step(0.62, vn(uv * 22.0 + rnd * 3.0));
+		a = dome * max(twig, bloom);
+		col = mix(lin(vec3(0.25, 0.35, 0.2)), col * (0.8 + 0.4 * y), bloom);
+		back = col * 0.4;
 	} else if (kind == 31 || kind == 32) {
 		float stem = step(abs(x - 0.5 + sin(y * 4.0) * 0.02), 0.025) * step(y, 0.62);
 		vec2 lf = vec2(abs(x - 0.5) - 0.12, y - 0.25);

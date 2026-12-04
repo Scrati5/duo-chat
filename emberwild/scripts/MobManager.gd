@@ -2,13 +2,15 @@ class_name MobManager
 extends Node3D
 ## Creatures: spawning per biome, simple AI, combat, taming and companions.
 
-enum { HARE, FOX, MOSSBACK, TUSKER, GLOOMLING, REEFFISH, RAY, JELLY }
-const NAMES := ["Bramblehare", "Emberfox", "Mossback", "Tusker", "Gloomling", "Reeffin", "Glideray", "Driftbell"]
+enum { HARE, FOX, MOSSBACK, TUSKER, GLOOMLING, REEFFISH, RAY, JELLY, STAG, CRAGHORN, DUNEFOWL, BOGTOAD }
+const NAMES := ["Bramblehare", "Emberfox", "Mossback", "Tusker", "Gloomling", "Reeffin", "Glideray", "Driftbell",
+	"Antlerstag", "Craghorn", "Dunefowl", "Bogtoad"]
 #                half  height speed  hp  dmg
 const STATS := [[0.25, 0.5, 4.2, 4, 0], [0.3, 0.7, 5.2, 10, 3], [0.55, 0.9, 1.6, 24, 0],
-	[0.45, 0.9, 3.8, 16, 3], [0.35, 1.0, 3.4, 14, 3], [0.18, 0.25, 3.2, 3, 0], [0.5, 0.2, 2.4, 8, 0], [0.28, 0.6, 0.7, 6, 2]]
-const TAME_FOOD := {FOX: Items.RAW_MEAT, MOSSBACK: Items.DUSKBERRY, TUSKER: Items.ASHFRUIT}
-const TAME_CHANCE := {FOX: 0.35, MOSSBACK: 0.5, TUSKER: 0.3}
+	[0.45, 0.9, 3.8, 16, 3], [0.35, 1.0, 3.4, 14, 3], [0.18, 0.25, 3.2, 3, 0], [0.5, 0.2, 2.4, 8, 0], [0.28, 0.6, 0.7, 6, 2],
+	[0.4, 1.5, 5.6, 14, 0], [0.35, 0.95, 4.0, 12, 2], [0.2, 0.5, 3.0, 4, 0], [0.2, 0.3, 2.6, 3, 0]]
+const TAME_FOOD := {FOX: Items.RAW_MEAT, MOSSBACK: Items.DUSKBERRY, TUSKER: Items.ASHFRUIT, DUNEFOWL: Items.FIBER, STAG: Items.ASHFRUIT}
+const TAME_CHANCE := {FOX: 0.35, MOSSBACK: 0.5, TUSKER: 0.3, DUNEFOWL: 0.5, STAG: 0.2}
 const PET_NAMES := ["Pip", "Cinder", "Moss", "Bramble", "Juniper", "Flint", "Sorrel", "Tansy", "Rook", "Ember",
 	"Thistle", "Clover", "Nettle", "Wren", "Basil", "Pebble"]
 
@@ -35,6 +37,7 @@ class Mob:
 	var phase := 0.0
 	var mats: Array = []
 	var was_glowing := false
+	var shadow: MeshInstance3D
 
 var world: VoxelWorld
 var player: Player
@@ -80,6 +83,8 @@ func _free(m: Mob) -> void:
 	mobs.erase(m)
 	if m.node:
 		m.node.queue_free()
+	if m.shadow:
+		m.shadow.queue_free()
 
 # ---------------------------------------------------------------- spawning
 
@@ -119,15 +124,18 @@ func _try_spawn() -> void:
 	var biome := player.gen.column(x, z).y
 	var opts: Array = []
 	match biome:
-		WorldGen.MEADOW: opts = [HARE, HARE, TUSKER, MOSSBACK]
-		WorldGen.FOREST: opts = [HARE, FOX, FOX, TUSKER]
-		WorldGen.TAIGA, WorldGen.TUNDRA: opts = [HARE, FOX]
-		WorldGen.MARSH: opts = [MOSSBACK, MOSSBACK, HARE]
-		WorldGen.DESERT, WorldGen.RUST: opts = [TUSKER, HARE]
+		WorldGen.MEADOW: opts = [HARE, HARE, TUSKER, MOSSBACK, STAG, DUNEFOWL, DUNEFOWL]
+		WorldGen.FOREST: opts = [HARE, FOX, FOX, TUSKER, STAG, STAG]
+		WorldGen.TAIGA, WorldGen.TUNDRA: opts = [HARE, FOX, STAG, CRAGHORN]
+		WorldGen.PEAKS: opts = [CRAGHORN, CRAGHORN]
+		WorldGen.MARSH: opts = [MOSSBACK, MOSSBACK, HARE, BOGTOAD, BOGTOAD]
+		WorldGen.DESERT, WorldGen.RUST: opts = [TUSKER, HARE, DUNEFOWL]
 		WorldGen.BEACH: opts = [MOSSBACK]
 		_: opts = [HARE]
 	var t: int = opts[_rng.randi() % opts.size()]
 	var n := 1 + (_rng.randi() % 2 if t != MOSSBACK else 0)
+	if t == DUNEFOWL or t == BOGTOAD:
+		n += 1
 	for i in n:
 		spawn(t, p + Vector3(_rng.randf_range(-1.5, 1.5), 0.2, _rng.randf_range(-1.5, 1.5)))
 
@@ -211,13 +219,14 @@ func _ai(m: Mob, delta: float) -> void:
 		elif dp > 3.5:
 			goal = player.pos
 			run = dp > 7.0
-	elif m.anger_t > 0 and m.type == TUSKER:
+	elif m.anger_t > 0 and (m.type == TUSKER or m.type == CRAGHORN):
 		goal = player.pos
 		run = true
 		if dp < 1.7 and m.attack_cd <= 0:
 			m.attack_cd = 1.2
-			player.damage(STATS[m.type][4], "was gored by a Tusker", m.pos)
-	elif m.fear_t > 0 or (m.type == HARE and dp < 5.0 and player.sprinting) or (m.type == FOX and dp < 4.0 and not m.tamed):
+			player.damage(STATS[m.type][4], "was gored by a Tusker" if m.type == TUSKER else "was butted by a Craghorn", m.pos)
+	elif m.fear_t > 0 or (m.type == HARE and dp < 5.0 and player.sprinting) or (m.type == FOX and dp < 4.0 and not m.tamed) \
+			or (m.type == STAG and dp < 9.0) or (m.type == DUNEFOWL and dp < 2.5) or (m.type == BOGTOAD and dp < 2.0):
 		goal = m.pos - to_player.normalized() * 8.0
 		run = true
 	else:
@@ -259,6 +268,8 @@ func _ai(m: Mob, delta: float) -> void:
 	m.on_ground = r.on_ground
 	if r.hit_wall and (m.on_ground or in_water) and wish != Vector3.ZERO:
 		m.vel.y = 8.0
+	elif m.type == BOGTOAD and m.on_ground and wish != Vector3.ZERO:
+		m.vel.y = 5.5  # toads get around in hops
 	if wish != Vector3.ZERO:
 		var ty := atan2(-wish.x, -wish.z)
 		m.yaw = lerp_angle(m.yaw, ty, minf(1.0, delta * 8.0))
@@ -323,6 +334,16 @@ func _swim(m: Mob, delta: float) -> void:
 		m.hp = 0
 
 func _animate(m: Mob, delta: float) -> void:
+	if m.shadow:
+		var gy := floori(m.pos.y + 0.2)
+		var k := 0
+		while k < 6 and not world.is_solid(floori(m.pos.x), gy - 1, floori(m.pos.z)):
+			gy -= 1
+			k += 1
+		m.shadow.visible = k < 6
+		var hgt := m.pos.y - float(gy)
+		m.shadow.position = Vector3(m.pos.x, float(gy) + 0.03, m.pos.z)
+		m.shadow.scale = Vector3.ONE * clampf(1.0 - hgt * 0.25, 0.4, 1.0)
 	var spd := Vector2(m.vel.x, m.vel.z).length()
 	m.phase += delta * (spd * 3.0 + 0.5)
 	m.node.position = m.pos
@@ -416,7 +437,7 @@ func hit(m: Mob, dmg: float, from: Vector3, attacker) -> void:
 	k = k.normalized() * 5.0
 	m.vel += Vector3(k.x, 4.0, k.z)
 	if attacker != null and not m.tamed:
-		if m.type == TUSKER:
+		if m.type == TUSKER or m.type == CRAGHORN:
 			m.anger_t = 12.0
 		elif m.type != GLOOMLING:
 			m.fear_t = 6.0
@@ -430,6 +451,13 @@ func _drops(m: Mob, p: Player) -> void:
 		MOSSBACK: p.inv.add(Items.RAW_MEAT, 2)
 		TUSKER: p.inv.add(Items.RAW_MEAT, 2 + _rng.randi() % 2)
 		GLOOMLING: p.inv.add(Items.EMBER_COAL, 1 + _rng.randi() % 2)
+		STAG: p.inv.add(Items.RAW_MEAT, 2 + _rng.randi() % 2)
+		CRAGHORN: p.inv.add(Items.RAW_MEAT, 2)
+		DUNEFOWL:
+			p.inv.add(Items.RAW_MEAT, 1)
+			p.inv.add(Items.FIBER, 1)
+		BOGTOAD:
+			if _rng.randf() < 0.5: p.inv.add(Items.FIBER, 1)
 		REEFFISH: p.inv.add(Items.RAW_FISH, 1)
 		RAY: p.inv.add(Items.RAW_FISH, 2)
 		JELLY:
@@ -623,6 +651,89 @@ func _build(m: Mob) -> void:
 			for i in 6:
 				var a := TAU * i / 6.0
 				_mi(root, _cone(0.07, 0.3), body, Vector3(cos(a) * 0.25, 0.12, sin(a) * 0.25), Vector3.ONE, Vector3(PI + sin(a) * 0.3, 0, cos(a) * 0.3))
+		STAG:
+			var coat := _mat(m, Color(0.55, 0.36, 0.2))
+			var light := _mat(m, Color(0.85, 0.75, 0.6))
+			var dark := _mat(m, Color(0.18, 0.12, 0.08), 0.5)
+			var antler := _mat(m, Color(0.85, 0.8, 0.68), 0.5)
+			_mi(root, _box(Vector3(0.42, 0.44, 0.92)), coat, Vector3(0, 0.98, 0))
+			_mi(root, _box(Vector3(0.36, 0.14, 0.7)), light, Vector3(0, 0.78, 0))
+			_mi(root, _sph(0.22), coat, Vector3(0, 0.98, 0.38), Vector3(1, 1, 0.8))
+			var neck := _mi(root, _box(Vector3(0.22, 0.5, 0.24)), coat, Vector3(0, 1.28, -0.42), Vector3.ONE, Vector3(-0.5, 0, 0))
+			_mi(neck, _box(Vector3(0.16, 0.36, 0.06)), light, Vector3(0, 0, -0.12))
+			_mi(root, _box(Vector3(0.24, 0.24, 0.34)), coat, Vector3(0, 1.52, -0.62))
+			_mi(root, _box(Vector3(0.16, 0.15, 0.18)), light, Vector3(0, 1.46, -0.82))
+			_mi(root, _sph(0.04), dark, Vector3(0, 1.5, -0.91))
+			_mi(root, _box(Vector3(0.12, 0.1, 0.06)), _mat(m, Color(0.95, 0.95, 0.92)), Vector3(0, 1.06, 0.48))
+			for sx in [-1.0, 1.0]:
+				_eye(m, root, Vector3(sx * 0.12, 1.57, -0.7), 0.03, Vector3(sx, 0.1, -0.6))
+				_mi(root, _box(Vector3(0.05, 0.16, 0.1)), coat, Vector3(sx * 0.16, 1.66, -0.55), Vector3.ONE, Vector3(0, 0, sx * 0.9))
+				# branching antlers
+				var base_p := Vector3(sx * 0.08, 1.64, -0.6)
+				var a1 := _mi(root, _cyl(0.018, 0.026, 0.42), antler, base_p + Vector3(sx * 0.1, 0.18, 0.04), Vector3.ONE, Vector3(-0.25, 0, -sx * 0.5))
+				_mi(a1, _cyl(0.012, 0.018, 0.2), antler, Vector3(0, 0.05, -0.08), Vector3.ONE, Vector3(-0.9, 0, 0))
+				_mi(a1, _cyl(0.01, 0.016, 0.22), antler, Vector3(0, 0.2, 0), Vector3.ONE, Vector3(0, 0, sx * 0.7))
+				_mi(a1, _cyl(0.008, 0.014, 0.18), antler, Vector3(0, 0.23, 0), Vector3.ONE, Vector3(-0.6, 0, -sx * 0.2))
+			for i in 4:
+				_leg(m, root, Vector3((i % 2) * 0.28 - 0.14, 0.78, -0.32 if i < 2 else 0.32), 0.78, 0.08, coat)
+				_mi(m.legs[m.legs.size() - 1], _box(Vector3(0.1, 0.08, 0.11)), dark, Vector3(0, -0.74, 0))
+		CRAGHORN:
+			var wool := _mat(m, Color(0.88, 0.86, 0.8))
+			var shag := _mat(m, Color(0.78, 0.75, 0.68))
+			var horn := _mat(m, Color(0.42, 0.36, 0.28), 0.5)
+			var hoof := _mat(m, Color(0.2, 0.18, 0.16), 0.5)
+			_mi(root, _box(Vector3(0.4, 0.42, 0.72)), wool, Vector3(0, 0.7, 0))
+			for i in 5:
+				_mi(root, _box(Vector3(0.44, 0.12, 0.14)), shag, Vector3(0, 0.5, -0.28 + i * 0.14), Vector3.ONE, Vector3(0, 0, 0.05 * (i % 2)))
+			_mi(root, _box(Vector3(0.24, 0.26, 0.3)), wool, Vector3(0, 0.95, -0.42))
+			_mi(root, _box(Vector3(0.16, 0.14, 0.14)), shag, Vector3(0, 0.88, -0.6))
+			_mi(root, _box(Vector3(0.08, 0.16, 0.06)), shag, Vector3(0, 0.75, -0.58))
+			for sx in [-1.0, 1.0]:
+				_eye(m, root, Vector3(sx * 0.12, 1.0, -0.52), 0.026, Vector3(sx, 0, -0.6))
+				_mi(root, _box(Vector3(0.12, 0.04, 0.06)), wool, Vector3(sx * 0.17, 1.02, -0.4), Vector3.ONE, Vector3(0, 0, sx * 0.3))
+				# curled horns
+				for k in 4:
+					var ang := k * 0.9
+					_mi(root, _sph(0.055 - k * 0.008), horn, Vector3(sx * (0.1 + k * 0.025), 1.12 + sin(ang) * 0.09, -0.38 + cos(ang) * 0.1 - 0.1))
+			_mi(root, _box(Vector3(0.08, 0.08, 0.08)), wool, Vector3(0, 0.82, 0.38))
+			for i in 4:
+				_leg(m, root, Vector3((i % 2) * 0.26 - 0.13, 0.5, -0.24 if i < 2 else 0.24), 0.5, 0.1, wool)
+				_mi(m.legs[m.legs.size() - 1], _box(Vector3(0.11, 0.07, 0.11)), hoof, Vector3(0, -0.47, 0))
+		DUNEFOWL:
+			var feath := _mat(m, Color(0.78, 0.62, 0.42))
+			var darkf := _mat(m, Color(0.45, 0.32, 0.2))
+			var orange := _mat(m, Color(0.95, 0.6, 0.2), 0.5)
+			var red := _mat(m, Color(0.85, 0.15, 0.12))
+			_mi(root, _sph(0.17), feath, Vector3(0, 0.32, 0.02), Vector3(1, 0.9, 1.25))
+			_mi(root, _sph(0.1), feath, Vector3(0, 0.52, -0.15))
+			_mi(root, _cone(0.035, 0.08), orange, Vector3(0, 0.51, -0.26), Vector3.ONE, Vector3(-PI / 2, 0, 0))
+			for k in 3:
+				_mi(root, _box(Vector3(0.02, 0.05, 0.03)), red, Vector3(0, 0.62, -0.19 + k * 0.035))
+			_mi(root, _sph(0.025), red, Vector3(0, 0.45, -0.22), Vector3(0.8, 1.4, 0.8))
+			for sx in [-1.0, 1.0]:
+				_eye(m, root, Vector3(sx * 0.07, 0.55, -0.2), 0.016, Vector3(sx, 0, -0.5))
+				_mi(root, _sph(0.11), darkf, Vector3(sx * 0.14, 0.34, 0.02), Vector3(0.35, 0.8, 1.2))
+			for k in 5:
+				_mi(root, _box(Vector3(0.03, 0.22, 0.06)), darkf if k % 2 == 0 else feath, Vector3((k - 2) * 0.035, 0.46, 0.22), Vector3.ONE, Vector3(0.5, 0, (k - 2) * 0.2))
+			for i in 2:
+				_leg(m, root, Vector3(i * 0.12 - 0.06, 0.2, 0.02), 0.2, 0.03, orange)
+				_mi(m.legs[m.legs.size() - 1], _box(Vector3(0.07, 0.015, 0.09)), orange, Vector3(0, -0.2, -0.02))
+		BOGTOAD:
+			var skin := _mat(m, Color(0.42, 0.5, 0.28), 0.5)
+			var belly := _mat(m, Color(0.82, 0.8, 0.6), 0.5)
+			var wart := _mat(m, Color(0.32, 0.38, 0.2), 0.5)
+			_mi(root, _sph(0.16), skin, Vector3(0, 0.15, 0), Vector3(1.2, 0.7, 1.1))
+			_mi(root, _sph(0.14), belly, Vector3(0, 0.1, -0.02), Vector3(1.1, 0.5, 1.0))
+			_mi(root, _box(Vector3(0.22, 0.012, 0.02)), _mat(m, Color(0.15, 0.12, 0.1)), Vector3(0, 0.13, -0.18))
+			for k in 6:
+				_mi(root, _sph(0.022), wart, Vector3(_rng.randf_range(-0.12, 0.12), 0.24, _rng.randf_range(-0.05, 0.13)))
+			for sx in [-1.0, 1.0]:
+				_mi(root, _sph(0.05), skin, Vector3(sx * 0.08, 0.24, -0.1))
+				_eye(m, root, Vector3(sx * 0.08, 0.27, -0.13), 0.03, Vector3(sx * 0.4, 0.3, -1))
+				_mi(root, _sph(0.08), skin, Vector3(sx * 0.15, 0.08, 0.1), Vector3(0.7, 0.6, 1.3))
+				_mi(root, _box(Vector3(0.08, 0.015, 0.1)), skin, Vector3(sx * 0.18, 0.01, 0.2))
+			for i in 2:
+				_leg(m, root, Vector3(i * 0.18 - 0.09, 0.1, -0.1), 0.1, 0.035, skin)
 		REEFFISH:
 			var schemes := [[Color(1.0, 0.5, 0.15), Color(1, 1, 1)], [Color(0.2, 0.45, 0.95), Color(1.0, 0.85, 0.2)],
 				[Color(1.0, 0.85, 0.2), Color(0.2, 0.2, 0.25)], [Color(0.6, 0.3, 0.85), Color(1.0, 0.75, 0.3)]]
@@ -684,6 +795,25 @@ func _build(m: Mob) -> void:
 				var a := TAU * i / 3.0
 				_mi(root, _box(Vector3(0.04, 0.3, 0.012)), bell, Vector3(cos(a) * 0.05, 0.3, sin(a) * 0.05), Vector3.ONE, Vector3(0, a, 0))
 	root.position = m.pos
+	if not is_aquatic(m.type) and m.type != GLOOMLING:
+		m.shadow = MeshInstance3D.new()
+		var q := QuadMesh.new()
+		var st: Array = STATS[m.type]
+		q.size = Vector2.ONE * (float(st[0]) * 3.2)
+		q.orientation = PlaneMesh.FACE_Y
+		m.shadow.mesh = q
+		m.shadow.material_override = _shadow_mat()
+		m.shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m.shadow)
+
+var _shmat: ShaderMaterial
+func _shadow_mat() -> ShaderMaterial:
+	if _shmat == null:
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nrender_mode unshaded, blend_mix, depth_draw_never, cull_disabled;\nvoid fragment() { float d = length(UV - 0.5) * 2.0; ALBEDO = vec3(0.0); ALPHA = (1.0 - smoothstep(0.35, 1.0, d)) * 0.42; }"
+		_shmat = ShaderMaterial.new()
+		_shmat.shader = sh
+	return _shmat
 
 func _cyl(t: float, b: float, h: float) -> CylinderMesh:
 	var c := CylinderMesh.new()

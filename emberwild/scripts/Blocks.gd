@@ -6,7 +6,8 @@ enum { AIR, GRASS, DIRT, STONE, RUBBLE, SAND, SANDSTONE, GRAVEL, SNOW, ICE, CLAY
 	COAL_ORE, IRON_ORE, GLIMMER_ORE, GLASS, BRICK, WORKBENCH, KILN, CAMPFIRE, TORCH, FIRE,
 	TALL_GRASS, FLOWER_RED, FLOWER_GOLD, BERRY_BUSH, DRY_BUSH, MUD, MOSS_STONE, DEEPSTONE,
 	RUST_SAND, OCHRE, DARK_PLANKS, THATCH, ASH_PILE,
-	SEAGRASS, KELP, SEA_FAN, CORAL_RED, CORAL_BLUE, CORAL_GOLD, SEASTONE, CHEST, GLOWSHELL, COUNT }
+	SEAGRASS, KELP, SEA_FAN, CORAL_RED, CORAL_BLUE, CORAL_GOLD, SEASTONE, CHEST, GLOWSHELL,
+	FERN, MUSHROOM, BLUEBELL, REED, HEATHER, COUNT }
 
 enum { R_NONE, R_CUBE, R_CROSS, R_WATER, R_TORCH }
 enum { T_NONE, T_PICK, T_AXE, T_SHOVEL }
@@ -108,6 +109,11 @@ static func init() -> void:
 	_def(SEASTONE, "Seastone", Color.html("#4f6a6c"), Color.html("#486264"), Color.html("#415a5c"), R_CUBE, true, true, 2.4, T_PICK, 1, SEASTONE)
 	_def(CHEST, "Sunken Chest", Color.html("#6e4a2a"), Color.html("#6a4628"), Color.html("#5e3e22"), R_CUBE, true, true, 1.2, T_AXE, 0, -1)
 	_def(GLOWSHELL, "Glowshell", Color.html("#bfe8e0"), Color.html("#b4ded6"), Color.html("#a8d2ca"), R_CUBE, true, true, 0.6, T_PICK, 0, GLOWSHELL, 0.0, 7.0, 0.6)
+	_def(FERN, "Fern", Color.html("#4f8a3a"), Color.html("#4f8a3a"), Color.html("#4f8a3a"), R_CROSS, false, false, 0.05, T_NONE, 0, -1, 0.35)
+	_def(MUSHROOM, "Redcap", Color.html("#c8322a"), Color.html("#c8322a"), Color.html("#c8322a"), R_CROSS, false, false, 0.05, T_NONE, 0, MUSHROOM, 0.2)
+	_def(BLUEBELL, "Bluebell", Color.html("#6a6ae0"), Color.html("#6a6ae0"), Color.html("#6a6ae0"), R_CROSS, false, false, 0.05, T_NONE, 0, BLUEBELL, 0.4)
+	_def(REED, "Reed", Color.html("#7a9a4a"), Color.html("#7a9a4a"), Color.html("#7a9a4a"), R_CROSS, false, false, 0.05, T_NONE, 0, -1, 0.5)
+	_def(HEATHER, "Heather", Color.html("#a0509a"), Color.html("#a0509a"), Color.html("#a0509a"), R_CROSS, false, false, 0.05, T_NONE, 0, HEATHER, 0.4)
 
 	for id in [SEAGRASS, KELP, SEA_FAN]:
 		WET[id] = 1

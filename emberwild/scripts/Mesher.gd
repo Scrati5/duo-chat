@@ -405,6 +405,21 @@ static func _cross(s: Dictionary, p: PackedByteArray, hm: PackedInt32Array, b: i
 	elif b == Blocks.SEA_FAN:
 		hgt = 0.85
 		w = 0.45
+	elif b == Blocks.REED:
+		hgt = 1.3 + r * 0.4
+		w = 0.42
+		quads = 3
+	elif b == Blocks.FERN:
+		hgt = 0.7 + r * 0.3
+		w = 0.6
+		quads = 3
+	elif b == Blocks.MUSHROOM:
+		hgt = 0.42
+		w = 0.26
+	elif b == Blocks.HEATHER:
+		hgt = 0.5
+		w = 0.5
+		quads = 3
 	for q in quads:
 		var ang := r * TAU + PI * q / quads
 		var dv := Vector3(cos(ang), 0, sin(ang)) * w

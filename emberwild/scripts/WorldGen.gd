@@ -224,19 +224,34 @@ func generate(cx: int, cz: int) -> Dictionary:
 				MARSH: dens = 0.012
 				DESERT: dens = 0.006
 				TUNDRA: dens = 0.002
-				RUST: dens = 0.0
+				RUST: dens = 0.004
+			var shrub := false
 			if r >= dens:
-				continue
+				# Low leafy shrubs between the trees.
+				if (biome == FOREST or biome == MEADOW or biome == MARSH) and r < dens + (0.012 if biome == FOREST else 0.004):
+					shrub = true
+				else:
+					continue
 			var lx := ix - M
 			var lz := iz - M
 			var r2 := hash3(wx, 8, wz, 78)
 			var top_ok := true
 			if lx >= 0 and lx < CS and lz >= 0 and lz < CS:
 				var tb := data[(lx * CS + lz) * H + h]
-				top_ok = tb == Blocks.GRASS or tb == Blocks.SNOW or tb == Blocks.SAND or tb == Blocks.MUD
+				top_ok = tb == Blocks.GRASS or tb == Blocks.SNOW or tb == Blocks.SAND or tb == Blocks.MUD or tb == Blocks.RUST_SAND
 			if not top_ok:
 				continue
 			var th := 0
+			if shrub:
+				var lid := Blocks.LEAVES_PALE if biome == MEADOW else Blocks.LEAVES_ASH
+				for dx in range(-1, 2):
+					for dz in range(-1, 2):
+						if (dx == 0 and dz == 0) or hash3(wx + dx, h, wz + dz, 88) < 0.55:
+							_put(data, lx + dx, h + 1, lz + dz, lid, false)
+				if r2 < 0.5:
+					_put(data, lx, h + 2, lz, lid, false)
+				maxy = maxi(maxy, h + 3)
+				continue
 			match biome:
 				FOREST, MEADOW, MARSH:
 					if r2 < 0.3 and biome == FOREST:
@@ -245,6 +260,8 @@ func generate(cx: int, cz: int) -> Dictionary:
 						th = _tree_ash(data, lx, h + 1, lz, r2)
 				TAIGA, TUNDRA:
 					th = _tree_fir(data, lx, h + 1, lz, r2)
+				RUST:
+					th = _tree_umbrella(data, lx, h + 1, lz, r2)
 				DESERT:
 					var ch := 2 + int(r2 * 3.0)
 					for y in ch:
@@ -331,19 +348,34 @@ func _plant(data: PackedByteArray, base: int, h: int, top: int, biome: int, wx: 
 			elif r < 0.48: id = Blocks.FLOWER_GOLD
 			elif r < 0.5: id = Blocks.FLOWER_RED
 			elif r < 0.505: id = Blocks.BERRY_BUSH
+			elif r < 0.52: id = Blocks.BLUEBELL
+			elif r < 0.523: id = Blocks.MUSHROOM
 		FOREST:
 			if r < 0.3: id = Blocks.TALL_GRASS
 			elif r < 0.315: id = Blocks.BERRY_BUSH
 			elif r < 0.33: id = Blocks.FLOWER_RED
+			elif r < 0.44: id = Blocks.FERN
+			elif r < 0.46: id = Blocks.MUSHROOM
+			elif r < 0.475: id = Blocks.BLUEBELL
 		TAIGA:
 			if top == Blocks.GRASS and r < 0.2: id = Blocks.TALL_GRASS
 			elif r < 0.08: id = Blocks.BERRY_BUSH
+			elif top == Blocks.GRASS and r < 0.3: id = Blocks.FERN
+			elif r < 0.31: id = Blocks.MUSHROOM
+			elif top == Blocks.SNOW and r < 0.36: id = Blocks.HEATHER
+		TUNDRA:
+			if r < 0.05: id = Blocks.HEATHER
 		MARSH:
 			if r < 0.3 and top == Blocks.GRASS: id = Blocks.TALL_GRASS
+			elif r < 0.45: id = Blocks.REED
+			elif r < 0.47: id = Blocks.MUSHROOM
+		BEACH:
+			if r < 0.03: id = Blocks.REED
 		DESERT, RUST:
 			if r < 0.02: id = Blocks.DRY_BUSH
 		PEAKS:
 			if top == Blocks.STONE and r < 0.03: data[base + h] = Blocks.GRAVEL
+			elif top == Blocks.SNOW and r < 0.02: id = Blocks.HEATHER
 	if id != Blocks.AIR:
 		data[base + h + 1] = id
 
@@ -380,6 +412,28 @@ func _tree_pale(data: PackedByteArray, x: int, y: int, z: int, r: float) -> int:
 	for i in th + 1:
 		_put(data, x, y + i, z, Blocks.LOG_PALE, true)
 	return th + 3
+
+## Flat-topped savanna tree with a leaning trunk and a wide thin canopy.
+func _tree_umbrella(data: PackedByteArray, x: int, y: int, z: int, r: float) -> int:
+	var th := 5 + int(r * 3.0)
+	var lean := Vector2i(1 if r > 0.5 else -1, 0) if fmod(r * 13.0, 1.0) < 0.5 else Vector2i(0, 1 if r > 0.5 else -1)
+	var tx := x
+	var tz := z
+	for i in th:
+		if i == th / 2:
+			tx += lean.x
+			tz += lean.y
+		_put(data, tx, y + i, tz, Blocks.LOG_ASH, true)
+	var cy := y + th
+	for dx in range(-3, 4):
+		for dz in range(-3, 4):
+			var d := Vector2(dx, dz).length()
+			if d <= 3.2 and hash3(tx + dx, cy, tz + dz, 9) > (d - 2.4) * 0.9:
+				_put(data, tx + dx, cy, tz + dz, Blocks.LEAVES_ASH, false)
+			if d <= 1.8:
+				_put(data, tx + dx, cy + 1, tz + dz, Blocks.LEAVES_ASH, false)
+	_put(data, tx, cy, tz, Blocks.LOG_ASH, true)
+	return th + 2
 
 func _tree_fir(data: PackedByteArray, x: int, y: int, z: int, r: float) -> int:
 	var th := 7 + int(r * 5.0)
