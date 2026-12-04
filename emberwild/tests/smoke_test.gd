@@ -12,6 +12,7 @@ func _initialize() -> void:
 func _process(_delta: float) -> bool:
 	frames += 1
 	if phase == 0 and frames > 5:
+		main._new_world(12345)
 		main._hide_all()
 		main._start_loading()
 		phase = 1
@@ -98,8 +99,12 @@ func _run() -> void:
 	_check("mine stone -> rubble", p.inv.count(Blocks.RUBBLE) == before + 1 and w.get_blockv(target) == Blocks.AIR)
 	print("break time stone with pick: ", p.break_time(Blocks.STONE), " hand: ", (func(): p.select_slot(5); return p.break_time(Blocks.STONE)).call())
 	# Raycast
-	var hit := w.raycast(p.eye_pos(), Vector3.DOWN, 6.0)
-	_check("raycast down hits ground", not hit.is_empty())
+	var rp := base + Vector3i(0, 6, 0)
+	w.set_block(rp, Blocks.PLANKS)
+	var hit := w.raycast(Vector3(rp) + Vector3(0.5, 3.5, 0.5), Vector3.DOWN, 6.0)
+	_check("raycast down hits block", not hit.is_empty() and hit.pos == rp and hit.normal == Vector3i(0, 1, 0))
+	var hit2 := w.raycast(Vector3(rp) + Vector3(-2.5, 0.5, 0.5), Vector3.RIGHT, 6.0)
+	_check("raycast sideways", not hit2.is_empty() and hit2.pos == rp and hit2.normal == Vector3i(-1, 0, 0))
 	# Save / load
 	main.save_game()
 	_check("save file", FileAccess.file_exists(main.SAVE_PATH))

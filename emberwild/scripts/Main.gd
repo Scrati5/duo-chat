@@ -94,8 +94,12 @@ var _shot_t := 0.0
 func _debug_shot(delta: float) -> void:
 	if _shot_path == "":
 		return
-	if state == S_PLAY or cust_ui.visible:
+	if state == S_PLAY or cust_ui.visible or state == S_TITLE or state == S_MENU:
 		_shot_t += delta
+		if _shot_t > 3.0 and _shot_t - delta <= 3.0 and "inv" in OS.get_cmdline_user_args():
+			for id in [Blocks.LOG_ASH, Blocks.PLANKS, Items.STICK, Blocks.RUBBLE, Items.EMBER_COAL, Items.TOOL_BASE, Items.DUSKBERRY, Blocks.TORCH, Items.CUP_WATER]:
+				player.inv.add(id, 6)
+			_open_inventory()
 		if _shot_yaw != INF:
 			player.yaw = _shot_yaw
 		if _shot_t > 4.0:
@@ -143,18 +147,17 @@ func _process(delta: float) -> void:
 		S_TITLE:
 			_orbit += delta * 0.05
 			player.yaw = _orbit
-			player.pitch = -0.15
+			player.pitch = -0.22
 			player._update_visuals(delta)
-			player.position = player.pos
+			player.position = player.pos + Vector3(0, 14, 0)
+			player.viewmodel.visible = false
+			player.highlight.visible = false
 		S_LOADING:
 			player._update_visuals(delta)
 			var n := world.loaded_count()
 			loading_label.text = "Shaping the land... %d" % n
 			if world.is_area_ready(player.pos, 2):
-				var top := world.surface_y(floori(player.pos.x), floori(player.pos.z))
-				if player.pos.y < top + 1:
-					player.pos.y = top + 1.05
-					player.fall_peak = player.pos.y
+				_settle_player()
 				loading_label.visible = false
 				_set_state(S_PLAY)
 				if not _tips_shown:
@@ -174,6 +177,32 @@ func _process(delta: float) -> void:
 				hud.biome_name = WorldGen.BIOME_NAMES[gen.column(floori(player.pos.x), floori(player.pos.z)).y]
 		S_MENU, S_DEAD:
 			player._update_visuals(delta)
+
+## Put the player on solid ground with headroom (not inside or on top of a tree).
+func _settle_player() -> void:
+	var bx := floori(player.pos.x)
+	var bz := floori(player.pos.z)
+	if not VoxelPhysics._overlaps(world, player.pos, Player.HALF, Player.HEIGHT) and \
+			VoxelPhysics._overlaps(world, player.pos - Vector3(0, 0.3, 0), Player.HALF, Player.HEIGHT):
+		return
+	for r in range(0, 8):
+		for dx in range(-r, r + 1):
+			for dz in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r:
+					continue
+				var x := bx + dx
+				var z := bz + dz
+				var y := WorldGen.H - 2
+				while y > 1:
+					var b := world.get_block(x, y, z)
+					if Blocks.SOLID[b] == 1 and b not in [Blocks.LEAVES_ASH, Blocks.LEAVES_FIR, Blocks.LEAVES_PALE, Blocks.LOG_ASH, Blocks.LOG_FIR, Blocks.LOG_PALE]:
+						break
+					y -= 1
+				if not world.is_solid(x, y + 1, z) and not world.is_solid(x, y + 2, z) and world.get_block(x, y + 1, z) != Blocks.WATER:
+					player.pos = Vector3(x + 0.5, y + 1.02, z + 0.5)
+					player.fall_peak = player.pos.y
+					player.vel = Vector3.ZERO
+					return
 
 func _set_state(s: int) -> void:
 	state = s
