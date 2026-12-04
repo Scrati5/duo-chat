@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 
 varying highp vec3 wpos;
 varying flat int kind;
@@ -111,6 +111,13 @@ void fragment() {
 	} else {
 		a = 1.0;
 	}
+	// Grass cards seen edge-on gave NaN/black lighting on the phone GPU. Bend the normal toward world-up
+	// (stable, soft lighting like real grass) and keep it facing the camera side.
+	vec3 up_v = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	vec3 nf = NORMAL;  // already flipped for back faces by the engine
+	float upw = is_leaf(kind) ? 0.35 : 0.8;
+	vec3 nn = mix(nf, up_v, upw);
+	NORMAL = dot(nn, nn) > 1e-4 ? normalize(nn) : up_v;
 	ALBEDO = col * (0.4 + 0.6 * COLOR.a);
 	ALPHA = a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

@@ -575,8 +575,19 @@ func _place(id: int) -> void:
 	var at := world.get_blockv(p)
 	if at != Blocks.AIR and at != Blocks.WATER and Blocks.RENDER[at] != Blocks.R_CROSS:
 		return
+	var lift := false
 	if Blocks.SOLID[id] == 1 and VoxelPhysics.box_hits_block(pos, HALF, HEIGHT, p):
-		return
+		# Pillar up: a block under your feet while you're in the air lifts you onto it, if there's headroom.
+		var top := float(p.y + 1)
+		if on_ground or pos.y < float(p.y) + 0.05 or top - pos.y > 0.95:
+			return
+		var feet := Vector3(pos.x, top + 0.001, pos.z)
+		for x in range(floori(feet.x - HALF), floori(feet.x + HALF) + 1):
+			for z in range(floori(feet.z - HALF), floori(feet.z + HALF) + 1):
+				for y in range(floori(feet.y), floori(feet.y + HEIGHT) + 1):
+					if Vector3i(x, y, z) != p and world.is_solid(x, y, z):
+						return
+		lift = true
 	if Blocks.SOLID[id] == 1 and mobs and mobs.any_in_block(p):
 		return
 	if Blocks.RENDER[id] == Blocks.R_CROSS or id == Blocks.TORCH or id == Blocks.CAMPFIRE:
@@ -584,6 +595,9 @@ func _place(id: int) -> void:
 			return
 	if world.set_block(p, id):
 		inv.consume_held(1)
+		if lift:
+			pos.y = float(p.y + 1) + 0.001
+			vel.y = maxf(vel.y, 0.0)
 
 func eat_held() -> void:
 	var held := inv.held_id()

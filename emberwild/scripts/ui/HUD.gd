@@ -121,7 +121,7 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 			_joy_vec = Vector2.ZERO
 			_joy_start_t = Time.get_ticks_msec() / 1000.0
 			_joy_moved = 0.0
-		elif _tap_pending > 0.0 and p.distance_to(_tap_pos) < 140.0:
+		elif _tap_pending > 0.0 and p.distance_to(_tap_pos) < 140.0 and player.on_ground:
 			# Second tap on the right side: jump (hold to keep jumping / swim up), and cancel the pending use.
 			_tap_pending = 0.0
 			_touch_owner[e.index] = "jumptap"
@@ -141,8 +141,12 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 			"look":
 				var dt := Time.get_ticks_msec() / 1000.0 - _look_start_t
 				if _look_moved < 18.0 and dt < 0.25:
-					_tap_pending = DOUBLE_TAP
-					_tap_pos = p
+					if player.on_ground:
+						_tap_pending = DOUBLE_TAP
+						_tap_pos = p
+					else:
+						# Airborne: can't jump again anyway, so place/use right away (pillar jumping).
+						player.use_action()
 				_look_breaking = false
 			"jumptap":
 				player.jump_held = false
