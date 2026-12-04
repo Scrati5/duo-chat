@@ -1,0 +1,327 @@
+class_name HUD
+extends Control
+## In-game overlay: stat bars, hotbar, crosshair, multi-touch controls + keyboard/mouse fallback.
+
+var player: Player
+var day_night: DayNight
+var mobs: MobManager
+var active := false
+var touch_mode := true
+var sensitivity := 1.0
+var show_fps := false
+var biome_name := ""
+
+signal open_inventory
+signal open_pause
+
+var _buttons := {}           # name -> [center, radius, label]
+var _touch_owner := {}       # touch index -> "joy" / "look" / button name
+var _joy_origin := Vector2.ZERO
+var _joy_vec := Vector2.ZERO
+var _look_start_t := 0.0
+var _look_moved := 0.0
+var _look_breaking := false
+var _keys := {}
+var _toasts: Array = []
+var _hurt_flash := 0.0
+var _font: Font
+
+const JOY_R := 90.0
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_font = ThemeDB.fallback_font
+	touch_mode = OS.has_feature("android") or OS.has_feature("ios") or DisplayServer.is_touchscreen_available()
+
+func bind(p: Player, dn: DayNight, m: MobManager) -> void:
+	player = p
+	day_night = dn
+	mobs = m
+	p.toast.connect(toast)
+	m.toast.connect(toast)
+	p.hurt.connect(func(_a): _hurt_flash = 1.0)
+
+func toast(t: String) -> void:
+	_toasts.append([t, 3.5])
+	if _toasts.size() > 4:
+		_toasts.pop_front()
+
+func _layout() -> void:
+	var vs := size
+	_buttons = {
+		"jump": [Vector2(vs.x - 105, vs.y - 115), 64.0, "JUMP"],
+		"sprint": [Vector2(vs.x - 235, vs.y - 70), 44.0, "RUN"],
+		"mine": [Vector2(vs.x - 105, vs.y - 265), 52.0, "MINE"],
+		"use": [Vector2(vs.x - 245, vs.y - 195), 48.0, "USE"],
+		"eat": [Vector2(vs.x - 360, vs.y - 95), 40.0, "EAT"],
+		"menu": [Vector2(vs.x - 48, 46), 30.0, "II"],
+		"bag": [Vector2(vs.x - 118, 46), 30.0, "BAG"],
+		"cam": [Vector2(vs.x - 188, 46), 30.0, "CAM"],
+	}
+
+func _hotbar_rect(i: int) -> Rect2:
+	var s := 66.0
+	var gap := 6.0
+	var total := Inventory.HOTBAR * s + (Inventory.HOTBAR - 1) * gap
+	var x0 := (size.x - total) * 0.5
+	return Rect2(Vector2(x0 + i * (s + gap), size.y - s - 14), Vector2(s, s))
+
+func release_all() -> void:
+	_touch_owner.clear()
+	_joy_vec = Vector2.ZERO
+	_keys.clear()
+	if player:
+		player.move_input = Vector2.ZERO
+		player.jump_held = false
+		player.break_held = false
+
+# ---------------------------------------------------------------- input
+
+func _input(event: InputEvent) -> void:
+	if not active or player == null:
+		return
+	if event is InputEventScreenTouch:
+		touch_mode = true
+		_on_touch(event)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		_on_drag(event)
+		get_viewport().set_input_as_handled()
+	elif not touch_mode or not DisplayServer.is_touchscreen_available():
+		_desktop_input(event)
+
+func _on_touch(e: InputEventScreenTouch) -> void:
+	var p := e.position
+	if e.pressed:
+		for bn in _buttons:
+			var b: Array = _buttons[bn]
+			if bn == "eat" and not Items.is_consumable(player.inv.held_id()):
+				continue
+			if p.distance_to(b[0]) <= b[1] + 10.0:
+				_touch_owner[e.index] = bn
+				_press(bn, true)
+				return
+		for i in Inventory.HOTBAR:
+			if _hotbar_rect(i).grow(3).has_point(p):
+				player.select_slot(i)
+				_touch_owner[e.index] = "hotbar"
+				return
+		if p.x < size.x * 0.42 and not _touch_owner.values().has("joy"):
+			_touch_owner[e.index] = "joy"
+			_joy_origin = p
+			_joy_vec = Vector2.ZERO
+		elif not _touch_owner.values().has("look"):
+			_touch_owner[e.index] = "look"
+			_look_start_t = Time.get_ticks_msec() / 1000.0
+			_look_moved = 0.0
+			_look_breaking = false
+	else:
+		var own: String = _touch_owner.get(e.index, "")
+		_touch_owner.erase(e.index)
+		match own:
+			"joy":
+				_joy_vec = Vector2.ZERO
+			"look":
+				var dt := Time.get_ticks_msec() / 1000.0 - _look_start_t
+				if _look_breaking:
+					player.break_held = false
+				elif _look_moved < 14.0 and dt < 0.3:
+					player.use_action()
+				_look_breaking = false
+			"", "hotbar":
+				pass
+			_:
+				_press(own, false)
+
+func _on_drag(e: InputEventScreenDrag) -> void:
+	var own: String = _touch_owner.get(e.index, "")
+	if own == "joy":
+		var d := e.position - _joy_origin
+		if d.length() > JOY_R:
+			_joy_origin = e.position - d.normalized() * JOY_R
+			d = d.normalized() * JOY_R
+		_joy_vec = d / JOY_R
+	elif own == "look" or own == "mine":
+		_look_moved += e.relative.length()
+		player.look(e.relative * 0.0048 * sensitivity)
+
+func _press(bn: String, down: bool) -> void:
+	match bn:
+		"jump": player.jump_held = down
+		"mine": player.break_held = down
+		"sprint":
+			if down: player.sprint_on = not player.sprint_on
+		"use":
+			if down: player.use_action()
+		"eat":
+			if down: player.eat_held()
+		"bag":
+			if down: open_inventory.emit()
+		"menu":
+			if down: open_pause.emit()
+		"cam":
+			if down: player.third_person = not player.third_person
+
+func _desktop_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		player.look(event.relative * 0.0025 * sensitivity)
+	elif event is InputEventMouseButton:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and event.pressed:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			return
+		match event.button_index:
+			MOUSE_BUTTON_LEFT: player.break_held = event.pressed
+			MOUSE_BUTTON_RIGHT:
+				if event.pressed: player.use_action()
+			MOUSE_BUTTON_WHEEL_UP:
+				if event.pressed: player.select_slot((player.inv.selected + 7) % 8)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				if event.pressed: player.select_slot((player.inv.selected + 1) % 8)
+	elif event is InputEventKey and not event.echo:
+		_keys[event.physical_keycode] = event.pressed
+		if event.pressed:
+			match event.physical_keycode:
+				KEY_E, KEY_TAB: open_inventory.emit()
+				KEY_ESCAPE: open_pause.emit()
+				KEY_F5: player.third_person = not player.third_person
+				KEY_Q: player.eat_held()
+				KEY_F3: show_fps = not show_fps
+				KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
+					player.select_slot(event.physical_keycode - KEY_1)
+
+func _k(code: int) -> bool:
+	return _keys.get(code, false)
+
+# ---------------------------------------------------------------- frame
+
+func _process(delta: float) -> void:
+	_layout()
+	if active and player:
+		var mv := _joy_vec
+		mv.y = -mv.y
+		if _k(KEY_W): mv.y += 1
+		if _k(KEY_S): mv.y -= 1
+		if _k(KEY_A): mv.x -= 1
+		if _k(KEY_D): mv.x += 1
+		player.move_input = mv.limit_length(1.0)
+		if not touch_mode or _keys.size() > 0:
+			if _keys.has(KEY_SPACE): player.jump_held = _k(KEY_SPACE)
+			if _keys.has(KEY_SHIFT): player.sprint_on = _k(KEY_SHIFT)
+		# Long-press on the look area = mine
+		if _touch_owner.values().has("look") and not _look_breaking:
+			var dt := Time.get_ticks_msec() / 1000.0 - _look_start_t
+			if dt > 0.3 and _look_moved < 22.0:
+				_look_breaking = true
+				player.break_held = true
+	for t in _toasts:
+		t[1] -= delta
+	_toasts = _toasts.filter(func(t): return t[1] > 0)
+	_hurt_flash = maxf(0.0, _hurt_flash - delta * 2.0)
+	queue_redraw()
+
+func _draw() -> void:
+	if not active or player == null:
+		return
+	var vs := size
+	# Overlays
+	if player.head_in_water:
+		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.05, 0.25, 0.45, 0.35))
+	if player.is_burning():
+		draw_rect(Rect2(Vector2.ZERO, vs), Color(1.0, 0.4, 0.05, 0.18))
+	if _hurt_flash > 0:
+		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.8, 0.0, 0.0, _hurt_flash * 0.3))
+	if player.health <= 5:
+		var pulse := 0.12 + 0.08 * sin(Time.get_ticks_msec() / 200.0)
+		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.6, 0.0, 0.0, pulse), false, 40.0)
+	# Crosshair
+	var c := vs * 0.5
+	if not player.third_person or true:
+		draw_line(c - Vector2(11, 0), c + Vector2(11, 0), Color(1, 1, 1, 0.85), 2.5)
+		draw_line(c - Vector2(0, 11), c + Vector2(0, 11), Color(1, 1, 1, 0.85), 2.5)
+	# Stat bars
+	var y := 18.0
+	_bar(Vector2(18, y), player.health / 20.0, Color(0.9, 0.22, 0.25), "Health", "%d" % ceil(player.health)); y += 30
+	_bar(Vector2(18, y), player.food / 20.0, Color(0.95, 0.6, 0.2), "Food", "%d" % player.food); y += 30
+	_bar(Vector2(18, y), player.water / 20.0, Color(0.25, 0.6, 0.98), "Water", "%d" % player.water); y += 30
+	_bar(Vector2(18, y), player.stamina / 100.0, Color(0.95, 0.85, 0.25) if not player.sprinting else Color(1.0, 1.0, 0.5), "Stamina", "%d" % player.stamina); y += 30
+	if player.air < 10.0:
+		_bar(Vector2(18, y), player.air / 10.0, Color(0.7, 0.9, 1.0), "Air", ""); y += 30
+	# Clock + biome
+	var info := "%s   %s" % [day_night.clock_text(), biome_name]
+	_text(Vector2(vs.x - 240 - _font.get_string_size(info, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, 54), info, 18, UiKit.TEXT)
+	if show_fps:
+		_text(Vector2(18, y + 20), "FPS %d" % Engine.get_frames_per_second(), 18, Color(0.7, 1, 0.7))
+	# Target info
+	var tip := ""
+	if player.target_mob:
+		var m = player.target_mob
+		var nm: String = MobManager.NAMES[m.type]
+		if m.tamed:
+			tip = "%s (%s)  - tap to %s" % [m.pet_name, nm, "follow" if m.sitting else "sit"]
+		elif MobManager.TAME_FOOD.has(m.type):
+			tip = "%s  - feed %s to tame" % [nm, Items.name_of(MobManager.TAME_FOOD[m.type])]
+		else:
+			tip = nm
+	elif not player.target.is_empty():
+		tip = Blocks.NAME[player.target.id]
+	if tip != "":
+		var w := _font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_style_box(UiKit.sb(Color(0, 0, 0, 0.45), 10, 0, Color.TRANSPARENT, 0), Rect2(Vector2(c.x - w * 0.5 - 12, 12), Vector2(w + 24, 32)))
+		_text(Vector2(c.x - w * 0.5, 35), tip, 18, UiKit.TEXT)
+	# Hotbar
+	for i in Inventory.HOTBAR:
+		var r := _hotbar_rect(i)
+		var sel := i == player.inv.selected
+		draw_style_box(UiKit.sb(Color(0.08, 0.06, 0.06, 0.7), 12, 3 if sel else 2, UiKit.ACCENT if sel else Color(0.5, 0.38, 0.3, 0.6), 0), r.grow(4 if sel else 0))
+		var s = player.inv.get_slot(i)
+		if s != null:
+			ItemIcon.draw_item(self, s.id, r.grow(-11), s.n, s.dur, Items.max_durability(s.id))
+	var held = player.inv.held()
+	if held != null:
+		var hn := Items.name_of(held.id)
+		var hw := _font.get_string_size(hn, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		_text(Vector2(c.x - hw * 0.5, _hotbar_rect(0).position.y - 12), hn, 18, UiKit.TEXT)
+	# Toasts
+	var ty := _hotbar_rect(0).position.y - 44
+	for i in range(_toasts.size() - 1, -1, -1):
+		var t: Array = _toasts[i]
+		var a := clampf(t[1], 0.0, 1.0)
+		var w := _font.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		draw_style_box(UiKit.sb(Color(0.1, 0.07, 0.06, 0.7 * a), 10, 0, Color.TRANSPARENT, 0), Rect2(Vector2(c.x - w * 0.5 - 14, ty - 24), Vector2(w + 28, 32)))
+		_text(Vector2(c.x - w * 0.5, ty - 2), t[0], 19, Color(1, 0.95, 0.85, a))
+		ty -= 38
+	# Touch controls
+	if touch_mode:
+		if _touch_owner.values().has("joy"):
+			draw_circle(_joy_origin, JOY_R, Color(1, 1, 1, 0.12))
+			draw_arc(_joy_origin, JOY_R, 0, TAU, 48, Color(1, 1, 1, 0.35), 3.0, true)
+			draw_circle(_joy_origin + _joy_vec * JOY_R, 38, Color(1, 1, 1, 0.45))
+		else:
+			var hint := Vector2(170, vs.y - 170)
+			draw_arc(hint, JOY_R, 0, TAU, 48, Color(1, 1, 1, 0.15), 3.0, true)
+			draw_circle(hint, 30, Color(1, 1, 1, 0.12))
+		for bn in _buttons:
+			var b: Array = _buttons[bn]
+			if bn == "eat" and not Items.is_consumable(player.inv.held_id()):
+				continue
+			var on: bool = _touch_owner.values().has(bn) or (bn == "sprint" and player.sprint_on) or (bn == "cam" and player.third_person)
+			var col := Color(0.95, 0.52, 0.2, 0.55) if on else Color(0.1, 0.08, 0.08, 0.42)
+			draw_circle(b[0], b[1], col)
+			draw_arc(b[0], b[1], 0, TAU, 40, Color(1, 0.9, 0.8, 0.5), 2.5, true)
+			var fs := 18 if b[1] > 35 else 15
+			var lw := _font.get_string_size(b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			_text(b[0] + Vector2(-lw * 0.5, fs * 0.35), b[2], fs, Color(1, 0.97, 0.9, 0.95))
+
+func _bar(p: Vector2, f: float, col: Color, label: String, val: String) -> void:
+	var w := 210.0
+	var h := 20.0
+	draw_style_box(UiKit.sb(Color(0, 0, 0, 0.5), 8, 0, Color.TRANSPARENT, 0), Rect2(p, Vector2(w, h)))
+	if f > 0.0:
+		draw_style_box(UiKit.sb(col, 8, 0, Color.TRANSPARENT, 0), Rect2(p, Vector2(maxf(w * clampf(f, 0, 1), 12), h)))
+	_text(p + Vector2(8, 15), label, 14, Color(1, 1, 1, 0.95))
+	_text(p + Vector2(w + 8, 16), val, 16, UiKit.TEXT)
+
+func _text(p: Vector2, t: String, fs: int, col: Color) -> void:
+	draw_string_outline(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.7 * col.a))
+	draw_string(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
