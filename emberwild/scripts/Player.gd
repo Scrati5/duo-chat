@@ -67,6 +67,11 @@ var viewmodel: Node3D
 var vm_item: Node3D
 var vm_arm: MeshInstance3D
 var _vm_swing := 0.0
+var _stroke := -1.0        # 0..1 progress of a swing, -1 idle
+var _mining_now := false
+var _kick := 0.0
+var _debris: Array[CPUParticles3D] = []
+var _debris_i := 0
 var highlight: MeshInstance3D
 var crack: MeshInstance3D
 var _crack_mat: StandardMaterial3D
@@ -102,30 +107,35 @@ func set_look(l: Dictionary) -> void:
 func _build_viewmodel(l: Dictionary) -> void:
 	for c in viewmodel.get_children():
 		c.queue_free()
-	vm_arm = MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 0.07
-	cm.height = 0.5
-	vm_arm.mesh = cm
 	var top: Dictionary = l.top
 	var sleeve: bool = int(top.style) in [1, 2, 4]
-	var m := StandardMaterial3D.new()
-	m.albedo_color = top.a if sleeve else l.skin
-	vm_arm.material_override = m
-	vm_arm.rotation = Vector3(-1.2, 0.15, 0.0)
-	vm_arm.position = Vector3(0.05, -0.08, 0.15)
+	var arm_mat := StandardMaterial3D.new()
+	arm_mat.albedo_color = top.a if sleeve else l.skin
+	arm_mat.roughness = 0.8
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = l.skin
+	skin.roughness = 0.6
+	# Forearm pointing forward from just off-screen, fist at the end holding the item.
+	vm_arm = MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = 0.052
+	cm.height = 0.6
+	vm_arm.mesh = cm
+	vm_arm.material_override = arm_mat
+	vm_arm.rotation = Vector3(-PI / 2 + 0.5, 0.35, 0.0)
+	vm_arm.position = Vector3(0.03, -0.06, -0.2)
 	vm_arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	viewmodel.add_child(vm_arm)
-	var hand := MeshInstance3D.new()
+	var fist := MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = 0.075
-	sm.height = 0.15
-	hand.mesh = sm
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = l.skin
-	hand.material_override = hm
-	hand.position = Vector3(0, 0.27, 0)
-	vm_arm.add_child(hand)
+	sm.radius = 0.078
+	sm.height = 0.14
+	fist.mesh = sm
+	fist.material_override = skin
+	fist.position = Vector3(-0.04, 0.09, -0.47)
+	fist.scale = Vector3(1.0, 0.9, 1.15)
+	fist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	viewmodel.add_child(fist)
 	_refresh_vm_item()
 
 func _refresh_vm_item() -> void:
@@ -135,9 +145,9 @@ func _refresh_vm_item() -> void:
 	var id := inv.held_id()
 	if id > 0:
 		vm_item = ItemMesh.make(id)
-		vm_item.position = Vector3(-0.02, 0.02, -0.12)
-		vm_item.rotation = Vector3(-0.3, 0.4, 0.1)
-		vm_item.scale = Vector3.ONE * 0.85
+		vm_item.position = Vector3(-0.05, 0.12, -0.5)
+		vm_item.rotation = Vector3(0.25, 0.35, 0.15) if not Items.is_block(id) else Vector3(0.2, 0.5, 0.0)
+		vm_item.scale = Vector3.ONE * 0.9
 		viewmodel.add_child(vm_item)
 
 func _on_inv_changed() -> void:
@@ -199,7 +209,9 @@ func tick(delta: float) -> void:
 	_physics(delta)
 	_survival(delta)
 	_update_target()
+	_mining_now = false
 	_mining(delta)
+	_update_stroke(delta)
 	_update_visuals(delta)
 	_hurt_cd -= delta
 	_drink_cd -= delta
@@ -397,9 +409,7 @@ func _mining(delta: float) -> void:
 		return
 	var t := break_time(id)
 	_break_prog += delta / maxf(t, 0.05)
-	_vm_swing = fmod(_vm_swing + delta * 3.0, 1.0)
-	if fmod(_break_prog * 4.0, 1.0) < delta * 4.0 / maxf(t, 0.05):
-		model.swing()
+	_mining_now = true
 	crack.visible = true
 	crack.global_position = Vector3(p) + Vector3(0.5, 0.5, 0.5)
 	_crack_mat.albedo_color = Color(0, 0, 0, clampf(_break_prog, 0, 1) * 0.55)
@@ -467,8 +477,7 @@ func use_action() -> void:
 	if dead:
 		return
 	var held := inv.held_id()
-	model.swing()
-	_vm_swing = 0.5
+	_start_stroke()
 	if target_mob:
 		if mobs.interact(target_mob, self, held):
 			return
@@ -551,8 +560,7 @@ func attack_mob(m) -> void:
 	if _attack_cd > 0:
 		return
 	_attack_cd = 0.45
-	model.swing()
-	_vm_swing = 0.5
+	_start_stroke()
 	var held := inv.held_id()
 	var dmg := Items.attack_damage(held)
 	if sprinting:
@@ -607,10 +615,85 @@ func _update_visuals(delta: float) -> void:
 			_bob += delta * spd * 2.0
 		var bob := Vector3(sin(_bob) * 0.012, absf(cos(_bob)) * 0.018, 0)
 		camera.position = bob
-		_vm_swing = maxf(0.0, _vm_swing - delta * 2.5)
-		var sw := sin(_vm_swing * PI * 2.0) * 0.5 if _vm_swing > 0 else 0.0
-		viewmodel.position = Vector3(0.34 + sin(_bob * 0.5) * 0.015, -0.33 - absf(sin(_bob * 0.5)) * 0.012, -0.55)
-		viewmodel.rotation = Vector3(-absf(sw) * 0.9, sw * 0.3, 0)
+		var v := _stroke_curve()
+		var bob_x := sin(_bob * 0.5) * 0.02
+		var bob_y := -absf(sin(_bob * 0.5)) * 0.018
+		viewmodel.position = Vector3(0.4 + bob_x - v.y * 0.1, -0.4 + bob_y + v.x * 0.08, -0.1 - absf(v.y) * 0.14)
+		viewmodel.rotation = Vector3(v.x, v.y * 0.55, -v.y * 0.35)
+		camera.rotation.x = -_kick * 0.025
+	_kick = maxf(0.0, _kick - delta * 8.0)
+
+## Returns (pitch, across) offsets of the swing: wind up, fast strike, slower recovery.
+func _stroke_curve() -> Vector2:
+	if _stroke < 0.0:
+		return Vector2.ZERO
+	var p := _stroke
+	if p < 0.3:
+		var k := p / 0.3
+		return Vector2(0.75 * k * (2.0 - k), -0.2 * k)
+	elif p < 0.48:
+		var k := (p - 0.3) / 0.18
+		k = k * k
+		return Vector2(lerpf(0.75, -1.15, k), lerpf(-0.2, 0.9, k))
+	var k := (p - 0.48) / 0.52
+	k = 1.0 - (1.0 - k) * (1.0 - k)
+	return Vector2(lerpf(-1.15, 0.0, k), lerpf(0.9, 0.0, k))
+
+func _start_stroke() -> void:
+	if _stroke < 0.0 or _stroke > 0.6:
+		_stroke = 0.0
+		model.stroke(0.0)
+
+func _update_stroke(delta: float) -> void:
+	if _mining_now and _stroke < 0.0:
+		_stroke = 0.0
+	if _stroke < 0.0:
+		return
+	var prev := _stroke
+	_stroke += delta * 2.6
+	if prev < 0.42 and _stroke >= 0.42:
+		_impact()
+	if _stroke >= 1.0:
+		_stroke = 0.0 if _mining_now else -1.0
+	model.stroke(_stroke if _stroke >= 0.0 else -1.0)
+
+func _impact() -> void:
+	if target.is_empty():
+		return
+	_kick = 1.0
+	var id: int = target.id
+	var p: Vector3 = Vector3(target.pos) + Vector3(0.5, 0.5, 0.5) + Vector3(target.normal) * 0.52
+	if _debris.is_empty():
+		for i in 4:
+			var cp := CPUParticles3D.new()
+			cp.emitting = false
+			cp.one_shot = true
+			cp.amount = 16
+			cp.lifetime = 0.7
+			cp.explosiveness = 0.95
+			cp.direction = Vector3.UP
+			cp.spread = 70.0
+			cp.initial_velocity_min = 1.5
+			cp.initial_velocity_max = 3.8
+			cp.gravity = Vector3(0, -14, 0)
+			cp.scale_amount_min = 0.5
+			cp.scale_amount_max = 1.2
+			var bm := BoxMesh.new()
+			bm.size = Vector3.ONE * 0.07
+			var mat := StandardMaterial3D.new()
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = 0.9
+			bm.material = mat
+			cp.mesh = bm
+			cp.top_level = true
+			add_child(cp)
+			_debris.append(cp)
+	var d := _debris[_debris_i]
+	_debris_i = (_debris_i + 1) % _debris.size()
+	d.global_position = p
+	d.direction = Vector3(target.normal) + Vector3.UP * 0.5
+	d.color = Blocks.C_SIDE[id] if id > 0 and id < Blocks.COUNT else Color.GRAY
+	d.restart()
 
 # ---------------------------------------------------------------- save
 

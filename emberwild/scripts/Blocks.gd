@@ -24,6 +24,7 @@ static var DROP := PackedInt32Array()
 static var FLAME := PackedFloat32Array()   # chance per fire tick to catch
 static var LIGHT := PackedFloat32Array()   # omni light range (0 = none)
 static var EMIT := PackedFloat32Array()    # self-illumination in mesh
+static var NATURAL := PackedByteArray()   # terrain that gets smoothed into slopes
 static var _ready := false
 
 static func _def(id: int, name: String, top: Color, side: Color, bot: Color, render: int, solid: bool,
@@ -52,7 +53,7 @@ static func init() -> void:
 	C_TOP.resize(COUNT); C_SIDE.resize(COUNT); C_BOT.resize(COUNT)
 	RENDER.resize(COUNT); SOLID.resize(COUNT); OPAQUE.resize(COUNT); HARD.resize(COUNT)
 	TOOL.resize(COUNT); TIER.resize(COUNT); DROP.resize(COUNT); FLAME.resize(COUNT)
-	LIGHT.resize(COUNT); EMIT.resize(COUNT)
+	LIGHT.resize(COUNT); EMIT.resize(COUNT); NATURAL.resize(COUNT)
 	_def(AIR, "Air", Color(0,0,0,0), Color(0,0,0,0), Color(0,0,0,0), R_NONE, false, false, 0, T_NONE, 0, -1)
 	_def(GRASS, "Turf", Color.html("#78a852"), Color.html("#86643f"), Color.html("#7a5a3a"), R_CUBE, true, true, 0.7, T_SHOVEL, 0, DIRT, 0.05)
 	_def(DIRT, "Loam", Color.html("#80603f"), Color.html("#80603f"), Color.html("#80603f"), R_CUBE, true, true, 0.6, T_SHOVEL, 0, DIRT)
@@ -64,7 +65,7 @@ static func init() -> void:
 	_def(SNOW, "Frost Turf", Color.html("#f2f6fb"), Color.html("#9c8a74"), Color.html("#7a5a3a"), R_CUBE, true, true, 0.6, T_SHOVEL, 0, DIRT)
 	_def(ICE, "Rime", Color.html("#a9d4f0"), Color.html("#9ccbea"), Color.html("#93c2e0"), R_CUBE, true, true, 0.8, T_PICK, 0, -1)
 	_def(CLAY, "Clay", Color.html("#9fa7b5"), Color.html("#98a0ae"), Color.html("#9099a6"), R_CUBE, true, true, 0.6, T_SHOVEL, 0, CLAY)
-	_def(LOG_ASH, "Ashwood Log", Color.html("#b39466"), Color.html("#6b4f33"), Color.html("#b39466"), R_CUBE, true, true, 1.8, T_AXE, 0, LOG_ASH, 0.02)
+	_def(LOG_ASH, "Ashwood Log", Color.html("#b39466"), Color.html("#7d6044"), Color.html("#b39466"), R_CUBE, true, true, 1.8, T_AXE, 0, LOG_ASH, 0.02)
 	_def(LEAVES_ASH, "Ashwood Leaves", Color.html("#4d8f3a"), Color.html("#4a8a37"), Color.html("#3f7a30"), R_CUBE, true, true, 0.25, T_NONE, 0, -1, 0.15)
 	_def(LOG_FIR, "Fir Log", Color.html("#9d7a52"), Color.html("#4a3523"), Color.html("#9d7a52"), R_CUBE, true, true, 1.8, T_AXE, 0, LOG_FIR, 0.02)
 	_def(LEAVES_FIR, "Fir Needles", Color.html("#2f6448"), Color.html("#2c5e44"), Color.html("#25523a"), R_CUBE, true, true, 0.25, T_NONE, 0, -1, 0.15)
@@ -83,7 +84,7 @@ static func init() -> void:
 	_def(CAMPFIRE, "Campfire", Color.html("#6a4a2e"), Color.html("#4a3320"), Color.html("#4a3320"), R_TORCH, true, false, 0.8, T_AXE, 0, CAMPFIRE, 0.0, 10.0, 0.8)
 	_def(TORCH, "Torch", Color.html("#ffd36b"), Color.html("#7a5532"), Color.html("#7a5532"), R_TORCH, false, false, 0.05, T_NONE, 0, TORCH, 0.0, 9.0, 1.0)
 	_def(FIRE, "Fire", Color.html("#ff8a2a"), Color.html("#ff8a2a"), Color.html("#ff8a2a"), R_NONE, false, false, 0.05, T_NONE, 0, -1, 0.0, 8.0, 1.0)
-	_def(TALL_GRASS, "Tall Grass", Color.html("#7cbc54"), Color.html("#7cbc54"), Color.html("#7cbc54"), R_CROSS, false, false, 0.05, T_NONE, 0, -1, 0.5)
+	_def(TALL_GRASS, "Tall Grass", Color.html("#6f9e45"), Color.html("#6f9e45"), Color.html("#6f9e45"), R_CROSS, false, false, 0.05, T_NONE, 0, -1, 0.32)
 	_def(FLOWER_RED, "Embercup", Color.html("#e0483a"), Color.html("#e0483a"), Color.html("#e0483a"), R_CROSS, false, false, 0.05, T_NONE, 0, FLOWER_RED, 0.4)
 	_def(FLOWER_GOLD, "Sunbell", Color.html("#f2c230"), Color.html("#f2c230"), Color.html("#f2c230"), R_CROSS, false, false, 0.05, T_NONE, 0, FLOWER_GOLD, 0.4)
 	_def(BERRY_BUSH, "Duskberry Bush", Color.html("#3f7a3a"), Color.html("#3f7a3a"), Color.html("#3f7a3a"), R_CROSS, false, false, 0.2, T_NONE, 0, 270, 0.4)
@@ -96,6 +97,18 @@ static func init() -> void:
 	_def(DARK_PLANKS, "Fir Planks", Color.html("#7e5a38"), Color.html("#755332"), Color.html("#6c4c2e"), R_CUBE, true, true, 1.5, T_AXE, 0, DARK_PLANKS, 0.04)
 	_def(THATCH, "Thatch", Color.html("#d2b05a"), Color.html("#c7a450"), Color.html("#bb9848"), R_CUBE, true, true, 0.4, T_NONE, 0, THATCH, 0.3)
 	_def(ASH_PILE, "Ash", Color.html("#59575a"), Color.html("#535154"), Color.html("#4d4b4e"), R_CUBE, true, true, 0.4, T_SHOVEL, 0, -1)
+
+	for id in [GRASS, DIRT, STONE, SAND, SANDSTONE, GRAVEL, SNOW, CLAY, MUD, RUST_SAND, OCHRE, MOSS_STONE, COAL_ORE, IRON_ORE, GLIMMER_ORE, RUBBLE]:
+		NATURAL[id] = 1
+	# Foliage and trunks no longer hide neighbouring faces (rendered as cut-out canopies / round trunks).
+	for id in [LEAVES_ASH, LEAVES_FIR, LEAVES_PALE, LOG_ASH, LOG_FIR, LOG_PALE]:
+		OPAQUE[id] = 0
+
+static func is_log(id: int) -> bool:
+	return id == LOG_ASH or id == LOG_FIR or id == LOG_PALE
+
+static func is_leaves(id: int) -> bool:
+	return id == LEAVES_ASH or id == LEAVES_FIR or id == LEAVES_PALE
 
 static func is_ore(id: int) -> bool:
 	return id == COAL_ORE or id == IRON_ORE or id == GLIMMER_ORE

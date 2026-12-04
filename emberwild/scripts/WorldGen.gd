@@ -227,16 +227,16 @@ func _plant(data: PackedByteArray, base: int, h: int, top: int, biome: int, wx: 
 	var id := Blocks.AIR
 	match biome:
 		MEADOW:
-			if r < 0.22: id = Blocks.TALL_GRASS
-			elif r < 0.25: id = Blocks.FLOWER_GOLD
-			elif r < 0.27: id = Blocks.FLOWER_RED
-			elif r < 0.275: id = Blocks.BERRY_BUSH
+			if r < 0.45: id = Blocks.TALL_GRASS
+			elif r < 0.48: id = Blocks.FLOWER_GOLD
+			elif r < 0.5: id = Blocks.FLOWER_RED
+			elif r < 0.505: id = Blocks.BERRY_BUSH
 		FOREST:
-			if r < 0.12: id = Blocks.TALL_GRASS
-			elif r < 0.135: id = Blocks.BERRY_BUSH
-			elif r < 0.15: id = Blocks.FLOWER_RED
+			if r < 0.3: id = Blocks.TALL_GRASS
+			elif r < 0.315: id = Blocks.BERRY_BUSH
+			elif r < 0.33: id = Blocks.FLOWER_RED
 		TAIGA:
-			if top == Blocks.GRASS and r < 0.06: id = Blocks.TALL_GRASS
+			if top == Blocks.GRASS and r < 0.2: id = Blocks.TALL_GRASS
 			elif r < 0.08: id = Blocks.BERRY_BUSH
 		MARSH:
 			if r < 0.3 and top == Blocks.GRASS: id = Blocks.TALL_GRASS

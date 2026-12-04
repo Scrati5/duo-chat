@@ -29,30 +29,29 @@ func setup(we: WorldEnvironment) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
-	env.tonemap_white = 6.0
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.3
 	env.glow_enabled = true
-	env.glow_intensity = 0.6
+	env.glow_intensity = 0.7
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.1
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_curve = 1.6
 	env.fog_sky_affect = 0.0
-	env.fog_sun_scatter = 0.25
+	env.fog_sun_scatter = 0.35
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.0
-	env.adjustment_contrast = 1.04
+	env.adjustment_contrast = 1.06
 	we.environment = env
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 72.0
+	sun.directional_shadow_max_distance = 85.0
 	sun.directional_shadow_split_1 = 0.25
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
-	sun.shadow_blur = 1.2
+	sun.shadow_blur = 1.6
 	add_child(sun)
 	moon = DirectionalLight3D.new()
 	moon.shadow_enabled = false
@@ -97,7 +96,7 @@ func _process(delta: float) -> void:
 	if sun_dir.y > -0.05:
 		sun.visible = true
 		sun.look_at_from_position(Vector3.ZERO, -sun_dir, Vector3.UP if absf(sun_dir.y) < 0.99 else Vector3.FORWARD)
-		sun.light_energy = daylight * 1.35
+		sun.light_energy = daylight * 1.6
 		sun.light_color = Color(1.0, 0.93, 0.82).lerp(Color(1.0, 0.55, 0.3), dusk)
 		sun.shadow_enabled = shadows and daylight > 0.05
 	else:
@@ -113,7 +112,7 @@ func _process(delta: float) -> void:
 	hor = hor.lerp(Color(0.98, 0.56, 0.32), dusk * 0.75)
 	zen = zen.lerp(Color(0.32, 0.3, 0.55), dusk * 0.4)
 	env.ambient_light_color = Color(0.62, 0.7, 0.85).lerp(Color(0.17, 0.21, 0.36), night).lerp(Color(0.85, 0.6, 0.5), dusk * 0.4)
-	env.ambient_light_energy = lerpf(0.55, 0.38, night)
+	env.ambient_light_energy = lerpf(0.95, 0.45, night)
 	env.fog_light_color = hor
 	env.fog_depth_begin = fog_far * 0.45
 	env.fog_depth_end = fog_far
@@ -128,6 +127,8 @@ func _process(delta: float) -> void:
 		sky_mat.set_shader_parameter("sun_color", Color(1.0, 0.85, 0.6).lerp(Color(1.0, 0.5, 0.25), dusk))
 		sky_mat.set_shader_parameter("night", night)
 		sky_mat.set_shader_parameter("glow", dusk)
+		RenderingServer.global_shader_parameter_set("sky_horizon", hor)
+		RenderingServer.global_shader_parameter_set("sky_zenith", zen)
 		cloud_mat.set_shader_parameter("tint", Color(1, 1, 1).lerp(Color(0.12, 0.14, 0.2), night).lerp(Color(1.0, 0.7, 0.55), dusk * 0.6))
 	if follow:
 		clouds.global_position = Vector3(follow.global_position.x, 160.0, follow.global_position.z)

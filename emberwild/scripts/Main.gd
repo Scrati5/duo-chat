@@ -102,6 +102,11 @@ func _debug_shot(delta: float) -> void:
 			_open_inventory()
 		if _shot_yaw != INF:
 			player.yaw = _shot_yaw
+		if "mine" in OS.get_cmdline_user_args() and state == S_PLAY:
+			player.pitch = -0.75
+			player.break_held = true
+			if _shot_t > 3.75 and player._stroke < 0.36:
+				return
 		if _shot_t > 4.0:
 			print("FPS ", Engine.get_frames_per_second(), " chunks ", world.loaded_count(), " pos ", player.pos)
 			get_viewport().get_texture().get_image().save_png(_shot_path)

@@ -13,6 +13,7 @@ var hand_r: Node3D
 var cape: Node3D
 var _phase := 0.0
 var _swing := 0.0
+var _stroke := -1.0
 var _cloth_shader: Shader
 
 func _init() -> void:
@@ -182,8 +183,17 @@ func animate(delta: float, speed: float, airborne: bool) -> void:
 	leg_l.rotation.x = s
 	leg_r.rotation.x = -s
 	arm_l.rotation.x = -s * 0.8
-	_swing = maxf(0.0, _swing - delta * 4.0)
-	arm_r.rotation.x = s * 0.8 - sin(_swing * PI) * 1.6
+	if _stroke >= 0.0:
+		var a := 0.0
+		var p := _stroke
+		if p < 0.3: a = lerpf(0.3, 2.8, p / 0.3)
+		elif p < 0.48: a = lerpf(2.8, 0.35, pow((p - 0.3) / 0.18, 2.0))
+		else: a = lerpf(0.35, 0.3, (p - 0.48) / 0.52)
+		arm_r.rotation.x = a
+		body.rotation.x = -0.12 * sin(clampf(p, 0.0, 1.0) * PI)
+	else:
+		arm_r.rotation.x = s * 0.8
+		body.rotation.x = 0.0
 	body.position.y = absf(sin(_phase)) * 0.03 * amp
 	if cape:
 		cape.rotation.x = 0.1 + speed * 0.06
@@ -193,7 +203,10 @@ func animate(delta: float, speed: float, airborne: bool) -> void:
 		arm_r.rotation.z = 0.05 + sin(t * 1.5) * 0.02
 
 func swing() -> void:
-	_swing = 1.0
+	stroke(0.0)
+
+func stroke(p: float) -> void:
+	_stroke = p
 
 func set_held(id: int) -> void:
 	if hand_r == null:
