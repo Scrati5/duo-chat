@@ -24,6 +24,9 @@ var _look_breaking := false
 var _joy_start_t := 0.0
 var _joy_moved := 0.0
 var _jump_t := 0.0
+var _tap_pending := 0.0       # a single right-side tap waits this long for a second tap before it counts as "use"
+var _tap_pos := Vector2.ZERO
+const DOUBLE_TAP := 0.28
 var _hot_slot := -1
 var _hot_t := 0.0
 var _keys := {}
@@ -56,7 +59,6 @@ func _layout() -> void:
 	var vs := size
 	_buttons = {
 		"mine": [Vector2(vs.x - 110, vs.y - 360), 66.0, "MINE"],
-		"jump": [Vector2(vs.x - 100, vs.y - 210), 52.0, "JUMP"],
 		"sprint": [Vector2(vs.x - 100, vs.y - 80), 44.0, "RUN"],
 		"eat": [Vector2(vs.x - 215, vs.y - 90), 40.0, "EAT"],
 		"menu": [Vector2(vs.x - 48, 46), 30.0, "II"],
@@ -119,6 +121,11 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 			_joy_vec = Vector2.ZERO
 			_joy_start_t = Time.get_ticks_msec() / 1000.0
 			_joy_moved = 0.0
+		elif _tap_pending > 0.0 and p.distance_to(_tap_pos) < 140.0:
+			# Second tap on the right side: jump (hold to keep jumping / swim up), and cancel the pending use.
+			_tap_pending = 0.0
+			_touch_owner[e.index] = "jumptap"
+			player.jump_held = true
 		elif not _touch_owner.values().has("look"):
 			_touch_owner[e.index] = "look"
 			_look_start_t = Time.get_ticks_msec() / 1000.0
@@ -134,8 +141,11 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 			"look":
 				var dt := Time.get_ticks_msec() / 1000.0 - _look_start_t
 				if _look_moved < 18.0 and dt < 0.25:
-					player.use_action()
+					_tap_pending = DOUBLE_TAP
+					_tap_pos = p
 				_look_breaking = false
+			"jumptap":
+				player.jump_held = false
 			"hotbar":
 				_hot_slot = -1
 			"":
@@ -152,7 +162,7 @@ func _on_drag(e: InputEventScreenDrag) -> void:
 			_joy_origin = e.position - d.normalized() * JOY_R
 			d = d.normalized() * JOY_R
 		_joy_vec = d / JOY_R
-	elif own == "look" or own == "mine":
+	elif own == "look" or own == "mine" or own == "jumptap":
 		_look_moved += e.relative.length()
 		player.look(e.relative * 0.0048 * sensitivity)
 
@@ -215,6 +225,10 @@ func _process(delta: float) -> void:
 		if _k(KEY_A): mv.x -= 1
 		if _k(KEY_D): mv.x += 1
 		player.move_input = mv.limit_length(1.0)
+		if _tap_pending > 0.0:
+			_tap_pending -= delta
+			if _tap_pending <= 0.0:
+				player.use_action()
 		if _jump_t > 0.0:
 			_jump_t -= delta
 			player.jump_held = _jump_t > 0.0

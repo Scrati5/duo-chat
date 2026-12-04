@@ -33,6 +33,17 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+vec3 grass_col(highp vec3 sp, float detail) {
+	vec3 ga = lin(vec3(0.31, 0.46, 0.17));
+	vec3 gb = lin(vec3(0.58, 0.57, 0.28));
+	vec3 gc = lin(vec3(0.2, 0.34, 0.13));
+	float large = fbm(sp * 0.07);
+	float mid = fbm(sp * 0.6);
+	float fine = vnoise(sp * vec3(9.0, 3.0, 9.0));
+	vec3 g = mix(mix(gc, ga, smoothstep(0.3, 0.6, large)), gb, smoothstep(0.55, 0.8, mid) * 0.7);
+	return g * (0.82 + 0.3 * fine * detail + 0.1 * (1.0 - detail));
+}
+
 // Height-field bump: returns world-space normal perturbation.
 vec3 bump(highp vec3 p, vec3 n, float freq, float strength) {
 	float e = 0.06;
@@ -45,7 +56,9 @@ vec3 bump(highp vec3 p, vec3 n, float freq, float strength) {
 void fragment() {
 	vec3 base = lin(COLOR.rgb);
 	int pat = int(UV2.x + 0.5);
-	float emit = UV2.y;
+	bool natpat = pat == 1 || pat == 2 || pat == 13 || pat == 14 || pat == 17 || pat == 18 || pat == 19 || pat == 20 || pat == 10 || pat == 11;
+	float gw = UV2.y;  // natural tops: share of turf around this corner (biome blending)
+	float emit = natpat ? 0.0 : UV2.y;
 	vec2 uv = UV;
 	highp vec3 sp = wpos - wnorm * 0.01;
 	float dist = length(VERTEX);
@@ -85,6 +98,7 @@ void fragment() {
 		if (pat == 2 || pat == 13) cover = max(cover, step(uv.y, 0.1 + 0.12 * clump));
 		if (pat == 19) cover = 0.0;
 		if (pat == 1 || pat == 14) cover = max(cover, 0.85);
+		if (pat == 1) cover *= smoothstep(0.35, 0.65, gw + (fbm(sp * 1.3) - 0.5) * 0.7);
 		base = mix(dirt, top, cover);
 		bumpf = cover > 0.5 ? 5.0 : 3.0;
 		bumps = 0.12;
@@ -164,6 +178,11 @@ void fragment() {
 	} else {
 		base *= 0.9 + 0.15 * vnoise(sp * 5.0);
 		bevel = smoothstep(0.0, 0.05, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
+	}
+	if (gw > 0.001 && (pat == 14 || pat == 17 || pat == 18 || pat == 19 || pat == 20 || pat == 10 || pat == 11)) {
+		float gcov = smoothstep(0.35, 0.65, gw + (fbm(sp * 1.3) - 0.5) * 0.7) * smoothstep(0.3, 0.7, n.y);
+		base = mix(base, grass_col(sp, detail), gcov);
+		if (gcov > 0.5) { bumpf = 5.0; bumps = 0.12; }
 	}
 	base *= mix(0.8, 1.0, bevel);
 	if (bumps > 0.0 && detail > 0.01) {

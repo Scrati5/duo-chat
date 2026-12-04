@@ -83,6 +83,10 @@ func _ready() -> void:
 			_new_world(int(a.substr(5)))
 		if a == "tp":
 			player.third_person = true
+		if a.begins_with("at="):
+			var xz := a.substr(3).split(",")
+			var ax := int(xz[0]); var az := int(xz[1])
+			player.pos = Vector3(ax + 0.5, gen.column(ax, az).x + 1.5, az + 0.5)
 		if a.begins_with("shot="):
 			_shot_path = a.substr(5)
 		if a.begins_with("yaw="):

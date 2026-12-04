@@ -151,37 +151,37 @@ func _build_viewmodel(l: Dictionary) -> void:
 	wrist.rotation = Vector3(PI / 2, 0.0, 0.0)
 	wrist.position = Vector3(0.0, -0.01, 0.08)
 	hand.add_child(wrist)
+	# Fingers leave the front of the palm and curl down and back under the grip (back of hand faces the camera).
 	for i in 4:
-		var fx := -0.042 + 0.028 * i
-		var flen: float = [0.034, 0.04, 0.038, 0.03][i]
-		var prox := MeshInstance3D.new()
-		var fm := CapsuleMesh.new()
-		fm.radius = 0.0125
-		fm.height = flen + 0.025
-		prox.mesh = fm
-		prox.material_override = skin
-		prox.position = Vector3(fx, 0.025, -0.08)
-		prox.rotation = Vector3(0.35, 0.0, 0.0)
-		hand.add_child(prox)
-		var dist := MeshInstance3D.new()
-		dist.mesh = fm
-		dist.material_override = skin
-		dist.position = Vector3(fx, -0.012, -0.1)
-		dist.rotation = Vector3(-0.9, 0.0, 0.0)
-		dist.scale = Vector3(0.95, 0.85, 0.95)
-		hand.add_child(dist)
-	var thumb := MeshInstance3D.new()
-	var tm := CapsuleMesh.new()
-	tm.radius = 0.015
-	tm.height = 0.075
-	thumb.mesh = tm
-	thumb.material_override = skin
-	thumb.position = Vector3(-0.055, -0.005, -0.045)
-	thumb.rotation = Vector3(PI / 2 - 0.3, 0.0, 0.7)
-	hand.add_child(thumb)
+		var fx := -0.04 + 0.027 * i
+		var k: float = [0.9, 1.0, 0.96, 0.8][i]
+		var knuckle := Vector3(fx, 0.008, -0.072)
+		var mid := knuckle + Vector3(0.0, -0.022, -0.04) * k
+		var tip := mid + Vector3(0.0, -0.042, 0.014) * k
+		_seg(hand, knuckle, mid, 0.015, skin)
+		_seg(hand, mid, tip, 0.014, skin)
+	var t0 := Vector3(-0.05, -0.012, -0.01)
+	var t1 := Vector3(-0.062, -0.03, -0.055)
+	var t2 := Vector3(-0.035, -0.04, -0.082)
+	_seg(hand, t0, t1, 0.016, skin)
+	_seg(hand, t1, t2, 0.014, skin)
 	for n in hand.get_children():
 		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_refresh_vm_item()
+
+## Capsule bone between two points.
+func _seg(parent: Node3D, a: Vector3, b: Vector3, r: float, mat: Material) -> void:
+	var m := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = r
+	cm.height = a.distance_to(b) + r * 2.0
+	cm.radial_segments = 10
+	cm.rings = 3
+	m.mesh = cm
+	m.material_override = mat
+	m.position = (a + b) * 0.5
+	m.basis = Basis(Quaternion(Vector3.UP, (b - a).normalized()))
+	parent.add_child(m)
 
 func _refresh_vm_item() -> void:
 	if vm_item:
@@ -217,7 +217,7 @@ func _build_highlight() -> void:
 	highlight.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.05, 0.05, 0.05, 0.8)
+	m.albedo_color = Color(1.0, 0.97, 0.85, 0.9)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	highlight.material_override = m
 	highlight.top_level = true
@@ -230,6 +230,7 @@ func _build_highlight() -> void:
 	_crack_mat = StandardMaterial3D.new()
 	_crack_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_crack_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_crack_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_crack_mat.albedo_color = Color(0, 0, 0, 0)
 	crack.material_override = _crack_mat
 	crack.top_level = true
@@ -459,7 +460,7 @@ func _mining(delta: float) -> void:
 	_mining_now = true
 	crack.visible = true
 	crack.global_position = Vector3(p) + Vector3(0.5, 0.5, 0.5)
-	_crack_mat.albedo_color = Color(0, 0, 0, clampf(_break_prog, 0, 1) * 0.55)
+	_crack_mat.albedo_color = Color(1.0, 0.95, 0.8, 0.08 + clampf(_break_prog, 0, 1) * 0.3)
 	if _break_prog >= 1.0:
 		_break_prog = 0.0
 		crack.visible = false

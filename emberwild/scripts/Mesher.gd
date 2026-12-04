@@ -260,14 +260,58 @@ static func _face(s: Dictionary, p: PackedByteArray, hm: PackedInt32Array, b: in
 			cp.y = top_h
 		s.v.append(pos + cp)
 		s.n.append(vn)
-		col.a = AO_CURVE[ao] * sky
-		s.c.append(col)
+		var vcol := col
+		var e2 := emit
+		if nat and d == 2 and emit == 0.0:
+			# Blend biome surfaces: per-corner turf weight + averaged colour of the neighbouring non-turf ground.
+			var bl := _corner_blend(p, i, int(corners[c].x), int(corners[c].z), b)
+			e2 = bl.a
+			if bl.a < 0.999 or b == Blocks.GRASS:
+				vcol = Color(bl.r * jitter, bl.g * jitter, bl.b * jitter)
+		vcol.a = AO_CURVE[ao] * sky
+		s.c.append(vcol)
 		s.uv.append(uvs[c])
-		s.uv2.append(Vector2(pat, emit))
+		s.uv2.append(Vector2(pat, e2))
 	if aos[0] + aos[2] >= aos[1] + aos[3]:
 		s.i.append_array([start, start + 2, start + 1, start, start + 3, start + 2])
 	else:
 		s.i.append_array([start + 1, start + 3, start + 2, start + 1, start, start + 3])
+
+static var _DIRT_C := Color.html("#80603f")
+
+## For a top-face corner: rgb = average top colour of the non-turf ground around it (dirt if all turf),
+## a = fraction of the four surrounding surface columns that are turf.
+static func _corner_blend(p: PackedByteArray, i: int, cx: int, cz: int, self_b: int) -> Color:
+	var g := 0.0
+	var cnt := 0.0
+	var acc := Color(0, 0, 0)
+	var other := 0.0
+	for dx in [cx - 1, cx]:
+		for dz in [cz - 1, cz]:
+			var j: int = i + dx * SX + dz * PH
+			var t := p[j]
+			if Blocks.NATURAL[t] != 1:
+				var below := p[j - 1]
+				var above := p[j + 1]
+				if Blocks.NATURAL[below] == 1:
+					t = below
+				elif Blocks.NATURAL[above] == 1:
+					t = above
+				else:
+					continue
+			elif Blocks.NATURAL[p[j + 1]] == 1:
+				t = p[j + 1]
+			cnt += 1.0
+			if t == Blocks.GRASS:
+				g += 1.0
+			else:
+				acc += Blocks.C_TOP[t]
+				other += 1.0
+	if cnt == 0.0:
+		var own := Blocks.C_TOP[self_b] if self_b != Blocks.GRASS else _DIRT_C
+		return Color(own.r, own.g, own.b, 1.0 if self_b == Blocks.GRASS else 0.0)
+	var c := _DIRT_C if other == 0.0 else Color(acc.r / other, acc.g / other, acc.b / other)
+	return Color(c.r, c.g, c.b, g / cnt)
 
 ## Puffy, jittered canopy face (alpha-cut leaf clusters in the shader).
 static func _leaf_face(s: Dictionary, p: PackedByteArray, hm: PackedInt32Array, b: int, d: int, n: int, pos: Vector3, r: float) -> void:

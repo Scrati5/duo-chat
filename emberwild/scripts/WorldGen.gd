@@ -57,22 +57,17 @@ func column(wx: int, wz: int) -> Vector2i:
 		h = SEA + 1.0 + (cont + 0.2) * 45.0 + detail * 3.0
 	var peakw := clampf((cont + 0.05) / 0.55, 0.0, 1.0)
 	h += peakw * peakw * pow(mount, 2.2) * 58.0
-	var biome := MEADOW
-	if temp < -0.35:
-		biome = TAIGA if moist > -0.05 else TUNDRA
-	elif temp > 0.35:
-		if moist < -0.15: biome = DESERT
-		elif moist < 0.2: biome = RUST
-		else: biome = MARSH
-	else:
-		if moist > 0.5: biome = MARSH
-		elif moist > 0.05: biome = FOREST
-		else: biome = MEADOW
+	var biome := _pick(temp, moist)
 	if biome == MARSH:
 		var w := clampf((moist - 0.2) * 3.0, 0.0, 0.85)
 		h = lerpf(h, SEA + 0.6 + detail * 2.0, w)
 	if biome == DESERT:
 		h += absf(n_detail.get_noise_2d(fx * 0.4 + 400.0, fz * 0.4)) * 6.0
+	# Surface biome is sampled at a warped, dithered position: borders become wavy, with a mixed band of
+	# scattered patches several blocks wide instead of a straight hard line.
+	var wx2 := fx + n_detail.get_noise_2d(fx * 0.25 + 300.0, fz * 0.25) * 40.0 + n_detail.get_noise_2d(fx * 1.6 + 900.0, fz * 1.6) * 10.0 + (hash3(wx, 7, wz, 13) - 0.5) * 12.0
+	var wz2 := fz + n_detail.get_noise_2d(fx * 0.25, fz * 0.25 + 700.0) * 40.0 + n_detail.get_noise_2d(fx * 1.6, fz * 1.6 + 500.0) * 10.0 + (hash3(wx, 9, wz, 17) - 0.5) * 12.0
+	biome = _pick(n_temp.get_noise_2d(wx2, wz2) * 1.6, n_moist.get_noise_2d(wx2, wz2) * 1.6)
 	var hi := int(h)
 	if hi > SEA + 34 and peakw > 0.3:
 		biome = PEAKS
@@ -81,6 +76,17 @@ func column(wx: int, wz: int) -> Vector2i:
 	elif hi <= SEA + 1 and biome != MARSH and temp > -0.4:
 		biome = BEACH
 	return Vector2i(clampi(hi, 4, H - 12), biome)
+
+static func _pick(temp: float, moist: float) -> int:
+	if temp < -0.35:
+		return TAIGA if moist > -0.05 else TUNDRA
+	if temp > 0.35:
+		if moist < -0.15: return DESERT
+		if moist < 0.2: return RUST
+		return MARSH
+	if moist > 0.5: return MARSH
+	if moist > 0.05: return FOREST
+	return MEADOW
 
 func generate(cx: int, cz: int) -> Dictionary:
 	var data := PackedByteArray()
