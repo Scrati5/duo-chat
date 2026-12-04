@@ -56,7 +56,7 @@ vec3 bump(highp vec3 p, vec3 n, float freq, float strength) {
 void fragment() {
 	vec3 base = lin(COLOR.rgb);
 	int pat = int(UV2.x + 0.5);
-	bool natpat = pat == 1 || pat == 2 || pat == 13 || pat == 14 || pat == 17 || pat == 18 || pat == 19 || pat == 20 || pat == 10 || pat == 11;
+	bool natpat = pat == 1 || pat == 2 || pat == 13 || pat == 14 || pat == 17 || pat == 18 || pat == 19 || pat == 20 || pat == 10 || pat == 11 || pat == 21;
 	float gw = UV2.y;  // natural tops: share of turf around this corner (biome blending)
 	float emit = natpat ? 0.0 : UV2.y;
 	vec2 uv = UV;
@@ -113,7 +113,7 @@ void fragment() {
 		if (n.y > 0.5) base = mix(base, lin(vec3(0.42, 0.5, 0.33)), smoothstep(0.62, 0.8, fbm(sp * 0.8)) * 0.5);
 		bumpf = 2.2; bumps = 0.35;
 		rough = 0.8;
-		if (pat >= 10) {
+		if (pat >= 10 && pat <= 12) {
 			vec3 oc = pat == 10 ? vec3(0.88, 0.40, 0.16) : (pat == 11 ? vec3(0.85, 0.69, 0.55) : vec3(0.43, 0.91, 1.0));
 			float s = step(0.68, vnoise(sp * 4.3)) * step(0.4, vnoise(sp * 9.0));
 			base = mix(base, lin(oc) * (0.8 + 0.4 * blot), s);
@@ -131,6 +131,35 @@ void fragment() {
 		float pebble = vnoise(sp * 7.0);
 		base *= 0.6 + 0.6 * pebble * pebble + 0.15 * h3(floor(sp * 7.0));
 		bumpf = 7.0; bumps = 0.4;
+	} else if (pat == 21) {
+		// coral: knobbly polyps with pores and lighter tips
+		float cells = vnoise(sp * 5.0);
+		float pores = smoothstep(0.6, 0.72, vnoise(sp * 13.0 + 3.0));
+		base *= 0.7 + 0.5 * cells;
+		base = mix(base, base * 1.35 + vec3(0.05), smoothstep(0.7, 0.9, fbm(sp * 2.0)) * step(0.4, n.y));
+		base *= 1.0 - pores * 0.5 * detail;
+		bumpf = 7.0; bumps = 0.45;
+		rough = 0.65;
+	} else if (pat == 22) {
+		// glowshell: pearly spiral bands
+		float a = atan(sp.z - floor(sp.z) - 0.5, sp.x - floor(sp.x) - 0.5);
+		float band = sin(a * 3.0 + length(fract(sp.xz) - 0.5) * 30.0) * 0.5 + 0.5;
+		base *= 0.85 + 0.25 * band;
+		base += lin(vec3(0.15, 0.1, 0.2)) * band * 0.4;
+		rough = 0.25; spec = 0.6;
+	} else if (pat == 23) {
+		// chest: planks with iron bands and a lock plate
+		float row = floor(uv.y * 4.0);
+		float f = fract(uv.y * 4.0);
+		base *= 0.85 + 0.2 * h3(vec3(row, floor(sp.x + sp.z), floor(sp.y)));
+		base *= mix(0.6, 1.0, smoothstep(0.0, 0.08, f) * smoothstep(1.0, 0.92, f));
+		float bandv = step(abs(uv.x - 0.15), 0.05) + step(abs(uv.x - 0.85), 0.05) + step(abs(uv.y - 0.35), 0.04);
+		vec3 iron = lin(vec3(0.42, 0.4, 0.36)) * (0.8 + 0.3 * vnoise(sp * 9.0));
+		base = mix(base, iron, clamp(bandv, 0.0, 1.0));
+		float lockp = step(abs(uv.x - 0.5), 0.08) * step(abs(uv.y - 0.42), 0.09) * step(n.y, 0.5);
+		base = mix(base, lin(vec3(0.75, 0.62, 0.3)), lockp);
+		rough = mix(0.85, 0.4, clamp(bandv + lockp, 0.0, 1.0));
+		bevel = smoothstep(0.0, 0.05, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
 	} else if (pat == 3) {
 		float d = length(uv - 0.5);
 		base *= 0.82 + 0.12 * sin(d * 52.0 + vnoise(sp * 4.0) * 3.0);

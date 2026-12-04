@@ -270,8 +270,8 @@ func _physics(delta: float) -> void:
 	var mv := move_input.limit_length(1.0)
 	var wish := (right * mv.x + fwd * mv.y)
 	var feet_block := world.get_block(floori(pos.x), floori(pos.y + 0.4), floori(pos.z))
-	in_water = feet_block == Blocks.WATER
-	head_in_water = world.get_block(floori(pos.x), floori(pos.y + EYE), floori(pos.z)) == Blocks.WATER
+	in_water = Blocks.is_wet(feet_block)
+	head_in_water = Blocks.is_wet(world.get_block(floori(pos.x), floori(pos.y + EYE), floori(pos.z)))
 	var can_sprint := sprint_on and mv.y > 0.3 and stamina > 0.5 and not in_water
 	sprinting = can_sprint and mv.length() > 0.1
 	var speed := SPRINT if sprinting else WALK
@@ -514,6 +514,10 @@ func _finish_break(p: Vector3i, id: int) -> void:
 			if rng < 0.5: _give(Items.CACTUS_FLESH, 1)
 		Blocks.DRY_BUSH:
 			_give(Items.STICK, 1 + randi() % 2)
+		Blocks.CHEST:
+			if physics:
+				physics.spill_loot(p)
+				toast.emit("The sunken chest bursts open!")
 		_:
 			if Blocks.DROP[id] >= 0:
 				_give(Blocks.DROP[id], 1)
@@ -537,6 +541,10 @@ func use_action() -> void:
 	var water_hit: bool = not wt.is_empty() and wt.id == Blocks.WATER
 	if not target.is_empty():
 		var id: int = target.id
+		if id == Blocks.CHEST and physics:
+			physics.open_chest(target.pos)
+			toast.emit("You pry open the sunken chest!")
+			return
 		if id == Blocks.WORKBENCH or id == Blocks.KILN or (id == Blocks.CAMPFIRE and not Items.is_placeable(held)):
 			open_crafting.emit(Items.ST_BENCH)
 			return

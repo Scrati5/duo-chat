@@ -12,7 +12,12 @@ const DUSKBERRY := 270
 const ASHFRUIT := 271
 const RAW_MEAT := 272
 const COOKED_MEAT := 273
+const RAW_FISH := 274
+const COOKED_FISH := 275
 const CACTUS_FLESH := 276
+const SEALED_RATION := 284
+const PEARL := 285
+const ANCIENT_COIN := 286
 const CUP := 280
 const CUP_WATER := 281
 const HERB_TEA := 282
@@ -44,6 +49,8 @@ static func init() -> void:
 		IRON_INGOT: "Iron Ingot", FLINT: "Flint", FIBER: "Plant Fiber", DUSKBERRY: "Duskberries",
 		ASHFRUIT: "Ashfruit", RAW_MEAT: "Raw Meat", COOKED_MEAT: "Roast Meat", CACTUS_FLESH: "Cactus Flesh",
 		CUP: "Wooden Cup", CUP_WATER: "Cup of Water", HERB_TEA: "Herb Tea", FIRE_STRIKER: "Fire Striker",
+		RAW_FISH: "Raw Fish", COOKED_FISH: "Grilled Fish", SEALED_RATION: "Sealed Ration", PEARL: "Pearl",
+		ANCIENT_COIN: "Ancient Coin",
 	}
 	for t in 4:
 		for k in 4:
@@ -52,7 +59,8 @@ static func init() -> void:
 	_food = {
 		DUSKBERRY: [3, 1, 15, 0], ASHFRUIT: [4, 1, 20, 0], RAW_MEAT: [2, 0, 5, -2],
 		COOKED_MEAT: [8, 0, 35, 2], CACTUS_FLESH: [1, 4, 10, -1], CUP_WATER: [0, 8, 25, 0],
-		HERB_TEA: [2, 8, 60, 4],
+		HERB_TEA: [2, 8, 60, 4], RAW_FISH: [2, 0, 5, -1], COOKED_FISH: [7, 1, 30, 2],
+		SEALED_RATION: [10, 6, 70, 6], Blocks.KELP: [1, 1, 8, 0],
 	}
 	var B := Blocks
 	RECIPES = [
@@ -70,6 +78,9 @@ static func init() -> void:
 		_r(IRON_INGOT, 1, {RAW_IRON: 1, EMBER_COAL: 1}, ST_KILN),
 		_r(B.BRICK, 2, {B.CLAY: 2}, ST_KILN),
 		_r(COOKED_MEAT, 1, {RAW_MEAT: 1}, ST_FIRE),
+		_r(COOKED_FISH, 1, {RAW_FISH: 1}, ST_FIRE),
+		_r(B.GLOWSHELL, 1, {PEARL: 2}, ST_BENCH),
+		_r(IRON_INGOT, 2, {ANCIENT_COIN: 6}, ST_KILN),
 		_r(HERB_TEA, 1, {CUP_WATER: 1, B.FLOWER_RED: 1}, ST_FIRE),
 		_r(HERB_TEA, 1, {CUP_WATER: 1, B.FLOWER_GOLD: 1}, ST_FIRE),
 	]
@@ -82,6 +93,25 @@ static func init() -> void:
 		RECIPES.append(_r(base + K_AXE, 1, _merge({m: 3, STICK: 2}, extra), ST_BENCH))
 		RECIPES.append(_r(base + K_SHOVEL, 1, _merge({m: 1, STICK: 2}, extra), ST_BENCH))
 		RECIPES.append(_r(base + K_BLADE, 1, _merge({m: 2, STICK: 1}, extra), ST_BENCH))
+
+## Loot from a sunken chest at p (deterministic per chest). Returns [[id, n], ...].
+static func chest_loot(p: Vector3i) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(p) ^ 0x5eed
+	var out: Array = []
+	out.append([SEALED_RATION, rng.randi_range(1, 3)])
+	out.append([ANCIENT_COIN, rng.randi_range(2, 7)])
+	if rng.randf() < 0.55: out.append([IRON_INGOT, rng.randi_range(1, 4)])
+	if rng.randf() < 0.35: out.append([PEARL, rng.randi_range(1, 2)])
+	if rng.randf() < 0.15: out.append([GLIMMER, rng.randi_range(2, 4)])
+	if rng.randf() < 0.7:
+		var gear := [TOOL_BASE + 4 + K_BLADE, TOOL_BASE + 8 + K_BLADE, TOOL_BASE + 8 + K_AXE, TOOL_BASE + 4 + K_AXE,
+			TOOL_BASE + 8 + K_PICK, TOOL_BASE + 8 + K_SHOVEL]
+		var g: int = gear[rng.randi() % gear.size()]
+		if rng.randf() < 0.1:
+			g = TOOL_BASE + 12 + K_BLADE
+		out.append([g, 1])
+	return out
 
 static func _merge(a: Dictionary, b: Dictionary) -> Dictionary:
 	var d := a.duplicate()
@@ -124,6 +154,8 @@ static func stack_size(id: int) -> int:
 		return 1
 	if id == CUP or id == CUP_WATER or id == HERB_TEA:
 		return 8
+	if id == SEALED_RATION:
+		return 16
 	return 64
 
 static func is_consumable(id: int) -> bool:
@@ -168,4 +200,9 @@ static func item_color(id: int) -> Color:
 		CUP_WATER: return Color(0.3, 0.6, 0.95)
 		HERB_TEA: return Color(0.75, 0.55, 0.25)
 		FIRE_STRIKER: return Color(0.9, 0.5, 0.2)
+		RAW_FISH: return Color(0.55, 0.7, 0.8)
+		COOKED_FISH: return Color(0.8, 0.55, 0.3)
+		SEALED_RATION: return Color(0.6, 0.62, 0.55)
+		PEARL: return Color(0.95, 0.93, 0.98)
+		ANCIENT_COIN: return Color(0.95, 0.75, 0.25)
 	return Color.MAGENTA

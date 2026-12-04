@@ -24,6 +24,11 @@ void vertex() {
 		VERTEX.x += sin(TIME * 1.6 + wpos.y * 0.9 + wpos.z * 0.7) * 0.05 * (0.5 + gust);
 		VERTEX.y += cos(TIME * 2.1 + wpos.x * 0.8) * 0.025;
 		VERTEX.z += sin(TIME * 1.3 + wpos.x * 0.6) * 0.04 * (0.5 + gust);
+	} else if (kind >= 43 && kind <= 45) {
+		// slow underwater swell; keyed to world height so stacked kelp stays joined
+		float base_fix = kind == 44 ? 1.0 : (1.0 - UV.y);
+		VERTEX.x += sin(TIME * 0.8 + wpos.y * 0.6 + wpos.x * 0.3) * 0.13 * base_fix;
+		VERTEX.z += cos(TIME * 0.6 + wpos.y * 0.5 + wpos.z * 0.3) * 0.1 * base_fix;
 	} else if (kind != 23) {
 		float sway = (1.0 - UV.y);
 		sway *= sway;
@@ -73,6 +78,33 @@ void fragment() {
 		vec3 tip = lin(vec3(0.62, 0.7, 0.32));
 		col = mix(col * 0.62, mix(col, tip, h1(cell * 3.1)), smoothstep(0.0, 0.8, y));
 		back = col * 0.5;
+	} else if (kind == 43) { // seagrass: long ribbon blades
+		float cell = floor(x * 6.0);
+		float fx = fract(x * 6.0) - 0.5 + sin(y * 3.0 + cell * 1.7) * 0.22 * y;
+		float hgt = 0.55 + 0.45 * h1(cell + rnd * 17.0);
+		a = step(abs(fx), (1.0 - y / hgt * 0.7) * 0.26) * step(y, hgt);
+		col = mix(col * 0.55, col * 1.25 + vec3(0.02, 0.05, 0.0), smoothstep(0.0, 0.9, y));
+		back = col * 0.6;
+	} else if (kind == 44) { // kelp: wavy ribbon stalk with gas bladders
+		float fx = x - 0.5 + sin(uv.y * 6.2831 + rnd * 4.0) * 0.12;
+		float wid = 0.13 + 0.06 * sin(uv.y * 12.566);
+		a = step(abs(fx), wid);
+		vec2 bl = vec2(fx - 0.2 * sign(sin(uv.y * 3.1416)), fract(uv.y * 2.0) - 0.5);
+		float bladder = step(length(bl * vec2(1.0, 1.6)), 0.09);
+		a = max(a, bladder);
+		col *= 0.8 + 0.35 * smoothstep(wid, 0.0, abs(fx));
+		col = mix(col, lin(vec3(0.62, 0.55, 0.22)), bladder * 0.7);
+		back = col * 0.7;
+	} else if (kind == 45) { // sea fan: lacy fan on a short stem
+		vec2 p = vec2((x - 0.5) * 1.25, y - 0.08);
+		float rr = length(p);
+		float ang = atan(p.x, p.y);
+		float inside = step(rr, 0.88) * step(0.0, p.y) * step(abs(ang), 1.25);
+		float veins = step(abs(fract(ang * 3.5 + rr * 1.5) - 0.5), 0.12) + step(abs(fract(rr * 9.0) - 0.5), 0.1);
+		a = inside * clamp(veins, 0.0, 1.0);
+		a = max(a, step(abs(x - 0.5), 0.03) * step(y, 0.15));
+		col *= 0.75 + 0.4 * rr;
+		back = col * 0.7;
 	} else if (kind == 31 || kind == 32) {
 		float stem = step(abs(x - 0.5 + sin(y * 4.0) * 0.02), 0.025) * step(y, 0.62);
 		vec2 lf = vec2(abs(x - 0.5) - 0.12, y - 0.25);

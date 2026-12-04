@@ -108,6 +108,22 @@ static func draw_item(ci: CanvasItem, id: int, r: Rect2, count := 0, dur := -1, 
 				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.9), c + Vector2(s * 0.45, 0), c + Vector2(0, s * 0.9), c + Vector2(-s * 0.45, 0)]), col)
 			Items.FLINT:
 				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.6, s * 0.3), c + Vector2(-s * 0.1, -s * 0.7), c + Vector2(s * 0.6, -s * 0.2), c + Vector2(s * 0.3, s * 0.6)]), col)
+			Items.RAW_FISH, Items.COOKED_FISH:
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, 0), c + Vector2(-s * 0.1, -s * 0.38), c + Vector2(s * 0.45, -s * 0.1), c + Vector2(s * 0.45, s * 0.1), c + Vector2(-s * 0.1, s * 0.38)]), col)
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(s * 0.4, 0), c + Vector2(s * 0.8, -s * 0.35), c + Vector2(s * 0.8, s * 0.35)]), col.darkened(0.2))
+				ci.draw_circle(c + Vector2(-s * 0.4, -s * 0.07), s * 0.06, Color(0.05, 0.05, 0.05))
+			Items.SEALED_RATION:
+				ci.draw_rect(Rect2(c + Vector2(-s * 0.45, -s * 0.6), Vector2(s * 0.9, s * 1.2)), col)
+				ci.draw_rect(Rect2(c + Vector2(-s * 0.45, -s * 0.2), Vector2(s * 0.9, s * 0.4)), Color(0.8, 0.3, 0.2))
+				ci.draw_rect(Rect2(c + Vector2(-s * 0.45, -s * 0.6), Vector2(s * 0.9, s * 0.1)), col.lightened(0.3))
+			Items.ANCIENT_COIN:
+				ci.draw_circle(c, s * 0.6, col.darkened(0.25))
+				ci.draw_circle(c, s * 0.5, col)
+				ci.draw_rect(Rect2(c - Vector2(s * 0.12, s * 0.25), Vector2(s * 0.24, s * 0.5)), col.darkened(0.3))
+			Items.PEARL:
+				ci.draw_circle(c, s * 0.48, col.darkened(0.12))
+				ci.draw_circle(c + Vector2(-s * 0.04, -s * 0.04), s * 0.42, col)
+				ci.draw_circle(c + Vector2(-s * 0.18, -s * 0.18), s * 0.12, Color(1, 1, 1))
 			Items.FIBER:
 				for i in 3:
 					ci.draw_line(c + Vector2(-s * 0.5 + i * s * 0.4, s * 0.8), c + Vector2(-s * 0.2 + i * s * 0.2, -s * 0.8), col, s * 0.1)

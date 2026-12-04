@@ -5,7 +5,8 @@ enum { AIR, GRASS, DIRT, STONE, RUBBLE, SAND, SANDSTONE, GRAVEL, SNOW, ICE, CLAY
 	LOG_ASH, LEAVES_ASH, LOG_FIR, LEAVES_FIR, LOG_PALE, LEAVES_PALE, PLANKS, CACTUS, WATER,
 	COAL_ORE, IRON_ORE, GLIMMER_ORE, GLASS, BRICK, WORKBENCH, KILN, CAMPFIRE, TORCH, FIRE,
 	TALL_GRASS, FLOWER_RED, FLOWER_GOLD, BERRY_BUSH, DRY_BUSH, MUD, MOSS_STONE, DEEPSTONE,
-	RUST_SAND, OCHRE, DARK_PLANKS, THATCH, ASH_PILE, COUNT }
+	RUST_SAND, OCHRE, DARK_PLANKS, THATCH, ASH_PILE,
+	SEAGRASS, KELP, SEA_FAN, CORAL_RED, CORAL_BLUE, CORAL_GOLD, SEASTONE, CHEST, GLOWSHELL, COUNT }
 
 enum { R_NONE, R_CUBE, R_CROSS, R_WATER, R_TORCH }
 enum { T_NONE, T_PICK, T_AXE, T_SHOVEL }
@@ -25,6 +26,7 @@ static var FLAME := PackedFloat32Array()   # chance per fire tick to catch
 static var LIGHT := PackedFloat32Array()   # omni light range (0 = none)
 static var EMIT := PackedFloat32Array()    # self-illumination in mesh
 static var NATURAL := PackedByteArray()   # terrain that gets smoothed into slopes
+static var WET := PackedByteArray()       # underwater plants: the cell still counts as water
 static var _ready := false
 
 static func _def(id: int, name: String, top: Color, side: Color, bot: Color, render: int, solid: bool,
@@ -53,7 +55,7 @@ static func init() -> void:
 	C_TOP.resize(COUNT); C_SIDE.resize(COUNT); C_BOT.resize(COUNT)
 	RENDER.resize(COUNT); SOLID.resize(COUNT); OPAQUE.resize(COUNT); HARD.resize(COUNT)
 	TOOL.resize(COUNT); TIER.resize(COUNT); DROP.resize(COUNT); FLAME.resize(COUNT)
-	LIGHT.resize(COUNT); EMIT.resize(COUNT); NATURAL.resize(COUNT)
+	LIGHT.resize(COUNT); EMIT.resize(COUNT); NATURAL.resize(COUNT); WET.resize(COUNT)
 	_def(AIR, "Air", Color(0,0,0,0), Color(0,0,0,0), Color(0,0,0,0), R_NONE, false, false, 0, T_NONE, 0, -1)
 	_def(GRASS, "Turf", Color.html("#78a852"), Color.html("#86643f"), Color.html("#7a5a3a"), R_CUBE, true, true, 0.7, T_SHOVEL, 0, DIRT, 0.05)
 	_def(DIRT, "Loam", Color.html("#80603f"), Color.html("#80603f"), Color.html("#80603f"), R_CUBE, true, true, 0.6, T_SHOVEL, 0, DIRT)
@@ -97,8 +99,19 @@ static func init() -> void:
 	_def(DARK_PLANKS, "Fir Planks", Color.html("#7e5a38"), Color.html("#755332"), Color.html("#6c4c2e"), R_CUBE, true, true, 1.5, T_AXE, 0, DARK_PLANKS, 0.04)
 	_def(THATCH, "Thatch", Color.html("#d2b05a"), Color.html("#c7a450"), Color.html("#bb9848"), R_CUBE, true, true, 0.4, T_NONE, 0, THATCH, 0.3)
 	_def(ASH_PILE, "Ash", Color.html("#59575a"), Color.html("#535154"), Color.html("#4d4b4e"), R_CUBE, true, true, 0.4, T_SHOVEL, 0, -1)
+	_def(SEAGRASS, "Seagrass", Color.html("#3f8a4a"), Color.html("#3f8a4a"), Color.html("#3f8a4a"), R_CROSS, false, false, 0.05, T_NONE, 0, SEAGRASS)
+	_def(KELP, "Kelp", Color.html("#5a7a2a"), Color.html("#5a7a2a"), Color.html("#5a7a2a"), R_CROSS, false, false, 0.05, T_NONE, 0, KELP)
+	_def(SEA_FAN, "Sea Fan", Color.html("#d8508a"), Color.html("#d8508a"), Color.html("#d8508a"), R_CROSS, false, false, 0.05, T_NONE, 0, SEA_FAN)
+	_def(CORAL_RED, "Ember Coral", Color.html("#e0604a"), Color.html("#d4553f"), Color.html("#c24a36"), R_CUBE, true, true, 0.9, T_PICK, 0, CORAL_RED)
+	_def(CORAL_BLUE, "Tide Coral", Color.html("#4a8fd8"), Color.html("#4384cc"), Color.html("#3c78bc"), R_CUBE, true, true, 0.9, T_PICK, 0, CORAL_BLUE)
+	_def(CORAL_GOLD, "Sun Coral", Color.html("#f0b640"), Color.html("#e4a936"), Color.html("#d49c30"), R_CUBE, true, true, 0.9, T_PICK, 0, CORAL_GOLD)
+	_def(SEASTONE, "Seastone", Color.html("#4f6a6c"), Color.html("#486264"), Color.html("#415a5c"), R_CUBE, true, true, 2.4, T_PICK, 1, SEASTONE)
+	_def(CHEST, "Sunken Chest", Color.html("#6e4a2a"), Color.html("#6a4628"), Color.html("#5e3e22"), R_CUBE, true, true, 1.2, T_AXE, 0, -1)
+	_def(GLOWSHELL, "Glowshell", Color.html("#bfe8e0"), Color.html("#b4ded6"), Color.html("#a8d2ca"), R_CUBE, true, true, 0.6, T_PICK, 0, GLOWSHELL, 0.0, 7.0, 0.6)
 
-	for id in [GRASS, DIRT, STONE, SAND, SANDSTONE, GRAVEL, SNOW, CLAY, MUD, RUST_SAND, OCHRE, MOSS_STONE, COAL_ORE, IRON_ORE, GLIMMER_ORE, RUBBLE]:
+	for id in [SEAGRASS, KELP, SEA_FAN]:
+		WET[id] = 1
+	for id in [GRASS, DIRT, STONE, SAND, SANDSTONE, GRAVEL, SNOW, CLAY, MUD, RUST_SAND, OCHRE, MOSS_STONE, COAL_ORE, IRON_ORE, GLIMMER_ORE, RUBBLE, SEASTONE, CORAL_RED, CORAL_BLUE, CORAL_GOLD]:
 		NATURAL[id] = 1
 	# Foliage and trunks no longer hide neighbouring faces (rendered as cut-out canopies / round trunks).
 	for id in [LEAVES_ASH, LEAVES_FIR, LEAVES_PALE, LOG_ASH, LOG_FIR, LOG_PALE]:
@@ -109,6 +122,13 @@ static func is_log(id: int) -> bool:
 
 static func is_leaves(id: int) -> bool:
 	return id == LEAVES_ASH or id == LEAVES_FIR or id == LEAVES_PALE
+
+static func is_coral(id: int) -> bool:
+	return id == CORAL_RED or id == CORAL_BLUE or id == CORAL_GOLD
+
+## Water, or a cell holding an underwater plant.
+static func is_wet(id: int) -> bool:
+	return id == WATER or WET[id] == 1
 
 static func is_ore(id: int) -> bool:
 	return id == COAL_ORE or id == IRON_ORE or id == GLIMMER_ORE

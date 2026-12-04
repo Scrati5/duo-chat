@@ -6,9 +6,9 @@ const CS := 16
 const H := 128
 const SEA := 40
 
-enum { OCEAN, BEACH, MEADOW, FOREST, TAIGA, TUNDRA, DESERT, RUST, MARSH, PEAKS, FROZEN_OCEAN }
+enum { OCEAN, BEACH, MEADOW, FOREST, TAIGA, TUNDRA, DESERT, RUST, MARSH, PEAKS, FROZEN_OCEAN, REEF, KELP_FOREST }
 const BIOME_NAMES := ["Open Sea", "Shoreline", "Windmeadow", "Ashwood Forest", "Fir Taiga", "Frostplain",
-	"Sunscald Desert", "Rustlands", "Mirefen", "Skyridge Peaks", "Frozen Sea"]
+	"Sunscald Desert", "Rustlands", "Mirefen", "Skyridge Peaks", "Frozen Sea", "Coral Reef", "Kelp Forest"]
 
 var seed_val: int
 var n_cont := FastNoiseLite.new()
@@ -68,11 +68,24 @@ func column(wx: int, wz: int) -> Vector2i:
 	var wx2 := fx + n_detail.get_noise_2d(fx * 0.25 + 300.0, fz * 0.25) * 40.0 + n_detail.get_noise_2d(fx * 1.6 + 900.0, fz * 1.6) * 10.0 + (hash3(wx, 7, wz, 13) - 0.5) * 12.0
 	var wz2 := fz + n_detail.get_noise_2d(fx * 0.25, fz * 0.25 + 700.0) * 40.0 + n_detail.get_noise_2d(fx * 1.6, fz * 1.6 + 500.0) * 10.0 + (hash3(wx, 9, wz, 17) - 0.5) * 12.0
 	biome = _pick(n_temp.get_noise_2d(wx2, wz2) * 1.6, n_moist.get_noise_2d(wx2, wz2) * 1.6)
+	# Sea floor: rolling dunes, trenches and seamounts that can rise close to the surface.
+	var ow := clampf((-0.2 - cont) * 3.0, 0.0, 1.0)
+	if ow > 0.0:
+		var sm := n_mount.get_noise_2d(fx * 1.6 + 500.0, fz * 1.6 - 300.0) * 0.5 + 0.5
+		h += pow(sm, 3.0) * 38.0 * ow
+		h += n_detail.get_noise_2d(fx * 0.35 + 77.0, fz * 0.35) * 5.0 * ow
 	var hi := int(h)
 	if hi > SEA + 34 and peakw > 0.3:
 		biome = PEAKS
 	elif hi < SEA:
-		biome = FROZEN_OCEAN if temp < -0.4 else OCEAN
+		if temp < -0.4:
+			biome = FROZEN_OCEAN
+		elif temp > 0.12 and hi >= SEA - 16:
+			biome = REEF
+		elif temp < 0.1 and hi <= SEA - 6 and hi >= SEA - 28:
+			biome = KELP_FOREST
+		else:
+			biome = OCEAN
 	elif hi <= SEA + 1 and biome != MARSH and temp > -0.4:
 		biome = BEACH
 	return Vector2i(clampi(hi, 4, H - 12), biome)
@@ -120,6 +133,16 @@ func generate(cx: int, cz: int) -> Dictionary:
 					var r := hash3(wx, 0, wz, 5)
 					top = Blocks.SAND if h > SEA - 6 else (Blocks.CLAY if r < 0.3 else Blocks.GRAVEL)
 					fill = Blocks.SAND
+					if h < SEA - 20:
+						top = Blocks.SEASTONE if r < 0.65 else Blocks.GRAVEL
+						fill = Blocks.SEASTONE
+				REEF:
+					var rn := n_detail.get_noise_2d(wx * 2.0 + 40.0, wz * 2.0)
+					top = _coral(wx, wz) if rn > -0.15 else Blocks.SAND
+					fill = Blocks.SAND
+				KELP_FOREST:
+					top = Blocks.GRAVEL if hash3(wx, 0, wz, 6) < 0.4 else Blocks.SAND
+					fill = Blocks.SAND
 				BEACH:
 					top = Blocks.SAND; fill = Blocks.SAND; depth = 4
 				DESERT:
@@ -137,7 +160,22 @@ func generate(cx: int, cz: int) -> Dictionary:
 					top = Blocks.SNOW if h > SEA + 46 else Blocks.STONE
 					fill = Blocks.STONE
 			data[base] = Blocks.DEEPSTONE
+			var sea := biome == OCEAN or biome == FROZEN_OCEAN or biome == REEF or biome == KELP_FOREST
 			for y in range(1, h + 1):
+				if sea and y > 3 and y > h - 16:
+					# Flooded sea caves and grottos that open onto the sea floor.
+					var s1 := n_cave1.get_noise_3d(wx * 0.8, y * 1.3, wz * 0.8)
+					if absf(s1) < 0.13:
+						var s2 := n_cave2.get_noise_3d(wx * 0.8, y * 1.3, wz * 0.8)
+						if absf(s2) < 0.16:
+							var under := data[base + y - 1]
+							if Blocks.SOLID[under] == 1 and under != Blocks.CHEST and hash3(wx, y, wz, 47) < 0.004:
+								data[base + y] = Blocks.CHEST
+							elif Blocks.SOLID[under] == 1 and hash3(wx, y, wz, 48) < 0.01:
+								data[base + y] = Blocks.GLOWSHELL
+							else:
+								data[base + y] = Blocks.WATER
+							continue
 				var id := Blocks.STONE
 				if y == h:
 					id = top
@@ -161,6 +199,7 @@ func generate(cx: int, cz: int) -> Dictionary:
 					data[base + y] = Blocks.WATER
 				if biome == FROZEN_OCEAN:
 					data[base + SEA] = Blocks.ICE
+				_sea_life(data, base, h, biome, wx, wz)
 			elif biome == MARSH and h == SEA and hash3(wx, 3, wz, 2) < 0.4:
 				data[base + h] = Blocks.WATER
 			else:
@@ -213,6 +252,61 @@ func generate(cx: int, cz: int) -> Dictionary:
 					th = ch
 			maxy = maxi(maxy, h + th + 2)
 	return {"data": data, "maxy": mini(maxy, H - 1)}
+
+func _coral(wx: int, wz: int) -> int:
+	var c := hash3(wx >> 2, 1, wz >> 2, 62)
+	if hash3(wx, 1, wz, 63) < 0.2:
+		c = hash3(wx, 2, wz, 64)
+	return Blocks.CORAL_RED if c < 0.34 else (Blocks.CORAL_BLUE if c < 0.67 else Blocks.CORAL_GOLD)
+
+## Plants, coral heads, glowing shells and the odd sunken chest on the sea floor.
+func _sea_life(data: PackedByteArray, base: int, h: int, biome: int, wx: int, wz: int) -> void:
+	var floor_b := data[base + h]
+	if floor_b == Blocks.WATER or floor_b == Blocks.CHEST:
+		return
+	var room := SEA - 1 - h
+	if room < 1:
+		return
+	var r := hash3(wx, 4, wz, 41)
+	var chest_p := 0.004 if biome == REEF else 0.0014
+	if hash3(wx, 5, wz, 43) < chest_p:
+		data[base + h + 1] = Blocks.CHEST
+		return
+	match biome:
+		REEF:
+			var n := n_detail.get_noise_2d(wx * 3.0, wz * 3.0 + 90.0)
+			if Blocks.is_coral(floor_b) and n > 0.12:
+				var tall := mini(1 + int((n - 0.12) * 9.0), room - 1)
+				var cb := _coral(wx + 7, wz)
+				for y in tall:
+					data[base + h + 1 + y] = cb
+				if tall + 1 <= room and r < 0.5:
+					data[base + h + 1 + tall] = Blocks.SEA_FAN
+			elif r < 0.3:
+				data[base + h + 1] = Blocks.SEA_FAN
+			elif r < 0.55:
+				data[base + h + 1] = Blocks.SEAGRASS
+			elif r < 0.565:
+				data[base + h] = Blocks.GLOWSHELL
+		KELP_FOREST:
+			if r < 0.2:
+				var kh := maxi(1, int(room * (0.35 + 0.65 * hash3(wx, 6, wz, 44))))
+				for y in kh:
+					data[base + h + 1 + y] = Blocks.KELP
+			elif r < 0.45:
+				data[base + h + 1] = Blocks.SEAGRASS
+		OCEAN:
+			if r < 0.2:
+				data[base + h + 1] = Blocks.SEAGRASS
+			elif r < 0.215:
+				var kh := mini(room, 2 + int(hash3(wx, 6, wz, 44) * 5.0))
+				for y in kh:
+					data[base + h + 1 + y] = Blocks.KELP
+			elif r < 0.222:
+				data[base + h] = Blocks.GLOWSHELL
+		FROZEN_OCEAN:
+			if r < 0.06 and room > 1:
+				data[base + h + 1] = Blocks.SEAGRASS
 
 func _ore(wx: int, y: int, wz: int) -> int:
 	var cell := hash3(wx >> 1, y >> 1, wz >> 1, 101)

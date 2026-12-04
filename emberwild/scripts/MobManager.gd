@@ -2,11 +2,11 @@ class_name MobManager
 extends Node3D
 ## Creatures: spawning per biome, simple AI, combat, taming and companions.
 
-enum { HARE, FOX, MOSSBACK, TUSKER, GLOOMLING }
-const NAMES := ["Bramblehare", "Emberfox", "Mossback", "Tusker", "Gloomling"]
+enum { HARE, FOX, MOSSBACK, TUSKER, GLOOMLING, REEFFISH, RAY, JELLY }
+const NAMES := ["Bramblehare", "Emberfox", "Mossback", "Tusker", "Gloomling", "Reeffin", "Glideray", "Driftbell"]
 #                half  height speed  hp  dmg
 const STATS := [[0.25, 0.5, 4.2, 4, 0], [0.3, 0.7, 5.2, 10, 3], [0.55, 0.9, 1.6, 24, 0],
-	[0.45, 0.9, 3.8, 16, 3], [0.35, 1.0, 3.4, 14, 3]]
+	[0.45, 0.9, 3.8, 16, 3], [0.35, 1.0, 3.4, 14, 3], [0.18, 0.25, 3.2, 3, 0], [0.5, 0.2, 2.4, 8, 0], [0.28, 0.6, 0.7, 6, 2]]
 const TAME_FOOD := {FOX: Items.RAW_MEAT, MOSSBACK: Items.DUSKBERRY, TUSKER: Items.ASHFRUIT}
 const TAME_CHANCE := {FOX: 0.35, MOSSBACK: 0.5, TUSKER: 0.3}
 const PET_NAMES := ["Pip", "Cinder", "Moss", "Bramble", "Juniper", "Flint", "Sorrel", "Tansy", "Rook", "Ember",
@@ -42,6 +42,9 @@ var day_night: Node
 var mobs: Array[Mob] = []
 var _spawn_t := 0.0
 var _rng := RandomNumberGenerator.new()
+
+static func is_aquatic(t: int) -> bool:
+	return t == REEFFISH or t == RAY or t == JELLY
 
 signal toast(text: String)
 
@@ -84,8 +87,10 @@ func _try_spawn() -> void:
 	var night: bool = day_night.is_night()
 	var passive := 0
 	var hostile := 0
+	var aquatic := 0
 	for m in mobs:
 		if m.type == GLOOMLING: hostile += 1
+		elif is_aquatic(m.type): aquatic += 1
 		elif not m.tamed: passive += 1
 	var want_hostile := night and hostile < 7
 	if passive >= 12 and not want_hostile:
@@ -98,6 +103,10 @@ func _try_spawn() -> void:
 		return
 	var y := world.surface_y(x, z)
 	var ground := world.get_block(x, y, z)
+	if ground == Blocks.WATER:
+		if aquatic < 12:
+			_spawn_sea(x, y, z, night)
+		return
 	if ground == Blocks.WATER or Blocks.SOLID[ground] == 0 or ground == Blocks.LEAVES_ASH or ground == Blocks.LEAVES_FIR or ground == Blocks.LEAVES_PALE:
 		return
 	var p := Vector3(x + 0.5, y + 1.0, z + 0.5)
@@ -122,6 +131,26 @@ func _try_spawn() -> void:
 	for i in n:
 		spawn(t, p + Vector3(_rng.randf_range(-1.5, 1.5), 0.2, _rng.randf_range(-1.5, 1.5)))
 
+func _spawn_sea(x: int, y: int, z: int, night: bool) -> void:
+	var fl := y
+	while fl > y - 48 and Blocks.is_wet(world.get_block(x, fl - 1, z)):
+		fl -= 1
+	if y - fl < 2:
+		return
+	var biome := player.gen.column(x, z).y
+	var opts: Array
+	match biome:
+		WorldGen.REEF: opts = [REEFFISH, REEFFISH, REEFFISH, RAY]
+		WorldGen.KELP_FOREST: opts = [REEFFISH, REEFFISH, JELLY]
+		WorldGen.OCEAN: opts = [REEFFISH, RAY, JELLY] if not night else [JELLY, JELLY, REEFFISH]
+		WorldGen.FROZEN_OCEAN: opts = [JELLY]
+		_: opts = [REEFFISH]
+	var t: int = opts[_rng.randi() % opts.size()]
+	var n := (2 + _rng.randi() % 4) if t == REEFFISH else 1
+	var cy := _rng.randf_range(fl + 0.5, y - 0.8)
+	for i in n:
+		spawn(t, Vector3(x + _rng.randf_range(0.2, 0.8), cy + _rng.randf_range(-0.4, 0.4), z + _rng.randf_range(0.2, 0.8)))
+
 func spawn(t: int, p: Vector3) -> Mob:
 	var m := Mob.new()
 	m.type = t
@@ -137,6 +166,9 @@ func spawn(t: int, p: Vector3) -> Mob:
 # ---------------------------------------------------------------- AI
 
 func _ai(m: Mob, delta: float) -> void:
+	if is_aquatic(m.type):
+		_swim(m, delta)
+		return
 	var st: Array = STATS[m.type]
 	var half: float = st[0]
 	var hgt: float = st[1]
@@ -233,15 +265,87 @@ func _ai(m: Mob, delta: float) -> void:
 	if m.pos.y < -10:
 		m.hp = 0
 
+func _swim(m: Mob, delta: float) -> void:
+	var st: Array = STATS[m.type]
+	var half: float = st[0]
+	var hgt: float = st[1]
+	var spd: float = st[2]
+	m.attack_cd -= delta
+	m.fear_t -= delta
+	m.flash = maxf(0.0, m.flash - delta * 3.0)
+	var c := m.pos + Vector3(0, hgt * 0.5, 0)
+	var wet := Blocks.is_wet(world.get_block(floori(c.x), floori(c.y), floori(c.z)))
+	if not wet:
+		# Stranded: flop about and slowly suffocate.
+		m.vel.y = maxf(m.vel.y - 26.0 * delta, -40.0)
+		m.vel.x = move_toward(m.vel.x, 0.0, 8.0 * delta)
+		m.vel.z = move_toward(m.vel.z, 0.0, 8.0 * delta)
+		if m.on_ground and _rng.randf() < delta * 2.5:
+			m.vel += Vector3(_rng.randf_range(-2, 2), 4.0, _rng.randf_range(-2, 2))
+		m.hp -= delta * 0.4
+	else:
+		var to_p := player.pos + Vector3(0, 1.0, 0) - c
+		var dp := to_p.length()
+		var flee := m.type == REEFFISH and (dp < 4.5 or m.fear_t > 0)
+		var goal: Vector3
+		if flee:
+			goal = c - to_p.normalized() * 6.0
+		else:
+			m.wander_t -= delta
+			if m.wander_t <= 0.0:
+				m.wander_t = _rng.randf_range(2.0, 6.0)
+				var cand := c + Vector3(_rng.randf_range(-7, 7), _rng.randf_range(-2, 2), _rng.randf_range(-7, 7))
+				if Blocks.is_wet(world.get_block(floori(cand.x), floori(cand.y), floori(cand.z))):
+					m.wander_to = cand
+			goal = m.wander_to
+		if m.type == JELLY and dp < 1.1 and m.attack_cd <= 0.0 and not player.dead:
+			m.attack_cd = 1.6
+			player.damage(STATS[m.type][4], "was stung by a Driftbell", m.pos)
+		var d := goal - c
+		var wish := d.normalized() if d.length() > 0.5 else Vector3.ZERO
+		var sp := spd * (1.9 if flee else 1.0)
+		if m.type == JELLY:
+			wish.y += maxf(0.0, sin(m.phase * 1.5)) * 0.8
+		m.vel = m.vel.move_toward(wish * sp, 6.0 * delta)
+		var ahead := c + m.vel.normalized() * (half + 0.4)
+		if m.vel.length() > 0.05 and not Blocks.is_wet(world.get_block(floori(ahead.x), floori(ahead.y), floori(ahead.z))):
+			m.vel = -m.vel * 0.4
+			m.wander_t = 0.0
+			m.wander_to = c - m.vel
+	var r := VoxelPhysics.move(world, m.pos, m.vel, delta, half, hgt)
+	m.pos = r.pos
+	m.vel = r.vel
+	m.on_ground = r.on_ground
+	var hv := Vector2(m.vel.x, m.vel.z)
+	if hv.length() > 0.1 and m.type != JELLY:
+		m.yaw = lerp_angle(m.yaw, atan2(-m.vel.x, -m.vel.z), minf(1.0, delta * 5.0))
+	if m.pos.y < -10:
+		m.hp = 0
+
 func _animate(m: Mob, delta: float) -> void:
 	var spd := Vector2(m.vel.x, m.vel.z).length()
 	m.phase += delta * (spd * 3.0 + 0.5)
 	m.node.position = m.pos
 	m.node.rotation.y = m.yaw
 	var amp := clampf(spd / 3.0, 0.0, 1.0) * 0.6
-	for i in m.legs.size():
-		var leg: Node3D = m.legs[i]
-		leg.rotation.x = sin(m.phase + (PI if i % 2 == 1 else 0.0) + (PI * 0.5 if i >= 2 else 0.0)) * amp
+	if is_aquatic(m.type):
+		m.phase += delta * 2.5
+		match m.type:
+			REEFFISH:
+				(m.legs[0] as Node3D).rotation.y = sin(m.phase * 4.0) * (0.35 + amp)
+				m.node.rotation.x = clampf(m.vel.y * 0.25, -0.6, 0.6)
+			RAY:
+				(m.legs[0] as Node3D).rotation.z = sin(m.phase * 1.4) * 0.35
+				(m.legs[1] as Node3D).rotation.z = -sin(m.phase * 1.4) * 0.35
+			JELLY:
+				var pulse := sin(m.phase * 1.5)
+				m.node.scale = Vector3(1.0 + pulse * 0.08, 1.0 - pulse * 0.1, 1.0 + pulse * 0.08)
+				for i in m.legs.size():
+					(m.legs[i] as Node3D).rotation.x = sin(m.phase * 1.2 + i) * 0.25
+	else:
+		for i in m.legs.size():
+			var leg: Node3D = m.legs[i]
+			leg.rotation.x = sin(m.phase + (PI if i % 2 == 1 else 0.0) + (PI * 0.5 if i >= 2 else 0.0)) * amp
 	if m.type == GLOOMLING:
 		m.node.position.y += sin(m.phase * 2.0) * 0.08 + 0.15
 	if m.sitting:
@@ -326,6 +430,10 @@ func _drops(m: Mob, p: Player) -> void:
 		MOSSBACK: p.inv.add(Items.RAW_MEAT, 2)
 		TUSKER: p.inv.add(Items.RAW_MEAT, 2 + _rng.randi() % 2)
 		GLOOMLING: p.inv.add(Items.EMBER_COAL, 1 + _rng.randi() % 2)
+		REEFFISH: p.inv.add(Items.RAW_FISH, 1)
+		RAY: p.inv.add(Items.RAW_FISH, 2)
+		JELLY:
+			if _rng.randf() < 0.3: p.inv.add(Items.PEARL, 1)
 	if m.tamed:
 		toast.emit("%s was lost..." % m.pet_name)
 
@@ -515,6 +623,66 @@ func _build(m: Mob) -> void:
 			for i in 6:
 				var a := TAU * i / 6.0
 				_mi(root, _cone(0.07, 0.3), body, Vector3(cos(a) * 0.25, 0.12, sin(a) * 0.25), Vector3.ONE, Vector3(PI + sin(a) * 0.3, 0, cos(a) * 0.3))
+		REEFFISH:
+			var schemes := [[Color(1.0, 0.5, 0.15), Color(1, 1, 1)], [Color(0.2, 0.45, 0.95), Color(1.0, 0.85, 0.2)],
+				[Color(1.0, 0.85, 0.2), Color(0.2, 0.2, 0.25)], [Color(0.6, 0.3, 0.85), Color(1.0, 0.75, 0.3)]]
+			var sc: Array = schemes[_rng.randi() % schemes.size()]
+			var body := _mat(m, sc[0], 0.35)
+			var stripe := _mat(m, sc[1], 0.35)
+			_mi(root, _sph(0.12), body, Vector3(0, 0.13, 0), Vector3(0.5, 0.95, 1.5))
+			_mi(root, _box(Vector3(0.125, 0.2, 0.035)), stripe, Vector3(0, 0.13, -0.04))
+			_mi(root, _box(Vector3(0.11, 0.16, 0.03)), stripe, Vector3(0, 0.13, 0.08))
+			_mi(root, _box(Vector3(0.015, 0.08, 0.14)), stripe, Vector3(0, 0.24, 0.02), Vector3.ONE, Vector3(-0.3, 0, 0))
+			_mi(root, _box(Vector3(0.012, 0.05, 0.08)), body, Vector3(0, 0.04, 0.03))
+			for sx in [-1.0, 1.0]:
+				_eye(m, root, Vector3(sx * 0.045, 0.16, -0.12), 0.018, Vector3(sx, 0, -0.4))
+				_mi(root, _box(Vector3(0.06, 0.012, 0.04)), stripe, Vector3(sx * 0.07, 0.11, -0.03), Vector3.ONE, Vector3(0, sx * 0.4, sx * 0.3))
+			var tail := Node3D.new()
+			tail.position = Vector3(0, 0.13, 0.17)
+			root.add_child(tail)
+			_mi(tail, _box(Vector3(0.015, 0.16, 0.12)), body, Vector3(0, 0, 0.06))
+			m.legs.append(tail)
+		RAY:
+			var top := _mat(m, Color(0.55, 0.52, 0.45), 0.6)
+			var under := _mat(m, Color(0.9, 0.88, 0.84), 0.6)
+			_mi(root, _sph(0.32), top, Vector3(0, 0.1, 0), Vector3(1.0, 0.25, 1.2))
+			_mi(root, _sph(0.3), under, Vector3(0, 0.08, 0), Vector3(1.0, 0.18, 1.15))
+			for sx in [-1.0, 1.0]:
+				var wing := Node3D.new()
+				wing.position = Vector3(sx * 0.22, 0.1, 0.02)
+				root.add_child(wing)
+				_mi(wing, _sph(0.3), top, Vector3(sx * 0.25, 0, 0), Vector3(1.0, 0.12, 0.8))
+				m.legs.append(wing)
+				_eye(m, root, Vector3(sx * 0.09, 0.17, -0.25), 0.025, Vector3(sx * 0.3, 1, -0.5))
+			var spot := _mat(m, Color(0.3, 0.28, 0.24), 0.6)
+			for i in 6:
+				_mi(root, _sph(0.035), spot, Vector3(_rng.randf_range(-0.35, 0.35), 0.17, _rng.randf_range(-0.2, 0.25)), Vector3(1, 0.3, 1))
+			_mi(root, _cyl(0.008, 0.025, 0.7), top, Vector3(0, 0.1, 0.65), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		JELLY:
+			var bell := StandardMaterial3D.new()
+			var hue := Color(0.95, 0.45, 0.8) if _rng.randf() < 0.5 else Color(0.4, 0.75, 1.0)
+			bell.albedo_color = Color(hue.r, hue.g, hue.b, 0.55)
+			bell.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			bell.emission_enabled = true
+			bell.emission = hue
+			bell.emission_energy_multiplier = 0.8
+			bell.roughness = 0.2
+			m.mats.append(bell)
+			var dome := _sph(0.3)
+			dome.is_hemisphere = true
+			dome.height = 0.3
+			_mi(root, dome, bell, Vector3(0, 0.45, 0), Vector3(1, 1.1, 1))
+			_mi(root, _sph(0.14), bell, Vector3(0, 0.48, 0), Vector3(1, 0.7, 1))
+			for i in 8:
+				var a := TAU * i / 8.0
+				var piv := Node3D.new()
+				piv.position = Vector3(cos(a) * 0.2, 0.45, sin(a) * 0.2)
+				root.add_child(piv)
+				_mi(piv, _box(Vector3(0.015, 0.45, 0.015)), bell, Vector3(0, -0.22, 0))
+				m.legs.append(piv)
+			for i in 3:
+				var a := TAU * i / 3.0
+				_mi(root, _box(Vector3(0.04, 0.3, 0.012)), bell, Vector3(cos(a) * 0.05, 0.3, sin(a) * 0.05), Vector3.ONE, Vector3(0, a, 0))
 	root.position = m.pos
 
 func _cyl(t: float, b: float, h: float) -> CylinderMesh:

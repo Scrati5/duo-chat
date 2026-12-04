@@ -104,6 +104,10 @@ static func _pattern(id: int, d: int) -> int:
 		Blocks.STONE, Blocks.RUBBLE, Blocks.MOSS_STONE, Blocks.DEEPSTONE, Blocks.OCHRE, Blocks.SANDSTONE: return 17
 		Blocks.SAND, Blocks.RUST_SAND: return 18
 		Blocks.GRAVEL: return 20
+		Blocks.SEASTONE: return 17
+		Blocks.CORAL_RED, Blocks.CORAL_BLUE, Blocks.CORAL_GOLD: return 21
+		Blocks.GLOWSHELL: return 22
+		Blocks.CHEST: return 23
 	return 0
 
 static func build(p: PackedByteArray, maxy: int, ox: int, oz: int) -> Dictionary:
@@ -150,11 +154,11 @@ static func build(p: PackedByteArray, maxy: int, ox: int, oz: int) -> Dictionary
 							_face(target, p, hm, b, d, i, n, Vector3(x, y, z), jitter, 1.0, nat)
 				elif rt == Blocks.R_WATER:
 					var above := p[i + 1]
-					var top_h := 1.0 if above == Blocks.WATER else 0.88
+					var top_h := 1.0 if (above == Blocks.WATER or Blocks.WET[above] == 1) else 0.88
 					for d in 6:
 						var n := i + OFF[d]
 						var nb := p[n]
-						if nb == Blocks.WATER or opaque[nb] == 1 or nb == Blocks.ICE or d == 3:
+						if nb == Blocks.WATER or opaque[nb] == 1 or nb == Blocks.ICE or d == 3 or Blocks.WET[nb] == 1:
 							continue
 						_face(S[2], p, hm, b, d, i, n, Vector3(x, y, z), 1.0, top_h, false)
 				elif rt == Blocks.R_CROSS:
@@ -388,6 +392,19 @@ static func _cross(s: Dictionary, p: PackedByteArray, hm: PackedInt32Array, b: i
 	var hgt := 0.8 + r * 0.5 if b == Blocks.TALL_GRASS else 0.9
 	var w := 0.62 if b == Blocks.TALL_GRASS else 0.4
 	var quads := 3 if b == Blocks.TALL_GRASS else 2
+	if b == Blocks.KELP:
+		# Stacked kelp cells line up into one continuous stalk.
+		off = Vector3.ZERO
+		hgt = 1.0
+		w = 0.42
+		r = 0.37
+	elif b == Blocks.SEAGRASS:
+		hgt = 0.9 + r * 0.6
+		w = 0.55
+		quads = 3
+	elif b == Blocks.SEA_FAN:
+		hgt = 0.85
+		w = 0.45
 	for q in quads:
 		var ang := r * TAU + PI * q / quads
 		var dv := Vector3(cos(ang), 0, sin(ang)) * w

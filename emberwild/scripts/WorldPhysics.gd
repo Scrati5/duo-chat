@@ -112,16 +112,16 @@ func _check(p: Vector3i) -> void:
 		world.set_block(p, Blocks.AIR)
 		drop_item(Blocks.CACTUS, 1, -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
 		return
-	if id == Blocks.AIR or (Blocks.RENDER[id] == Blocks.R_CROSS and id != Blocks.WATER):
+	if id == Blocks.AIR or (Blocks.RENDER[id] == Blocks.R_CROSS and Blocks.WET[id] == 0):
 		if _water_near(p) and not _wqd.has(p):
 			_wqd[p] = true
 			_wq.append(p)
 
 func _water_near(p: Vector3i) -> bool:
-	if world.get_block(p.x, p.y + 1, p.z) == Blocks.WATER:
+	if Blocks.is_wet(world.get_block(p.x, p.y + 1, p.z)):
 		return true
 	for d in SIDES:
-		if world.get_blockv(p + d) == Blocks.WATER:
+		if Blocks.is_wet(world.get_blockv(p + d)):
 			return true
 	return false
 
@@ -137,15 +137,15 @@ func level_of(p: Vector3i) -> int:
 
 func _flow_into(p: Vector3i) -> void:
 	var cur := world.get_blockv(p)
-	if cur != Blocks.AIR and not (Blocks.RENDER[cur] == Blocks.R_CROSS):
+	if cur != Blocks.AIR and not (Blocks.RENDER[cur] == Blocks.R_CROSS and Blocks.WET[cur] == 0):
 		return
 	var lvl := 0
-	if world.get_block(p.x, p.y + 1, p.z) == Blocks.WATER:
+	if Blocks.is_wet(world.get_block(p.x, p.y + 1, p.z)):
 		lvl = 7
 	else:
 		for d in SIDES:
 			var n: Vector3i = p + d
-			if world.get_blockv(n) != Blocks.WATER:
+			if not Blocks.is_wet(world.get_blockv(n)):
 				continue
 			var under := world.get_block(n.x, n.y - 1, n.z)
 			if under == Blocks.AIR:
@@ -397,3 +397,13 @@ func _update_pickups(delta: float) -> void:
 					k.n = left
 			elif d < 3.0:
 				k.vel += (pp - np).normalized() * delta * 18.0
+
+# ---------------------------------------------------------------- chests
+
+func open_chest(p: Vector3i) -> void:
+	world.set_block(p, Blocks.AIR)
+	spill_loot(p)
+
+func spill_loot(p: Vector3i) -> void:
+	for e in Items.chest_loot(p):
+		drop_item(e[0], e[1], -1, Vector3(p) + Vector3(0.5, 0.7, 0.5), Vector3(randf_range(-1.5, 1.5), 3.5, randf_range(-1.5, 1.5)), 0.3)
