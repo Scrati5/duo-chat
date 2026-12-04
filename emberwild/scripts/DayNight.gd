@@ -68,6 +68,7 @@ func setup(we: WorldEnvironment) -> void:
 	clouds.material_override = cloud_mat
 	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(clouds)
+	clouds.visible = false   # clouds now rendered in the sky shader
 
 func set_view(dist_chunks: int) -> void:
 	fog_far = dist_chunks * 16.0 - 8.0
@@ -131,6 +132,7 @@ func _process(delta: float) -> void:
 		sky_mat.set_shader_parameter("glow", dusk)
 		RenderingServer.global_shader_parameter_set("sky_horizon", hor)
 		RenderingServer.global_shader_parameter_set("sky_zenith", zen)
+		sky_mat.set_shader_parameter("cloud_tint", Color(1, 1, 1).lerp(Color(0.1, 0.12, 0.17), night).lerp(Color(1.0, 0.72, 0.58), dusk * 0.6))
 		cloud_mat.set_shader_parameter("tint", Color(1, 1, 1).lerp(Color(0.12, 0.14, 0.2), night).lerp(Color(1.0, 0.7, 0.55), dusk * 0.6))
 	if follow:
 		clouds.global_position = Vector3(follow.global_position.x, 160.0, follow.global_position.z)

@@ -57,9 +57,9 @@ void fragment() {
 	float bevel = 1.0;
 	float bumpf = 0.0;
 	float bumps = 0.0;
-	vec3 grass_a = lin(vec3(0.33, 0.52, 0.2));
-	vec3 grass_b = lin(vec3(0.52, 0.6, 0.27));
-	vec3 grass_c = lin(vec3(0.25, 0.42, 0.18));
+	vec3 grass_a = lin(vec3(0.31, 0.46, 0.17));
+	vec3 grass_b = lin(vec3(0.58, 0.57, 0.28));
+	vec3 grass_c = lin(vec3(0.2, 0.34, 0.13));
 	vec3 dirt_c = lin(vec3(0.42, 0.31, 0.21));
 	vec3 rock_c = lin(vec3(0.47, 0.47, 0.46));
 	if (pat == 1 || pat == 2 || pat == 13 || pat == 14 || pat == 19) {

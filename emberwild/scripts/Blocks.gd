@@ -84,7 +84,7 @@ static func init() -> void:
 	_def(CAMPFIRE, "Campfire", Color.html("#6a4a2e"), Color.html("#4a3320"), Color.html("#4a3320"), R_TORCH, true, false, 0.8, T_AXE, 0, CAMPFIRE, 0.0, 10.0, 0.8)
 	_def(TORCH, "Torch", Color.html("#ffd36b"), Color.html("#7a5532"), Color.html("#7a5532"), R_TORCH, false, false, 0.05, T_NONE, 0, TORCH, 0.0, 9.0, 1.0)
 	_def(FIRE, "Fire", Color.html("#ff8a2a"), Color.html("#ff8a2a"), Color.html("#ff8a2a"), R_NONE, false, false, 0.05, T_NONE, 0, -1, 0.0, 8.0, 1.0)
-	_def(TALL_GRASS, "Tall Grass", Color.html("#6f9e45"), Color.html("#6f9e45"), Color.html("#6f9e45"), R_CROSS, false, false, 0.05, T_NONE, 0, -1, 0.32)
+	_def(TALL_GRASS, "Tall Grass", Color.html("#6a8f3e"), Color.html("#6a8f3e"), Color.html("#6a8f3e"), R_CROSS, false, false, 0.05, T_NONE, 0, -1, 0.32)
 	_def(FLOWER_RED, "Embercup", Color.html("#e0483a"), Color.html("#e0483a"), Color.html("#e0483a"), R_CROSS, false, false, 0.05, T_NONE, 0, FLOWER_RED, 0.4)
 	_def(FLOWER_GOLD, "Sunbell", Color.html("#f2c230"), Color.html("#f2c230"), Color.html("#f2c230"), R_CROSS, false, false, 0.05, T_NONE, 0, FLOWER_GOLD, 0.4)
 	_def(BERRY_BUSH, "Duskberry Bush", Color.html("#3f7a3a"), Color.html("#3f7a3a"), Color.html("#3f7a3a"), R_CROSS, false, false, 0.2, T_NONE, 0, 270, 0.4)

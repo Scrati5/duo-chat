@@ -127,16 +127,60 @@ func _build_viewmodel(l: Dictionary) -> void:
 	vm_arm.position = Vector3(0.03, -0.06, -0.2)
 	vm_arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	viewmodel.add_child(vm_arm)
-	var fist := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.078
-	sm.height = 0.14
-	fist.mesh = sm
-	fist.material_override = skin
-	fist.position = Vector3(-0.04, 0.09, -0.47)
-	fist.scale = Vector3(1.0, 0.9, 1.15)
-	fist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	viewmodel.add_child(fist)
+	# Hand: a palm with curled fingers and a thumb wrapped around the grip.
+	var hand := Node3D.new()
+	hand.position = Vector3(-0.04, 0.09, -0.47)
+	hand.rotation = Vector3(0.15, 0.35, -0.2)
+	viewmodel.add_child(hand)
+	var palm := MeshInstance3D.new()
+	var pb := CapsuleMesh.new()
+	pb.radius = 0.046
+	pb.height = 0.15
+	palm.mesh = pb
+	palm.material_override = skin
+	palm.rotation = Vector3(PI / 2, 0.0, 0.0)
+	palm.scale = Vector3(1.25, 1.0, 0.75)
+	hand.add_child(palm)
+	var wrist := MeshInstance3D.new()
+	var wb := CylinderMesh.new()
+	wb.top_radius = 0.047
+	wb.bottom_radius = 0.05
+	wb.height = 0.06
+	wrist.mesh = wb
+	wrist.material_override = skin
+	wrist.rotation = Vector3(PI / 2, 0.0, 0.0)
+	wrist.position = Vector3(0.0, -0.01, 0.08)
+	hand.add_child(wrist)
+	for i in 4:
+		var fx := -0.042 + 0.028 * i
+		var flen: float = [0.034, 0.04, 0.038, 0.03][i]
+		var prox := MeshInstance3D.new()
+		var fm := CapsuleMesh.new()
+		fm.radius = 0.0125
+		fm.height = flen + 0.025
+		prox.mesh = fm
+		prox.material_override = skin
+		prox.position = Vector3(fx, 0.025, -0.08)
+		prox.rotation = Vector3(0.35, 0.0, 0.0)
+		hand.add_child(prox)
+		var dist := MeshInstance3D.new()
+		dist.mesh = fm
+		dist.material_override = skin
+		dist.position = Vector3(fx, -0.012, -0.1)
+		dist.rotation = Vector3(-0.9, 0.0, 0.0)
+		dist.scale = Vector3(0.95, 0.85, 0.95)
+		hand.add_child(dist)
+	var thumb := MeshInstance3D.new()
+	var tm := CapsuleMesh.new()
+	tm.radius = 0.015
+	tm.height = 0.075
+	thumb.mesh = tm
+	thumb.material_override = skin
+	thumb.position = Vector3(-0.055, -0.005, -0.045)
+	thumb.rotation = Vector3(PI / 2 - 0.3, 0.0, 0.7)
+	hand.add_child(thumb)
+	for n in hand.get_children():
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_refresh_vm_item()
 
 func _refresh_vm_item() -> void:

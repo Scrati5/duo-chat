@@ -56,8 +56,8 @@ func _layout() -> void:
 	var vs := size
 	_buttons = {
 		"mine": [Vector2(vs.x - 110, vs.y - 360), 66.0, "MINE"],
-		"sprint": [Vector2(vs.x - 100, vs.y - 90), 46.0, "RUN"],
-		"use": [Vector2(vs.x - 100, vs.y - 210), 46.0, "USE"],
+		"jump": [Vector2(vs.x - 100, vs.y - 210), 52.0, "JUMP"],
+		"sprint": [Vector2(vs.x - 100, vs.y - 80), 44.0, "RUN"],
 		"eat": [Vector2(vs.x - 215, vs.y - 90), 40.0, "EAT"],
 		"menu": [Vector2(vs.x - 48, 46), 30.0, "II"],
 		"bag": [Vector2(vs.x - 118, 46), 30.0, "BAG"],
@@ -130,9 +130,7 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 		match own:
 			"joy":
 				_joy_vec = Vector2.ZERO
-				# Quick tap on the movement side = jump
-				if _joy_moved < 18.0 and Time.get_ticks_msec() / 1000.0 - _joy_start_t < 0.25:
-					_jump_t = 0.18
+
 			"look":
 				var dt := Time.get_ticks_msec() / 1000.0 - _look_start_t
 				if _look_moved < 18.0 and dt < 0.25:

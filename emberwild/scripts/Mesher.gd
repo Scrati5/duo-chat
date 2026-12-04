@@ -282,7 +282,9 @@ static func _leaf_face(s: Dictionary, p: PackedByteArray, hm: PackedInt32Array, 
 		var cp: Vector3 = corners[c]
 		var out := (cp - Vector3(0.5, 0.5, 0.5))
 		var j := WorldGen.hash3(int(pos.x * 2.0 + cp.x * 2.0), int(pos.y * 2.0 + cp.y * 2.0), int(pos.z * 2.0 + cp.z * 2.0), 6)
-		var v := pos + cp + out * (0.35 + 0.25 * j) + nrm * 0.12
+		var j2 := WorldGen.hash3(int(pos.x * 3.0 + cp.x * 3.0), int(pos.y * 3.0 + cp.y * 3.0), int(pos.z * 3.0 + cp.z * 3.0), 8)
+		var tang := Vector3(j - 0.5, j2 - 0.5, (j + j2) * 0.5 - 0.5) * 0.45
+		var v := pos + cp + out * (0.5 + 0.45 * j) + nrm * (0.1 + 0.25 * j2) + tang
 		s.v.append(v)
 		s.n.append((out.normalized() * 0.6 + nrm * 0.4 + Vector3.UP * 0.3).normalized())
 		s.c.append(col)
