@@ -23,6 +23,7 @@ var vel := Vector3.ZERO
 var yaw := 0.0
 var pitch := 0.0
 var on_ground := false
+var physics: WorldPhysics
 var in_water := false
 var head_in_water := false
 var fall_peak := 0.0
@@ -598,6 +599,20 @@ func _place(id: int) -> void:
 		if lift:
 			pos.y = float(p.y + 1) + 0.001
 			vel.y = maxf(vel.y, 0.0)
+
+## Throw items from a slot onto the ground in front of you (one, or the whole stack).
+func drop_slot(i: int, all: bool) -> void:
+	var sl = inv.slots[i]
+	if sl == null or physics == null:
+		return
+	var n: int = sl.n if all else 1
+	var d := look_dir()
+	var at := eye_pos() + d * 0.6 - Vector3(0, 0.3, 0)
+	physics.drop_item(sl.id, n, sl.dur, at, d * 5.0 + Vector3(0, 1.5, 0), 1.5)
+	sl.n -= n
+	if sl.n <= 0:
+		inv.slots[i] = null
+	inv.changed.emit()
 
 func eat_held() -> void:
 	var held := inv.held_id()

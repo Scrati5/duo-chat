@@ -24,6 +24,7 @@ var _look_breaking := false
 var _joy_start_t := 0.0
 var _joy_moved := 0.0
 var _jump_t := 0.0
+var _drop_t := 0.0
 var _tap_pending := 0.0       # a single right-side tap waits this long for a second tap before it counts as "use"
 var _tap_pos := Vector2.ZERO
 const DOUBLE_TAP := 0.28
@@ -61,6 +62,7 @@ func _layout() -> void:
 		"mine": [Vector2(vs.x - 110, vs.y - 360), 66.0, "MINE"],
 		"sprint": [Vector2(vs.x - 100, vs.y - 80), 44.0, "RUN"],
 		"eat": [Vector2(vs.x - 215, vs.y - 90), 40.0, "EAT"],
+		"drop": [Vector2(_hotbar_rect(Inventory.HOTBAR - 1).end.x + 42, vs.y - 47), 28.0, "DROP"],
 		"menu": [Vector2(vs.x - 48, 46), 30.0, "II"],
 		"bag": [Vector2(vs.x - 118, 46), 30.0, "BAG"],
 		"cam": [Vector2(vs.x - 188, 46), 30.0, "CAM"],
@@ -102,7 +104,7 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 	if e.pressed:
 		for bn in _buttons:
 			var b: Array = _buttons[bn]
-			if bn == "eat" and not Items.is_consumable(player.inv.held_id()):
+			if (bn == "eat" and not Items.is_consumable(player.inv.held_id())) or (bn == "drop" and player.inv.held_id() == 0):
 				continue
 			if p.distance_to(b[0]) <= b[1] + 10.0:
 				_touch_owner[e.index] = bn
@@ -180,6 +182,13 @@ func _press(bn: String, down: bool) -> void:
 			if down: player.use_action()
 		"eat":
 			if down: player.eat_held()
+		"drop":
+			if down:
+				_drop_t = Time.get_ticks_msec() / 1000.0
+			elif _drop_t > 0.0:
+				# Tap drops one, hold drops the whole stack.
+				player.drop_slot(player.inv.selected, Time.get_ticks_msec() / 1000.0 - _drop_t > 0.45)
+				_drop_t = 0.0
 		"bag":
 			if down: open_inventory.emit()
 		"menu":
@@ -338,7 +347,7 @@ func _draw() -> void:
 			draw_circle(hint, 30, Color(1, 1, 1, 0.12))
 		for bn in _buttons:
 			var b: Array = _buttons[bn]
-			if bn == "eat" and not Items.is_consumable(player.inv.held_id()):
+			if (bn == "eat" and not Items.is_consumable(player.inv.held_id())) or (bn == "drop" and player.inv.held_id() == 0):
 				continue
 			var on: bool = _touch_owner.values().has(bn) or (bn == "sprint" and player.sprint_on) or (bn == "cam" and player.third_person)
 			var col := Color(0.95, 0.52, 0.2, 0.55) if on else Color(0.1, 0.08, 0.08, 0.42)

@@ -32,6 +32,7 @@ var _biome_t := 0.0
 var _orbit := 0.0
 var _customize_then_play := false
 var _tips_shown := false
+var physics: WorldPhysics
 
 func _ready() -> void:
 	Items.init()
@@ -56,6 +57,10 @@ func _ready() -> void:
 	player.mobs = mobs
 	player.fire = fire
 	mobs.setup(world, player, day_night)
+	physics = WorldPhysics.new()
+	add_child(physics)
+	physics.setup(world, player)
+	player.physics = physics
 	day_night.follow = player
 	world.block_changed.connect(_on_block_changed)
 	player.died.connect(_on_died)
@@ -120,6 +125,7 @@ func _debug_shot(delta: float) -> void:
 
 func _new_world(s: int) -> void:
 	world.reset_world(s)
+	if physics: physics.reset()
 	gen = WorldGen.new(s)
 	player.gen = gen
 	for m in mobs.mobs.duplicate():

@@ -37,8 +37,9 @@ func _ready() -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
 	head.add_child(UiKit.button("Stow", _stow, 0, 18))
-	head.add_child(UiKit.button("Discard", _discard, 0, 18))
-	left.add_child(UiKit.label("Tap two slots to swap. Top row is your hotbar. Pick a slot, then Stow (to backpack) or Discard.", 15, UiKit.MUTED))
+	head.add_child(UiKit.button("Drop 1", _drop_one, 0, 18))
+	head.add_child(UiKit.button("Drop all", _discard, 0, 18))
+	left.add_child(UiKit.label("Tap two slots to swap. Top row is your hotbar. Pick a slot, then Stow (to backpack) or Drop it on the ground.", 15, UiKit.MUTED))
 	var grid := GridContainer.new()
 	grid.columns = 8
 	grid.add_theme_constant_override("h_separation", 6)
@@ -116,9 +117,16 @@ func _stow() -> void:
 
 func _discard() -> void:
 	var i := _picked if _picked >= 0 else player.inv.selected
-	player.inv.slots[i] = null
+	player.drop_slot(i, true)
 	_picked = -1
-	player.inv.changed.emit()
+	_refresh()
+
+func _drop_one() -> void:
+	var i := _picked if _picked >= 0 else player.inv.selected
+	player.drop_slot(i, false)
+	if player.inv.slots[i] == null:
+		_picked = -1
+	_refresh()
 
 func _refresh() -> void:
 	if not visible or player == null:
