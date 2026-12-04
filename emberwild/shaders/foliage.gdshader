@@ -1,0 +1,119 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
+
+varying vec3 wpos;
+varying flat int kind;
+varying float rnd;
+
+float h1(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+vec3 lin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+
+bool is_leaf(int k) { return k == 12 || k == 14 || k == 16; }
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	kind = int(UV2.x + 0.5);
+	rnd = UV2.y;
+	float gust = sin(TIME * 0.7 + wpos.x * 0.05 + wpos.z * 0.04) * 0.5 + 0.5;
+	if (is_leaf(kind)) {
+		VERTEX.x += sin(TIME * 1.6 + wpos.y * 0.9 + wpos.z * 0.7) * 0.05 * (0.5 + gust);
+		VERTEX.y += cos(TIME * 2.1 + wpos.x * 0.8) * 0.025;
+		VERTEX.z += sin(TIME * 1.3 + wpos.x * 0.6) * 0.04 * (0.5 + gust);
+	} else if (kind != 23) {
+		float sway = (1.0 - UV.y);
+		sway *= sway;
+		VERTEX.x += sin(TIME * 1.9 + wpos.x * 0.6 + wpos.z * 0.4) * (0.06 + 0.12 * gust) * sway;
+		VERTEX.z += cos(TIME * 1.5 + wpos.z * 0.5) * (0.04 + 0.08 * gust) * sway;
+	}
+}
+
+void fragment() {
+	vec2 uv = UV;
+	float y = 1.0 - uv.y;
+	float x = uv.x;
+	vec3 col = lin(COLOR.rgb);
+	float a = 0.0;
+	float rough = 0.85;
+	vec3 back = vec3(0.0);
+	if (is_leaf(kind)) {
+		// clusters of small rotated leaves
+		vec2 q = uv * (kind == 14 ? 7.0 : 5.0) + rnd * 13.0;
+		float acc = 0.0;
+		float shade = 0.0;
+		for (int ox = -1; ox <= 1; ox++) {
+			for (int oy = -1; oy <= 1; oy++) {
+				vec2 cell = floor(q) + vec2(float(ox), float(oy));
+				vec2 c = cell + vec2(h2(cell), h2(cell + 7.1));
+				float ang = h2(cell + 3.3) * 6.2831;
+				vec2 d = q - c;
+				d = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * d;
+				float leaf = kind == 14 ? step(length(d * vec2(3.2, 0.7)), 0.55) : step(length(d * vec2(1.0, 1.9)), 0.62);
+				if (leaf > acc) { shade = h2(cell + 1.9); }
+				acc = max(acc, leaf);
+			}
+		}
+		float edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+		a = acc * step(0.12 - vn(uv * 6.0 + rnd * 9.0) * 0.12, edge + 0.08);
+		a = max(a, step(0.25, edge) * step(0.45, vn(uv * 9.0 + rnd * 4.0)));
+		col *= 0.65 + 0.55 * shade;
+		col = mix(col, col * vec3(1.25, 1.2, 0.7), step(0.85, shade) * 0.5);
+		back = col * 0.55;
+		rough = 0.6;
+	} else if (kind == 30) { // tall grass: many thin blades, dark base to sunlit tips
+		float cell = floor(x * 9.0);
+		float fx = fract(x * 9.0) - 0.5 + sin(y * 2.5 + cell) * 0.18 * y;
+		float hgt = 0.45 + 0.55 * h1(cell + rnd * 31.0);
+		a = step(abs(fx), (1.0 - y / hgt) * 0.42) * step(y, hgt);
+		vec3 tip = lin(vec3(0.62, 0.7, 0.32));
+		col = mix(col * 0.62, mix(col, tip, h1(cell * 3.1)), smoothstep(0.0, 0.8, y));
+		back = col * 0.5;
+	} else if (kind == 31 || kind == 32) {
+		float stem = step(abs(x - 0.5 + sin(y * 4.0) * 0.02), 0.025) * step(y, 0.62);
+		vec2 lf = vec2(abs(x - 0.5) - 0.12, y - 0.25);
+		float leaf = step(length(lf * vec2(1.0, 2.4)), 0.1);
+		float d = length(vec2(x - 0.5, y - 0.7));
+		float ang = atan(y - 0.7, x - 0.5);
+		float petal = step(d, 0.11 + 0.06 * cos(ang * 6.0));
+		float center = step(d, 0.04);
+		a = max(max(stem, leaf), petal);
+		vec3 g = lin(vec3(0.25, 0.5, 0.2));
+		col = mix(g, col * (0.8 + 0.4 * (1.0 - d * 5.0)), petal);
+		col = mix(col, lin(vec3(1.0, 0.85, 0.35)), center);
+		back = col * 0.4;
+	} else if (kind == 33) {
+		vec2 p = vec2(x - 0.5, y - 0.38);
+		float r = 0.4 + 0.08 * vn(vec2(atan(p.y, p.x) * 2.0, 1.0)) ;
+		vec2 q = uv * 8.0;
+		float leafy = step(0.3, vn(q));
+		a = step(length(p * vec2(1.0, 1.1)), r) * max(leafy, step(length(p), r * 0.6));
+		col *= 0.6 + 0.6 * vn(q * 1.7);
+		vec2 b = fract(uv * 6.0) - 0.5;
+		float berry = step(length(b), 0.17) * step(0.6, h2(floor(uv * 6.0)));
+		col = mix(col, lin(vec3(0.38, 0.14, 0.55)) * (0.8 + 0.4 * (0.5 - length(b))), berry);
+		back = col * 0.4;
+	} else if (kind == 34) {
+		float dx = abs(x - 0.5);
+		a = max(step(abs(dx - y * 0.42), 0.022), step(abs(dx - y * 0.16), 0.02)) * step(y, 0.85);
+		a = max(a, step(dx, 0.025) * step(y, 0.35));
+	} else if (kind == 23) {
+		vec2 e = min(uv, 1.0 - uv);
+		float edge = min(e.x, e.y);
+		float glint = step(abs(uv.x + uv.y - 0.7), 0.025) + step(abs(uv.x + uv.y - 0.85), 0.012);
+		a = max(step(edge, 0.07), glint);
+		col = mix(lin(vec3(0.85, 0.95, 1.0)), lin(vec3(0.7, 0.8, 0.86)), step(edge, 0.07));
+		rough = 0.1;
+	} else {
+		a = 1.0;
+	}
+	ALBEDO = col * (0.4 + 0.6 * COLOR.a);
+	ALPHA = a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ROUGHNESS = rough;
+	SPECULAR = 0.25;
+	BACKLIGHT = back;
+}

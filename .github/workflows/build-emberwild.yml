@@ -1,0 +1,111 @@
+name: Build Emberwild APK
+
+on:
+  push:
+    paths:
+      - 'emberwild/**'
+      - '.github/workflows/build-emberwild.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.6.2"
+    defaults:
+      run:
+        working-directory: emberwild
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Godot + export templates
+        run: |
+          cd /tmp
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip -q Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -q Godot_v${GODOT_VERSION}-stable_export_templates.tpz -d tpl
+          mv tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+          godot --version
+
+      - name: Point Godot at the Android SDK
+        run: |
+          mkdir -p ~/.config/godot
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          for f in editor_settings-4.6.tres editor_settings-4.tres; do
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$SDK" "$JAVA_HOME" > ~/.config/godot/$f
+          done
+          ls "$SDK/build-tools"
+
+      # Signing key. If the repo secrets EMBERWILD_KEYSTORE_B64 + EMBERWILD_KEYSTORE_PASSWORD exist they are used
+      # (permanent key). Otherwise a debug-style key is generated once and kept in the Actions cache so
+      # successive builds install over each other.
+      - name: Restore cached signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.emberwild-key
+          key: emberwild-signing-key-v1
+
+      - name: Prepare signing key
+        env:
+          KS_B64: ${{ secrets.EMBERWILD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.EMBERWILD_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p ~/.emberwild-key
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > ~/.emberwild-key/release.jks
+            echo "KS_PATH=$HOME/.emberwild-key/release.jks" >> "$GITHUB_ENV"
+            echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+            echo "Using keystore from repository secrets"
+          else
+            if [ ! -f ~/.emberwild-key/debug.jks ]; then
+              keytool -genkeypair -keystore ~/.emberwild-key/debug.jks -alias emberwild -keyalg RSA -keysize 2048 \
+                -validity 10000 -storepass android -keypass android -dname "CN=Emberwild Debug"
+            fi
+            echo "KS_PATH=$HOME/.emberwild-key/debug.jks" >> "$GITHUB_ENV"
+            echo "KS_PASS=android" >> "$GITHUB_ENV"
+            echo "No keystore secrets set: using cached debug-style key"
+          fi
+
+      - name: Import project
+        run: godot --headless --import || true
+
+      - name: Gameplay smoke test
+        run: |
+          timeout 300 godot --headless --path . -s res://tests/smoke_test.gd 2>&1 | tee smoke.log
+          grep -q "^DONE" smoke.log
+          ! grep -E "^FAIL|SCRIPT ERROR" smoke.log
+
+      - name: Export signed release APK
+        run: |
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$KS_PATH"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=emberwild
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KS_PASS"
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          mkdir -p build
+          godot --headless --export-release "Android" build/Emberwild.apk 2>&1 | tee export.log
+          test -s build/Emberwild.apk
+          ls -la build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Emberwild-apk
+          path: emberwild/build/Emberwild.apk
+
+      - name: Publish rolling release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete emberwild-latest --yes --cleanup-tag || true
+          gh release create emberwild-latest build/Emberwild.apk --target "${GITHUB_SHA}" \
+            --title "Emberwild (latest build)" --notes "Built from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}" --prerelease
