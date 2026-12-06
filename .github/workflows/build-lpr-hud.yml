@@ -30,8 +30,8 @@ jobs:
         run: |
           mkdir -p app/src/main/assets
           base=https://storage.googleapis.com/mediapipe-models/object_detector
-          curl -fsSL -o app/src/main/assets/efficientdet_lite0.tflite $base/efficientdet_lite0/float32/latest/efficientdet_lite0.tflite
-          curl -fsSL -o app/src/main/assets/efficientdet_lite2.tflite $base/efficientdet_lite2/float32/latest/efficientdet_lite2.tflite
+          curl -fsSL -o app/src/main/assets/efficientdet_lite0.tflite $base/efficientdet_lite0/float16/latest/efficientdet_lite0.tflite
+          curl -fsSL -o app/src/main/assets/efficientdet_lite2.tflite $base/efficientdet_lite2/float16/latest/efficientdet_lite2.tflite
           ls -la app/src/main/assets
 
       - name: Unit tests
