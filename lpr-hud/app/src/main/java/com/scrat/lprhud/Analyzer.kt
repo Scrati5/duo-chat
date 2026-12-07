@@ -170,6 +170,7 @@ class Analyzer(
                     }
                 }
                 updateThumb(t, bmp)
+                collectIdCrop(t, bmp, now)
             }
 
             pickOcrTarget(live, now)?.let { runOcr(it, bmp, now) }
@@ -242,17 +243,44 @@ class Analyzer(
             .addOnCompleteListener { ocrBusy.set(false) }
     }
 
+    /** Big enough and the detector is sure it's a vehicle: worth spending an ID call on. */
+    private fun idWorthy(t: Track): Boolean =
+        t.confirmed && t.score >= MIN_ID_SCORE && (t.box.width() > 0.20f || t.box.height() > 0.17f) &&
+            t.box.left > 0.01f && t.box.right < 0.99f // not cut off at the frame edge
+
+    /** Keep up to 3 sharp-ish frames of each candidate, spaced out so they differ. */
+    private fun collectIdCrop(t: Track, bmp: Bitmap, now: Long) {
+        if (!prefs.autoId || !identifier.enabled) return
+        // A low-confidence answer gets one more try once the car is much closer.
+        if (t.idState == IdState.DONE && (t.ident?.confidence ?: 1f) < 0.5f && t.idAttempts < 2 &&
+            t.box.width() * t.box.height() > t.idArea * 2f
+        ) {
+            t.idState = IdState.IDLE
+            t.idCrops.clear()
+        }
+        if (t.idState != IdState.IDLE || !idWorthy(t)) return
+        if (t.idCrops.size >= 3 || now - t.lastIdCropAt < 350) return
+        val c = crop(bmp, t.box, 0.15f, 1024) ?: return
+        t.idCrops.add(c)
+        t.lastIdCropAt = now
+    }
+
     private fun pickIdTarget(live: List<Track>): Track? {
         if (!identifier.canSubmit()) return null
-        return live.filter {
-            it.idState == IdState.IDLE && it.hits >= 6 && (it.box.width() > 0.16f || it.box.height() > 0.14f)
-        }.maxByOrNull { it.box.width() * it.box.height() }
+        return live.filter { it.idState == IdState.IDLE && it.idCrops.size >= 3 && idWorthy(it) }
+            .maxByOrNull { it.box.width() * it.box.height() }
     }
 
     private fun requestId(t: Track, bmp: Bitmap) {
-        val c = crop(bmp, t.box, 0.10f, 768) ?: return
+        val crops = t.idCrops.toList()
+        t.idCrops.clear()
         t.idState = IdState.PENDING
-        identifier.identifyVehicle(c) { ident, err ->
+        t.idAttempts++
+        t.idArea = t.box.width() * t.box.height()
+        val previous = t.ident
+        identifier.identifyVehicle(crops) { identNew, err ->
+            // keep the more confident of the old and new answers
+            val ident = if (identNew != null && previous != null && previous.confidence > identNew.confidence) previous else identNew
             synchronized(lock) {
                 if (ident != null) {
                     t.ident = ident
@@ -264,7 +292,7 @@ class Analyzer(
                 } else {
                     t.idError = err
                     // transient errors: allow a retry later
-                    t.idState = if (err == "RATE LIMITED" || err == "API OVERLOADED" || err == "FREE LIMIT, WAIT" || err == "DAILY LIMIT" || err?.startsWith("API 5") == true) IdState.IDLE else IdState.FAILED
+                    t.idState = if (err == "RATE LIMITED" || err == "API OVERLOADED" || err == "FREE LIMIT, WAIT" || err == "DAILY LIMIT" || err == "SWITCHING TO LITE" || err?.startsWith("API 5") == true) IdState.IDLE else IdState.FAILED
                 }
                 upsertRecent(t)
             }
@@ -355,8 +383,10 @@ class Analyzer(
                 "ID" to when {
                     known -> confWord(id!!.confidence)
                     t.idState == IdState.PENDING -> "PENDING"
+                    t.idCrops.isNotEmpty() -> "SAMPLING ${t.idCrops.size}/3"
                     t.idState == IdState.FAILED -> t.idError ?: "FAILED"
                     !identifier.enabled -> "DET %.2f".format(t.score)
+                    t.score < MIN_ID_SCORE -> "LOW DET %.2f".format(t.score)
                     else -> "QUEUED"
                 }
             )
@@ -389,6 +419,7 @@ class Analyzer(
             detectorName = detectorName,
             cloudEnabled = identifier.enabled,
             detectorError = detectorError,
+            idQuota = if (identifier.enabled) identifier.quotaLabel() else "NO KEY",
         ).also { countGone(now) }
     }
 
@@ -447,5 +478,7 @@ class Analyzer(
 
     companion object {
         private const val TAG = "LprAnalyzer"
+        /** Detector score (smoothed) a track must hold before it's sent for make/model ID. */
+        const val MIN_ID_SCORE = 0.60f
     }
 }

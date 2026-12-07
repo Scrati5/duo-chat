@@ -25,19 +25,31 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putString("gemini_key", v.trim()).apply()
 
     var geminiModel: String
-        get() = p.getString("gemini_model", DEFAULT_GEMINI_MODEL)?.ifBlank { DEFAULT_GEMINI_MODEL } ?: DEFAULT_GEMINI_MODEL
-        set(v) = p.edit().putString("gemini_model", v.trim()).apply()
+        get() = p.getString("gemini_model2", DEFAULT_GEMINI_MODEL)?.ifBlank { DEFAULT_GEMINI_MODEL } ?: DEFAULT_GEMINI_MODEL
+        set(v) = p.edit().putString("gemini_model2", v.trim()).apply()
 
-    /** Calls made today (local date), used to stay under the free-tier daily cap. */
-    fun callsToday(): Int {
-        val today = java.time.LocalDate.now().toString()
-        return if (p.getString("calls_day", "") == today) p.getInt("calls_n", 0) else 0
+    /** When Flash's small free daily quota is used up, keep going on Flash-Lite. */
+    var geminiAutoLite: Boolean
+        get() = p.getBoolean("gemini_auto_lite", true)
+        set(v) = p.edit().putBoolean("gemini_auto_lite", v).apply()
+
+    /** Marks a model as out of free quota for the rest of today. */
+    fun markExhausted(model: String) {
+        p.edit().putString("exhausted_$model", java.time.LocalDate.now().toString()).apply()
     }
 
-    fun countCall() {
+    fun isExhausted(model: String) = p.getString("exhausted_$model", "") == java.time.LocalDate.now().toString()
+
+    /** Calls made today (local date), used to stay under the free-tier daily cap. */
+    fun callsToday(model: String): Int {
         val today = java.time.LocalDate.now().toString()
-        val n = callsToday() + 1
-        p.edit().putString("calls_day", today).putInt("calls_n", n).apply()
+        return if (p.getString("calls_day_$model", "") == today) p.getInt("calls_n_$model", 0) else 0
+    }
+
+    fun countCall(model: String) {
+        val today = java.time.LocalDate.now().toString()
+        val n = callsToday(model) + 1
+        p.edit().putString("calls_day_$model", today).putInt("calls_n_$model", n).apply()
     }
 
     /** HUD text scale, percent. */
@@ -77,11 +89,22 @@ class Prefs(ctx: Context) {
 
     companion object {
         const val DEFAULT_MODEL = "claude-opus-5-5"
-        const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
-        /** Tried in order if the configured Gemini model 404s. */
-        val GEMINI_FALLBACKS = listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest")
-        /** Free tier for flash-lite is about 15 RPM / 500 RPD; stay under both. */
-        const val GEMINI_MIN_INTERVAL_MS = 5_000L
-        const val GEMINI_DAILY_CAP = 450
+        const val GEMINI_FLASH = "gemini-3.8-flash"
+        const val GEMINI_LITE = "gemini-3.5-flash-lite"
+        const val DEFAULT_GEMINI_MODEL = GEMINI_FLASH
+
+        fun isLite(model: String) = model.contains("lite")
+
+        /** Tried in order if a Gemini model name 404s (retired / renamed). */
+        fun fallbacksFor(model: String) =
+            if (isLite(model)) listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest")
+            else listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-flash-latest")
+
+        /**
+         * Free-tier readings (late 2026): Flash ~5 RPM / ~20 RPD, Flash-Lite ~15 RPM / ~500 RPD.
+         * Spacing and daily caps stay just under those.
+         */
+        fun minIntervalMs(model: String) = if (isLite(model)) 5_000L else 13_000L
+        fun dailyCap(model: String) = if (isLite(model)) 450 else 18
     }
 }

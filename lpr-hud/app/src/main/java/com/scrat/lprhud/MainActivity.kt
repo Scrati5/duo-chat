@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
                 .setResolutionSelector(
                     ResolutionSelector.Builder()
                         .setAspectRatioStrategy(ratio)
-                        .setResolutionStrategy(ResolutionStrategy(Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                        .setResolutionStrategy(ResolutionStrategy(Size(1920, 1440), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
                         .build()
                 )
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -184,6 +184,13 @@ class MainActivity : ComponentActivity(), HudView.Listener {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val gModel = EditText(this).apply { setText(prefs.geminiModel); hint = Prefs.DEFAULT_GEMINI_MODEL; isSingleLine = true }
+        val gModels = android.widget.RadioGroup(this).apply { orientation = LinearLayout.VERTICAL }
+        val rbFlash = android.widget.RadioButton(this).apply { text = "Flash: most accurate (~18 cars/day free)"; id = android.view.View.generateViewId() }
+        val rbLite = android.widget.RadioButton(this).apply { text = "Flash-Lite: faster, less accurate (~450/day free)"; id = android.view.View.generateViewId() }
+        gModels.addView(rbFlash); gModels.addView(rbLite)
+        when (prefs.geminiModel) { Prefs.GEMINI_FLASH -> gModels.check(rbFlash.id); Prefs.GEMINI_LITE -> gModels.check(rbLite.id) }
+        gModels.setOnCheckedChangeListener { _, id -> gModel.setText(if (id == rbLite.id) Prefs.GEMINI_LITE else Prefs.GEMINI_FLASH) }
+        val autoLite = CheckBox(this).apply { text = "When Flash's free daily quota runs out, keep going on Flash-Lite"; isChecked = prefs.geminiAutoLite }
         val key = EditText(this).apply {
             setText(prefs.apiKey); hint = "sk-ant-…"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -198,14 +205,15 @@ class MainActivity : ComponentActivity(), HudView.Listener {
             textSize = 11f; setPadding(0, pad / 2, 0, 0)
             text = (analyzer.detectorError?.let { "DETECTOR ERROR: $it\n\n" } ?: "") + "Detection, tracking, color, plate OCR, GPS, weather and sun run on-device with no key. " +
                 "An API key adds make/model/generation per vehicle plus the host-car guess (one image call per new vehicle). " +
-                "Gemini: free key at aistudio.google.com/apikey. Calls are spaced 5 s apart and capped at " +
-                "${Prefs.GEMINI_DAILY_CAP}/day to stay inside the free tier (used today: ${prefs.callsToday()}). " +
+                "Gemini: free key at aistudio.google.com/apikey. Each car is sent as 3 frames in one request. " +
+                "Free tier today: Flash ${prefs.callsToday(Prefs.GEMINI_FLASH)}/${Prefs.dailyCap(Prefs.GEMINI_FLASH)}, " +
+                "Flash-Lite ${prefs.callsToday(Prefs.GEMINI_LITE)}/${Prefs.dailyCap(Prefs.GEMINI_LITE)}. " +
                 "Claude: paid key from console.anthropic.com (claude-haiku-5-5 is the cheap option). " +
                 "Long-press anywhere on your hood to move the HOST anchor."
         }
         box.addView(label("ID provider")); box.addView(providers)
         box.addView(label("Gemini API key")); box.addView(gKey)
-        box.addView(label("Gemini model")); box.addView(gModel)
+        box.addView(label("Gemini model")); box.addView(gModels); box.addView(gModel); box.addView(autoLite)
         box.addView(label("Claude API key")); box.addView(key)
         box.addView(label("Claude model")); box.addView(model)
         box.addView(label("HUD text size % (100 = original, 140 = default)")); box.addView(scale)
@@ -223,6 +231,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
                 prefs.provider = newProvider
                 prefs.geminiKey = gKey.text.toString()
                 prefs.geminiModel = gModel.text.toString()
+                prefs.geminiAutoLite = autoLite.isChecked
                 prefs.apiKey = key.text.toString()
                 prefs.model = model.text.toString()
                 unit.text.toString().toIntOrNull()?.let { prefs.unitNumber = it }

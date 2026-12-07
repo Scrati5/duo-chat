@@ -49,6 +49,11 @@ class Track(val id: Int, box: RectF, var label: String, now: Long) {
     var thumbArea = 0f
     var thumbUpdates = 0
     var readTime = 0L
+    // frames gathered for identification (sent together in one request)
+    val idCrops = ArrayList<android.graphics.Bitmap>()
+    var lastIdCropAt = 0L
+    var idAttempts = 0
+    var idArea = 0f
 
     val confirmed get() = hits >= 3
 
@@ -112,4 +117,5 @@ data class HudState(
     val detectorName: String,
     val cloudEnabled: Boolean,
     val detectorError: String?,
+    val idQuota: String,
 )

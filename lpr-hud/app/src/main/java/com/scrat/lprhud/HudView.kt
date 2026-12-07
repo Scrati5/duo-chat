@@ -159,6 +159,9 @@ class HudView(context: Context) : View(context) {
         ry += 9.5f * u
         c.drawText("IDENTIFIED %02d".format(st?.identified ?: 0), w - pad, ry, text)
         ry += 9.5f * u
+        text.color = DIM
+        c.drawText("ID // ${st?.idQuota ?: "--"}", w - pad, ry, text)
+        ry += 9.5f * u
         text.color = AMBER; text.typeface = monoBold
         val hostHdr = st?.host?.let { if (it.state == IdState.DONE && it.topMatch != "--") "HOST // ${it.topMatch}" else "HOST // ID PENDING" } ?: "HOST // ID PENDING"
         // Share the SUN row if there's room, otherwise drop to its own line.

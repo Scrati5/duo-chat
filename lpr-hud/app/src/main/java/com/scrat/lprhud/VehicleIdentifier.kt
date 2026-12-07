@@ -40,7 +40,7 @@ class VehicleIdentifier(private val prefs: Prefs) {
     val enabled get() = if (gemini) prefs.geminiKey.isNotBlank() else prefs.apiKey.isNotBlank()
     val providerTag get() = if (gemini) "GEMINI" else "CLAUDE"
     @Volatile private var lastCallAt = 0L
-    @Volatile private var workingGeminiModel: String? = null
+    private val workingModels = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     private fun client(): AnthropicClient {
         val key = prefs.apiKey
@@ -57,24 +57,43 @@ class VehicleIdentifier(private val prefs: Prefs) {
         if (now < backoffUntil) return false
         if (!gemini) return inFlight.get() < 2
         // Free tier: one at a time, spaced out, and a daily cap.
-        if (inFlight.get() > 0 || now - lastCallAt < Prefs.GEMINI_MIN_INTERVAL_MS) return false
-        if (prefs.callsToday() >= Prefs.GEMINI_DAILY_CAP) { lastError = "DAILY CAP"; return false }
+        val m = activeGeminiModel() ?: run { lastError = "DAILY CAP"; return false }
+        if (inFlight.get() > 0 || now - lastCallAt < Prefs.minIntervalMs(m)) return false
         return true
+    }
+
+    /** The Gemini model to use right now, or null if every allowed model is out of free quota today. */
+    fun activeGeminiModel(): String? {
+        val configured = prefs.geminiModel
+        fun ok(m: String) = !prefs.isExhausted(m) && prefs.callsToday(m) < Prefs.dailyCap(m)
+        if (ok(configured)) return configured
+        if (!Prefs.isLite(configured) && prefs.geminiAutoLite && ok(Prefs.GEMINI_LITE)) return Prefs.GEMINI_LITE
+        return null
+    }
+
+    /** Short label for the HUD, e.g. "FLASH 7/18". */
+    fun quotaLabel(): String {
+        if (!gemini) return "CLAUDE"
+        val m = activeGeminiModel() ?: return "FREE QUOTA USED"
+        val tag = if (Prefs.isLite(m)) "LITE" else "FLASH"
+        return "$tag ${prefs.callsToday(m)}/${Prefs.dailyCap(m)}"
     }
 
     private fun reserve() {
         inFlight.incrementAndGet()
         lastCallAt = System.currentTimeMillis()
-        if (gemini) prefs.countCall()
+        if (gemini) activeGeminiModel()?.let { prefs.countCall(it) }
     }
 
-    fun identifyVehicle(crop: Bitmap, onDone: (VehicleIdent?, String?) -> Unit) {
+    fun identifyVehicle(crops: List<Bitmap>, onDone: (VehicleIdent?, String?) -> Unit) {
         reserve()
         pool.execute {
             try {
                 val j = ask(
-                    crop,
-                    "This is a crop of one vehicle from a live phone camera mounted in a car. " +
+                    crops,
+                    "These ${crops.size} images are crops of the SAME vehicle from consecutive frames of a live phone camera " +
+                        "mounted in a car. Use every frame together: badges and lettering, grille, headlight and taillight " +
+                        "shapes, body lines, wheels and proportions. " +
                         "Identify it as precisely as you can: make, model, generation (e.g. \"7th gen\") and model years " +
                         "for that generation (e.g. \"2021+\" or \"2016-22\"), paint color, and body class " +
                         "(e.g. \"compact sedan\", \"midsize SUV\", \"full-size pickup\"). " +
@@ -108,7 +127,7 @@ class VehicleIdentifier(private val prefs: Prefs) {
         pool.execute {
             try {
                 val j = ask(
-                    crop,
+                    listOf(crop),
                     "This photo is taken from inside a car through its windshield. The bottom of the image shows the " +
                         "car's own hood (and maybe dashboard). Identify the HOST car from its hood only: paint color, " +
                         "a short body descriptor from the hood shape (e.g. \"long-hood coupe\", \"short-hood hatchback\", " +
@@ -134,40 +153,49 @@ class VehicleIdentifier(private val prefs: Prefs) {
         }
     }
 
-    private fun ask(crop: Bitmap, prompt: String, schema: Map<String, Any>): JSONObject {
-        val out = ByteArrayOutputStream()
-        crop.compress(Bitmap.CompressFormat.JPEG, 85, out)
-        val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-        return if (gemini) askGemini(b64, prompt, schema) else askClaude(b64, prompt, schema)
+    private fun ask(crops: List<Bitmap>, prompt: String, schema: Map<String, Any>): JSONObject {
+        val images = crops.map { crop ->
+            val out = ByteArrayOutputStream()
+            crop.compress(Bitmap.CompressFormat.JPEG, 90, out)
+            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        }
+        return if (gemini) askGemini(images, prompt, schema) else askClaude(images, prompt, schema)
     }
 
     private class HttpFail(val code: Int, val body: String) : Exception("HTTP $code")
 
-    private fun askGemini(b64: String, prompt: String, schema: Map<String, Any>): JSONObject {
+    private fun askGemini(images: List<String>, prompt: String, schema: Map<String, Any>): JSONObject {
         @Suppress("UNCHECKED_CAST")
         val keys = (schema["required"] as List<String>).joinToString(", ")
         val fullPrompt = "$prompt\n\nReply with only a JSON object with exactly these keys: $keys. " +
             "confidence is a number from 0 to 1; every other value is a string."
+        val parts = org.json.JSONArray()
+        for (b64 in images) parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", b64)))
+        parts.put(JSONObject().put("text", fullPrompt))
         val body = JSONObject()
-            .put("contents", org.json.JSONArray().put(JSONObject().put("parts", org.json.JSONArray()
-                .put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", b64)))
-                .put(JSONObject().put("text", fullPrompt)))))
+            .put("contents", org.json.JSONArray().put(JSONObject().put("parts", parts)))
             .put("generationConfig", JSONObject()
                 .put("responseMimeType", "application/json")
                 .put("temperature", 0.2))
             .toString()
 
-        val configured = prefs.geminiModel
-        val candidates = (listOfNotNull(workingGeminiModel?.takeIf { configured == Prefs.DEFAULT_GEMINI_MODEL }, configured) + Prefs.GEMINI_FALLBACKS).distinct()
+        val active = activeGeminiModel() ?: throw IllegalStateException("DAILY CAP")
+        val remembered = workingModels[active]
+        val candidates = (listOfNotNull(remembered, active) + Prefs.fallbacksFor(active)).distinct()
         var last: Exception? = null
         for (m in candidates) {
             try {
                 val text = geminiCall(m, body)
-                workingGeminiModel = m
+                workingModels[active] = m
                 lastError = null
                 return JSONObject(text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1))
             } catch (e: HttpFail) {
                 last = e
+                if (e.code == 429 && (e.body.contains("PerDay", true) || e.body.contains("per day", true))) {
+                    // Out of today's free quota for this model: mark it so the next call moves on (Flash -> Lite).
+                    prefs.markExhausted(active)
+                    if (activeGeminiModel() != null) throw IllegalStateException("SWITCHING TO LITE")
+                }
                 if (e.code != 404) throw e // only walk the list when the model name is unknown
             }
         }
@@ -200,7 +228,7 @@ class VehicleIdentifier(private val prefs: Prefs) {
         return sb.toString()
     }
 
-    private fun askClaude(b64: String, prompt: String, schema: Map<String, Any>): JSONObject {
+    private fun askClaude(images: List<String>, prompt: String, schema: Map<String, Any>): JSONObject {
 
         val model = prefs.model
         val builder = MessageCreateParams.builder()
@@ -221,7 +249,7 @@ class VehicleIdentifier(private val prefs: Prefs) {
                     .build()
             )
             .addUserMessageOfContentBlockParams(
-                listOf(
+                images.map { b64 ->
                     BetaContentBlockParam.ofImage(
                         BetaImageBlockParam.builder()
                             .source(
@@ -231,7 +259,8 @@ class VehicleIdentifier(private val prefs: Prefs) {
                                     .build()
                             )
                             .build()
-                    ),
+                    )
+                } + listOf(
                     BetaContentBlockParam.ofText(prompt),
                 )
             )
