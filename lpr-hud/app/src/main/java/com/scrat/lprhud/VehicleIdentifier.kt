@@ -180,6 +180,21 @@ class VehicleIdentifier(private val prefs: Prefs) {
             .toString()
 
         val active = activeGeminiModel() ?: throw IllegalStateException("DAILY CAP")
+        try {
+            return geminiWithFallbacks(active, body)
+        } catch (e: HttpFail) {
+            // Flash overloaded (503/500) or per-minute limited: answer from Flash-Lite instead of giving up.
+            val transient = e.code >= 500 || (e.code == 429 && !e.body.contains("PerDay", true) && !e.body.contains("per day", true))
+            if (transient && !Prefs.isLite(active) && prefs.geminiAutoLite && !prefs.isExhausted(Prefs.GEMINI_LITE)) {
+                Thread.sleep(800)
+                prefs.countCall(Prefs.GEMINI_LITE)
+                return geminiWithFallbacks(Prefs.GEMINI_LITE, body)
+            }
+            throw e
+        }
+    }
+
+    private fun geminiWithFallbacks(active: String, body: String): JSONObject {
         val remembered = workingModels[active]
         val candidates = (listOfNotNull(remembered, active) + Prefs.fallbacksFor(active)).distinct()
         var last: Exception? = null
@@ -285,7 +300,7 @@ class VehicleIdentifier(private val prefs: Prefs) {
                 e.code == 400 && e.body.contains("API_KEY", true) -> { backoffUntil = System.currentTimeMillis() + 60_000; "BAD API KEY" }
                 e.code == 401 || e.code == 403 -> { backoffUntil = System.currentTimeMillis() + 60_000; "BAD API KEY" }
                 e.code == 404 -> { backoffUntil = System.currentTimeMillis() + 60_000; "MODEL NOT FOUND" }
-                e.code >= 500 -> { backoffUntil = System.currentTimeMillis() + 10_000; "API OVERLOADED" }
+                e.code >= 500 -> { backoffUntil = System.currentTimeMillis() + 8_000; "API OVERLOADED" }
                 else -> "API ${e.code}"
             }
             is UnauthorizedException -> "BAD API KEY"

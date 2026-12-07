@@ -101,6 +101,14 @@ class MainActivity : ComponentActivity(), HudView.Listener {
             hud.state = st
             hud.postInvalidate()
         }
+        if (intent?.getBooleanExtra("selftest", false) == true) {
+            cameraExecutor.execute {
+                val r = try { analyzer.selfTest() } catch (e: Throwable) { "FAIL ${e.javaClass.simpleName}: ${e.message}" }
+                android.util.Log.i("LPRSELFTEST", r)
+                runOnUiThread { finish() }
+            }
+            return
+        }
         cameraExecutor.execute { analyzer.init() }
 
         val need = mutableListOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)

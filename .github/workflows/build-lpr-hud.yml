@@ -80,9 +80,44 @@ jobs:
           name: LPR-HUD-apk
           path: lpr-hud/LPR-HUD.apk
 
+  selftest:
+    # Installs the exact release APK on an emulator and loads the detector + runs a detection.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: LPR-HUD-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emulator self-test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r LPR-HUD.apk
+            adb logcat -c
+            adb shell am start -W -n com.scrat.lprhud/.MainActivity --ez selftest true
+            sleep 45
+            adb logcat -d | grep -E "LPRSELFTEST|AndroidRuntime|LprAnalyzer" | tail -40 | tee selftest.txt
+            grep -q "LPRSELFTEST.*OK detector=" selftest.txt
+
+  publish:
+    needs: [build, selftest]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: LPR-HUD-apk
       - name: Publish lpr-hud-latest release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete lpr-hud-latest --yes --cleanup-tag || true
-          gh release create lpr-hud-latest LPR-HUD.apk --target "$GITHUB_SHA" --title "LPR HUD (latest build)" --notes "Built from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}"
+          gh release delete lpr-hud-latest --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create lpr-hud-latest LPR-HUD.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "LPR HUD (latest build)" --notes "Built from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}, emulator self-test passed"

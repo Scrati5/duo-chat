@@ -91,6 +91,21 @@ class Analyzer(
         detectorError = (lastErr?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "unknown").take(160)
     }
 
+    /** Used by the CI emulator self-test: load the detector and run one detection. */
+    fun selfTest(): String {
+        init()
+        val d = detector ?: return "FAIL init: $detectorError"
+        return try {
+            val bmp = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)
+            bmp.eraseColor(Color.GRAY)
+            val n = d.detect(BitmapImageBuilder(bmp).build()).detections().size
+            val plate = PlateText.normalize("ABC 1234")
+            "OK detector=$detectorName detections=$n plate=$plate"
+        } catch (e: Throwable) {
+            "FAIL detect: ${e.javaClass.simpleName}: ${e.message}"
+        }
+    }
+
     fun resetHostId() {
         hostRequested = false
         hostIdent = null
