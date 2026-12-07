@@ -88,13 +88,21 @@ class Prefs(ctx: Context) {
         }
         set(v) = p.edit().putInt("unit", v).apply()
 
-    var hostAnchorX: Float
-        get() = p.getFloat("host_x", 0.5f)
-        set(v) = p.edit().putFloat("host_x", v).apply()
+    /** HOST anchor, kept separately for portrait and landscape framing. */
+    fun hostAnchor(landscape: Boolean): Pair<Float, Float> {
+        val s = if (landscape) "_land" else ""
+        return p.getFloat("host_x$s", 0.5f) to p.getFloat("host_y$s", if (landscape) 0.85f else 0.80f)
+    }
 
-    var hostAnchorY: Float
-        get() = p.getFloat("host_y", 0.80f)
-        set(v) = p.edit().putFloat("host_y", v).apply()
+    fun setHostAnchor(landscape: Boolean, x: Float, y: Float) {
+        val s = if (landscape) "_land" else ""
+        p.edit().putFloat("host_x$s", x).putFloat("host_y$s", y).apply()
+    }
+
+    /** "auto" (follow the phone), "portrait" or "landscape". */
+    var orientation: String
+        get() = p.getString("orientation", "auto") ?: "auto"
+        set(v) = p.edit().putString("orientation", v).apply()
 
     companion object {
         const val DEFAULT_MODEL = "claude-opus-5-5"

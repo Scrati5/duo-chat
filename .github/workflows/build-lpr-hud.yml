@@ -114,7 +114,12 @@ jobs:
             adb shell pm grant com.scrat.lprhud android.permission.POST_NOTIFICATIONS || true
             adb logcat -c
             adb shell am start -W -n com.scrat.lprhud/.MainActivity
-            sleep 40
+            sleep 20
+            adb emu rotate
+            sleep 15
+            adb shell dumpsys window | grep -m2 -E "mCurrentRotation|mRotation=" || true
+            adb emu rotate
+            sleep 10
             adb logcat -d | grep -E "FATAL|AndroidRuntime|LprAnalyzer|DEBUG   :|libc    :" | tail -60 | tee live.txt
             adb shell pidof com.scrat.lprhud || { echo "::error::app died during the live camera run"; exit 1; }
             ! grep -q "FATAL" live.txt

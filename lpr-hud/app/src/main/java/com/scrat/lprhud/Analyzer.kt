@@ -46,8 +46,9 @@ class Analyzer(
     private val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
 
     // host vehicle (the car you're sitting in)
-    @Volatile var hostX = prefs.hostAnchorX
-    @Volatile var hostY = prefs.hostAnchorY
+    @Volatile var hostX = prefs.hostAnchor(false).first
+    @Volatile var hostY = prefs.hostAnchor(false).second
+    @Volatile private var landscape: Boolean? = null
     private val hostColorVotes = HashMap<String, Float>()
     private var hostConsistency = 0f
     @Volatile private var hostIdent: HostIdent? = null
@@ -125,7 +126,7 @@ class Analyzer(
 
     fun setHostAnchor(x: Float, y: Float) {
         hostX = x.coerceIn(0.05f, 0.95f); hostY = y.coerceIn(0.05f, 0.98f)
-        prefs.hostAnchorX = hostX; prefs.hostAnchorY = hostY
+        prefs.setHostAnchor(landscape == true, hostX, hostY)
         resetHostId()
     }
 
@@ -155,6 +156,16 @@ class Analyzer(
         lastFrameAt = now
         latestFrame = bmp
         val w = bmp.width.toFloat(); val h = bmp.height.toFloat()
+        // Phone rotated: old boxes are in the other frame shape, so drop live tracks (recent reads and the
+        // host ID stay) and switch to that orientation's HOST anchor.
+        val land = bmp.width > bmp.height
+        if (land != landscape) {
+            if (landscape != null) synchronized(lock) { tracker.tracks.clear() }
+            landscape = land
+            val (ax, ay) = prefs.hostAnchor(land)
+            hostX = ax; hostY = ay
+            hostColorVotes.clear()
+        }
 
         val dets = ArrayList<Det>()
         detector?.let { d ->

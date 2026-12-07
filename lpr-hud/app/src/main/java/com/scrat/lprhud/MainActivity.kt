@@ -46,6 +46,35 @@ class MainActivity : ComponentActivity(), HudView.Listener {
     private lateinit var cameraExecutor: ExecutorService
     private var cameraProvider: ProcessCameraProvider? = null
     private var lastCrash: String? = null
+    private var previewUc: Preview? = null
+    private var analysisUc: ImageAnalysis? = null
+    private val displayListener = object : android.hardware.display.DisplayManager.DisplayListener {
+        override fun onDisplayAdded(id: Int) {}
+        override fun onDisplayRemoved(id: Int) {}
+        // Also catches 180° flips (landscape <-> reverse landscape), which don't change the config.
+        override fun onDisplayChanged(id: Int) { updateRotation() }
+    }
+
+    private fun updateRotation() {
+        val rot = if (Build.VERSION.SDK_INT >= 30) display?.rotation ?: return else @Suppress("DEPRECATION") windowManager.defaultDisplay.rotation
+        previewUc?.targetRotation = rot
+        analysisUc?.targetRotation = rot
+    }
+
+    private fun applyOrientation() {
+        requestedOrientation = when (prefs.orientation) {
+            "portrait" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else -> if (RecorderService.isRecording) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED
+            else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateRotation()
+        hud.invalidate()
+    }
 
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
         if (res[Manifest.permission.CAMERA] == true || hasPerm(Manifest.permission.CAMERA)) startCamera()
@@ -64,6 +93,8 @@ class MainActivity : ComponentActivity(), HudView.Listener {
                 .putExtra(RecorderService.EXTRA_H, bounds?.height() ?: dm.heightPixels)
                 .putExtra(RecorderService.EXTRA_DPI, dm.densityDpi)
             ContextCompat.startForegroundService(this, i)
+            // the recording keeps the frame size it started with, so hold the current orientation while recording
+            if (prefs.orientation == "auto") requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED
             hud.toast("RECORDING → MOVIES/LPR-HUD")
         } else hud.toast("RECORDING CANCELLED")
     }
@@ -80,6 +111,8 @@ class MainActivity : ComponentActivity(), HudView.Listener {
         CrashLog.install(this)
         lastCrash = CrashLog.takeLast(this)
         prefs = Prefs(this)
+        applyOrientation()
+        getSystemService(android.hardware.display.DisplayManager::class.java).registerDisplayListener(displayListener, null)
         env = EnvMonitor(this)
         identifier = VehicleIdentifier(prefs)
         cameraExecutor = Executors.newSingleThreadExecutor()
@@ -145,7 +178,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
             val preview = Preview.Builder()
                 .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio).build())
                 .build()
-                .also { it.surfaceProvider = previewView.surfaceProvider }
+                .also { it.surfaceProvider = previewView.surfaceProvider; previewUc = it }
             val analysis = ImageAnalysis.Builder()
                 .setResolutionSelector(
                     ResolutionSelector.Builder()
@@ -156,7 +189,8 @@ class MainActivity : ComponentActivity(), HudView.Listener {
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .build()
-                .also { it.setAnalyzer(cameraExecutor, analyzer) }
+                .also { it.setAnalyzer(cameraExecutor, analyzer); analysisUc = it }
+            updateRotation()
             try {
                 provider.unbindAll()
                 provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
@@ -172,6 +206,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
         if (RecorderService.isRecording) {
             startService(Intent(this, RecorderService::class.java).setAction(RecorderService.ACTION_STOP))
             hud.recording = false
+            hud.postDelayed({ applyOrientation() }, 500)
             hud.toast("SAVED ${RecorderService.lastFile ?: ""}".uppercase())
         } else {
             val mpm = getSystemService(MediaProjectionManager::class.java)
@@ -217,6 +252,12 @@ class MainActivity : ComponentActivity(), HudView.Listener {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val model = EditText(this).apply { setText(prefs.model); hint = Prefs.DEFAULT_MODEL; isSingleLine = true }
+        val orient = android.widget.RadioGroup(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val rbAuto = android.widget.RadioButton(this).apply { text = "Auto"; id = android.view.View.generateViewId() }
+        val rbPort = android.widget.RadioButton(this).apply { text = "Portrait"; id = android.view.View.generateViewId() }
+        val rbLand = android.widget.RadioButton(this).apply { text = "Landscape"; id = android.view.View.generateViewId() }
+        orient.addView(rbAuto); orient.addView(rbPort); orient.addView(rbLand)
+        orient.check(when (prefs.orientation) { "portrait" -> rbPort.id; "landscape" -> rbLand.id; else -> rbAuto.id })
         val scale = EditText(this).apply { setText(prefs.textScale.toString()); inputType = InputType.TYPE_CLASS_NUMBER }
         val unit = EditText(this).apply { setText(prefs.unitNumber.toString()); inputType = InputType.TYPE_CLASS_NUMBER }
         val auto = CheckBox(this).apply { text = "Auto-identify vehicles (make / model / gen)"; isChecked = prefs.autoId }
@@ -238,6 +279,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
         box.addView(label("Gemini model")); box.addView(gModels); box.addView(gModel); box.addView(autoLite)
         box.addView(label("Claude API key")); box.addView(key)
         box.addView(label("Claude model")); box.addView(model)
+        box.addView(label("Screen orientation (Auto follows the phone)")); box.addView(orient)
         box.addView(label("HUD text size % (100 = original, 140 = default)")); box.addView(scale)
         box.addView(label("Unit number")); box.addView(unit)
         box.addView(auto); box.addView(fahr); box.addView(acc); box.addView(gpu); box.addView(tip)
@@ -258,6 +300,8 @@ class MainActivity : ComponentActivity(), HudView.Listener {
                 prefs.model = model.text.toString()
                 unit.text.toString().toIntOrNull()?.let { prefs.unitNumber = it }
                 scale.text.toString().toIntOrNull()?.let { prefs.textScale = it }
+                prefs.orientation = when (orient.checkedRadioButtonId) { rbPort.id -> "portrait"; rbLand.id -> "landscape"; else -> "auto" }
+                applyOrientation()
                 prefs.autoId = auto.isChecked
                 prefs.fahrenheit = fahr.isChecked
                 val gpuChanged = gpu.isChecked != prefs.useGpu
@@ -276,6 +320,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
 
     override fun onDestroy() {
         super.onDestroy()
+        getSystemService(android.hardware.display.DisplayManager::class.java).unregisterDisplayListener(displayListener)
         cameraProvider?.unbindAll()
         cameraExecutor.execute { analyzer.close() }
         cameraExecutor.shutdown()

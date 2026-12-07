@@ -114,8 +114,9 @@ class HudView(context: Context) : View(context) {
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
         if (w == 0f) return
-        u = min(w, h) / 400f * ((prefs?.textScale ?: 140) / 100f)
         val portrait = h >= w
+        // landscape has far less vertical room, so scale text down a bit there
+        u = min(w, h) / 400f * ((prefs?.textScale ?: 140) / 100f) * (if (portrait) 1f else 0.85f)
         val st = state
         val p = prefs
         val e = env
@@ -172,11 +173,14 @@ class HudView(context: Context) : View(context) {
         text.textAlign = Paint.Align.LEFT
         text.typeface = mono
 
-        // buttons under the header, right side
+        // buttons: under the header on the right in portrait, top-center strip in landscape
         buttons.clear()
-        var bx = w - pad
-        val by = ry + 8 * u
-        for ((key, label) in listOf("cfg" to "CFG", "host" to "ID HOST", "rec" to if (recording) "■ STOP" else "● REC")) {
+        val btns = listOf("cfg" to "CFG", "host" to "ID HOST", "rec" to if (recording) "■ STOP" else "● REC")
+        text.textSize = 8 * u
+        val btnTotal = btns.sumOf { (text.measureText(it.second) + 15 * u).toDouble() }.toFloat()
+        var bx = if (portrait) w - pad else w / 2 + btnTotal / 2
+        val by = if (portrait) ry + 8 * u else pad + topInset
+        for ((key, label) in btns) {
             text.textSize = 8 * u
             val tw = text.measureText(label) + 10 * u
             val r = RectF(bx - tw, by, bx, by + 14 * u)
@@ -189,11 +193,12 @@ class HudView(context: Context) : View(context) {
             bx -= tw + 5 * u
         }
 
-        val bottomH = if (portrait) h * 0.215f else h * 0.30f
+        val bottomH = if (portrait) h * 0.215f else min(h * 0.30f, 84 * u)
         val footerH = 12 * u
         val bottomInset = rootWindowInsets?.systemWindowInsetBottom?.toFloat() ?: 0f
         val panelTop = h - bottomInset - footerH - bottomH
-        val safe = RectF(pad, by + 18 * u, w - pad, panelTop - 4 * u)
+        val safeTop = if (portrait) by + 18 * u else max(leftBottom, ry) + 8 * u
+        val safe = RectF(pad, safeTop, w - pad, panelTop - 4 * u)
 
         if (st != null) {
             val m = mapping(st)
