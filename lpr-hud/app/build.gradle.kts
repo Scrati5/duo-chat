@@ -67,7 +67,7 @@ dependencies {
     implementation("androidx.camera:camera-view:$camerax")
 
     // On-device vehicle detection (EfficientDet-Lite, COCO: car/truck/bus/motorcycle)
-    implementation("com.google.mediapipe:tasks-vision:0.10.20")
+    implementation("com.google.mediapipe:tasks-vision:0.10.26")
     // On-device plate OCR (bundled Latin model, works offline)
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // GPS

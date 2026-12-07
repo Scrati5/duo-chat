@@ -189,13 +189,14 @@ class MainActivity : ComponentActivity(), HudView.Listener {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val model = EditText(this).apply { setText(prefs.model); hint = Prefs.DEFAULT_MODEL; isSingleLine = true }
+        val scale = EditText(this).apply { setText(prefs.textScale.toString()); inputType = InputType.TYPE_CLASS_NUMBER }
         val unit = EditText(this).apply { setText(prefs.unitNumber.toString()); inputType = InputType.TYPE_CLASS_NUMBER }
         val auto = CheckBox(this).apply { text = "Auto-identify vehicles (make / model / gen)"; isChecked = prefs.autoId }
         val fahr = CheckBox(this).apply { text = "Fahrenheit"; isChecked = prefs.fahrenheit }
         val acc = CheckBox(this).apply { text = "Accurate detector (EfficientDet-Lite2; off = Lite0, faster)"; isChecked = prefs.accurateDetector }
         val tip = TextView(this).apply {
             textSize = 11f; setPadding(0, pad / 2, 0, 0)
-            text = "Detection, tracking, color, plate OCR, GPS, weather and sun run on-device with no key. " +
+            text = (analyzer.detectorError?.let { "DETECTOR ERROR: $it\n\n" } ?: "") + "Detection, tracking, color, plate OCR, GPS, weather and sun run on-device with no key. " +
                 "An API key adds make/model/generation per vehicle plus the host-car guess (one image call per new vehicle). " +
                 "Gemini: free key at aistudio.google.com/apikey. Calls are spaced 5 s apart and capped at " +
                 "${Prefs.GEMINI_DAILY_CAP}/day to stay inside the free tier (used today: ${prefs.callsToday()}). " +
@@ -207,6 +208,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
         box.addView(label("Gemini model")); box.addView(gModel)
         box.addView(label("Claude API key")); box.addView(key)
         box.addView(label("Claude model")); box.addView(model)
+        box.addView(label("HUD text size % (100 = original, 140 = default)")); box.addView(scale)
         box.addView(label("Unit number")); box.addView(unit)
         box.addView(auto); box.addView(fahr); box.addView(acc); box.addView(tip)
         val scroll = android.widget.ScrollView(this).apply { addView(box) }
@@ -224,6 +226,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
                 prefs.apiKey = key.text.toString()
                 prefs.model = model.text.toString()
                 unit.text.toString().toIntOrNull()?.let { prefs.unitNumber = it }
+                scale.text.toString().toIntOrNull()?.let { prefs.textScale = it }
                 prefs.autoId = auto.isChecked
                 prefs.fahrenheit = fahr.isChecked
                 val detChanged = acc.isChecked != prefs.accurateDetector

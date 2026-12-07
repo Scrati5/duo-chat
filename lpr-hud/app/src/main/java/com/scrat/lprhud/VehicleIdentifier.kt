@@ -112,7 +112,7 @@ class VehicleIdentifier(private val prefs: Prefs) {
                     "This photo is taken from inside a car through its windshield. The bottom of the image shows the " +
                         "car's own hood (and maybe dashboard). Identify the HOST car from its hood only: paint color, " +
                         "a short body descriptor from the hood shape (e.g. \"long-hood coupe\", \"short-hood hatchback\", " +
-                        "\"tall-hood SUV\", \"pickup\"), your top make/model/generation guess, and confidence 0-1 " +
+                        "\"tall-hood SUV\", \"pickup\"), your top make/model/generation guess, the model year or year range for that guess (e.g. \"1999-2002\" or \"2021+\"), and confidence 0-1 " +
                         "(be honest: hoods are hard, so it is usually low).",
                     HOST_SCHEMA,
                 )
@@ -121,6 +121,7 @@ class VehicleIdentifier(private val prefs: Prefs) {
                         paint = j.optString("paint"),
                         body = j.optString("body"),
                         topMatch = j.optString("top_match"),
+                        years = j.optString("years"),
                         confidence = j.optDouble("confidence", 0.0).toFloat(),
                     ),
                     null,
@@ -286,7 +287,7 @@ class VehicleIdentifier(private val prefs: Prefs) {
                 "make" to str(),
                 "model" to str(),
                 "generation" to str("e.g. 7th gen"),
-                "years" to str("model years of this generation, e.g. 2021+"),
+                "years" to str("model year or year range of this generation, e.g. 2021+ or 2016-22"),
                 "color" to str(),
                 "body_class" to str("e.g. compact sedan, midsize SUV"),
                 "confidence" to mapOf("type" to "number"),
@@ -302,9 +303,10 @@ class VehicleIdentifier(private val prefs: Prefs) {
                 "paint" to str(),
                 "body" to str("e.g. long-hood coupe"),
                 "top_match" to str("make model (generation)"),
+                "years" to str("model year or year range, e.g. 2021+"),
                 "confidence" to mapOf("type" to "number"),
             ),
-            "required" to listOf("paint", "body", "top_match", "confidence"),
+            "required" to listOf("paint", "body", "top_match", "years", "confidence"),
             "additionalProperties" to false,
         )
     }

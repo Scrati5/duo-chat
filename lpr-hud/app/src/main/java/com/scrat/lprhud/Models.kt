@@ -23,6 +23,7 @@ data class HostIdent(
     val paint: String,
     val body: String,
     val topMatch: String,
+    val years: String,
     val confidence: Float,
 )
 
@@ -88,6 +89,7 @@ data class HostView(
     val paint: String,
     val body: String,
     val topMatch: String,
+    val years: String,
     val confidence: Float,
     val state: IdState,
     val elapsedMs: Long,
@@ -109,4 +111,5 @@ data class HudState(
     val sky: SkyInfo?,
     val detectorName: String,
     val cloudEnabled: Boolean,
+    val detectorError: String?,
 )

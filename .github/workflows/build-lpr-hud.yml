@@ -42,6 +42,17 @@ jobs:
       - name: Build release APK
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
+      - name: Check native libs are 16 KB page aligned (Android 15+/S26)
+        run: |
+          rm -rf /tmp/so && mkdir /tmp/so && unzip -q -o app/build/outputs/apk/release/app-release.apk 'lib/*' -d /tmp/so
+          bad=0
+          for f in /tmp/so/lib/*/*.so; do
+            al=$(readelf -lW "$f" | awk '/LOAD/{print $NF}' | sort -u | head -1)
+            echo "$(basename $f) $al"
+            if [ $((al)) -lt 16384 ]; then bad=1; fi
+          done
+          [ $bad = 0 ] || { echo "::error::a native lib is not 16 KB aligned"; exit 1; }
+
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk LPR-HUD.apk && ls -la LPR-HUD.apk
 

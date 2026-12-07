@@ -60,12 +60,15 @@ class Analyzer(
     private var sky: SkyInfo? = null
     @Volatile var latestFrame: Bitmap? = null; private set
 
+    @Volatile var detectorError: String? = null; private set
+
     fun init() {
-        val model = if (prefs.accurateDetector) "efficientdet_lite2.tflite" else "efficientdet_lite0.tflite"
-        val tag = if (prefs.accurateDetector) "EDET-L2" else "EDET-L0"
         detector?.close()
         detector = null
-        for (delegate in listOf(Delegate.GPU, Delegate.CPU)) {
+        val order = if (prefs.accurateDetector) listOf("efficientdet_lite2.tflite" to "EDET-L2", "efficientdet_lite0.tflite" to "EDET-L0")
+        else listOf("efficientdet_lite0.tflite" to "EDET-L0", "efficientdet_lite2.tflite" to "EDET-L2")
+        var lastErr: Throwable? = null
+        for ((model, tag) in order) for (delegate in listOf(Delegate.GPU, Delegate.CPU)) {
             try {
                 val base = BaseOptions.builder().setModelAssetPath(model).setDelegate(delegate).build()
                 val opts = ObjectDetector.ObjectDetectorOptions.builder()
@@ -77,12 +80,15 @@ class Analyzer(
                     .build()
                 detector = ObjectDetector.createFromOptions(ctx, opts)
                 detectorName = "$tag/${delegate.name}"
+                detectorError = null
                 return
             } catch (e: Throwable) {
-                Log.w(TAG, "detector init failed on $delegate", e)
+                lastErr = e
+                Log.w(TAG, "detector init failed: $model on $delegate", e)
             }
         }
         detectorName = "DET FAIL"
+        detectorError = (lastErr?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "unknown").take(160)
     }
 
     fun resetHostId() {
@@ -197,7 +203,8 @@ class Analyzer(
         val title = t.ident?.takeIf { it.make != "UNKNOWN" }?.let { "${it.make} ${it.model}".uppercase() }
             ?: "VEH %03d // ${prettyLabel(t.label)}".format(t.id)
         val color = (t.ident?.color?.uppercase()?.ifBlank { null } ?: t.color.ifBlank { "--" })
-        val sub = "$color // ${if (t.moving) "MOVING" else "PARKED"}" + (t.plate?.let { " // $it" } ?: "")
+        val year = t.ident?.years?.uppercase()?.ifBlank { null }?.let { "$it // " } ?: ""
+        val sub = "$year$color // ${if (t.moving) "MOVING" else "PARKED"}" + (t.plate?.let { " // $it" } ?: "")
         val time = "${timeFmt.format(Date(t.readTime))} // VEH %03d".format(t.id)
         val idx = recent.indexOfFirst { it.trackId == t.id }
         val rr = RecentRead(t.id, title, sub, time, t.thumb)
@@ -331,9 +338,15 @@ class Analyzer(
             else "VEH %03d // %s".format(t.id, prettyLabel(t.label))
             val rows = ArrayList<Pair<String, String>>()
             if (known) {
-                val gen = listOf(id!!.generation, id.years).filter { it.isNotBlank() }.joinToString(" // ").uppercase()
-                if (gen.isNotBlank()) rows.add("GEN" to gen)
+                if (id!!.generation.isNotBlank()) rows.add("GEN" to id.generation.uppercase())
             }
+            rows.add(
+                "YEAR" to when {
+                    known && id!!.years.isNotBlank() -> id.years.uppercase()
+                    t.idState == IdState.PENDING -> "PENDING"
+                    else -> "--"
+                }
+            )
             rows.add("COLOR" to ((if (known) id!!.color.uppercase().ifBlank { null } else null) ?: t.color.ifBlank { "SAMPLING" }))
             rows.add("CLASS" to (if (known && id!!.bodyClass.isNotBlank()) id.bodyClass.uppercase() else fallbackClass(t)))
             rows.add("STATUS" to if (t.moving) "MOVING" else "PARKED")
@@ -355,6 +368,7 @@ class Analyzer(
             anchorX = hostX, anchorY = hostY,
             paint = hi?.paint?.uppercase()?.ifBlank { null } ?: hostColor,
             body = hi?.body?.uppercase()?.ifBlank { null } ?: "--",
+            years = hi?.years?.uppercase()?.ifBlank { null } ?: "--",
             topMatch = hi?.topMatch?.uppercase()?.ifBlank { null } ?: if (identifier.enabled) "--" else "NO API KEY (CFG)",
             confidence = hi?.confidence ?: (hostConsistency * 0.3f),
             state = hostState,
@@ -374,6 +388,7 @@ class Analyzer(
             sky = sky,
             detectorName = detectorName,
             cloudEnabled = identifier.enabled,
+            detectorError = detectorError,
         ).also { countGone(now) }
     }
 

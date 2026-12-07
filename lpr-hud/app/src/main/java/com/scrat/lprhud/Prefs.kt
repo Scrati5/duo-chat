@@ -40,6 +40,11 @@ class Prefs(ctx: Context) {
         p.edit().putString("calls_day", today).putInt("calls_n", n).apply()
     }
 
+    /** HUD text scale, percent. */
+    var textScale: Int
+        get() = p.getInt("text_scale", 140)
+        set(v) = p.edit().putInt("text_scale", v.coerceIn(70, 250)).apply()
+
     var autoId: Boolean
         get() = p.getBoolean("auto_id", true)
         set(v) = p.edit().putBoolean("auto_id", v).apply()

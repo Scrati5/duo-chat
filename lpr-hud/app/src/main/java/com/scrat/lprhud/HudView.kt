@@ -113,7 +113,7 @@ class HudView(context: Context) : View(context) {
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
         if (w == 0f) return
-        u = min(w, h) / 400f
+        u = min(w, h) / 400f * ((prefs?.textScale ?: 140) / 100f)
         val portrait = h >= w
         val st = state
         val p = prefs
@@ -134,12 +134,15 @@ class HudView(context: Context) : View(context) {
         y += 11 * u
         c.drawText(dateFmt.format(Date()), pad, y, text)
         val keyW = 5 * text.measureText("M")
+        var sunLineW = 0f
         val camLine = "${Build.MODEL.uppercase()} // ${st?.let { "${it.frameW}x${it.frameH}" } ?: "--"} // ${e?.gpsLine() ?: "GPS --"}"
         for ((k, v) in listOf("CAM" to camLine, "ENV" to (e?.envLine(p?.fahrenheit ?: true) ?: "--"), "SUN" to (e?.sunLine() ?: "--"))) {
             y += 9.5f * u
             text.color = DIM; c.drawText(k, pad, y, text)
             text.color = WHITE; c.drawText(v, pad + keyW, y, text)
+            if (k == "SUN") sunLineW = keyW + text.measureText(v)
         }
+        val leftBottom = y
 
         // right column
         text.textAlign = Paint.Align.RIGHT
@@ -158,7 +161,10 @@ class HudView(context: Context) : View(context) {
         ry += 9.5f * u
         text.color = AMBER; text.typeface = monoBold
         val hostHdr = st?.host?.let { if (it.state == IdState.DONE && it.topMatch != "--") "HOST // ${it.topMatch}" else "HOST // ID PENDING" } ?: "HOST // ID PENDING"
-        c.drawText(ellipsize(hostHdr, w * 0.45f), w - pad, ry, text)
+        // Share the SUN row if there's room, otherwise drop to its own line.
+        val room = w - pad * 2 - sunLineW - 10 * u
+        if (room < min(text.measureText(hostHdr), w * 0.3f)) ry = leftBottom + 10 * u
+        c.drawText(ellipsize(hostHdr, if (ry > leftBottom) w - pad * 2 else room), w - pad, ry, text)
         text.textAlign = Paint.Align.LEFT
         text.typeface = mono
 
@@ -244,7 +250,7 @@ class HudView(context: Context) : View(context) {
             val hx = fx(hv.anchorX); val hy = fy(hv.anchorY)
             if (hy < panelTop) {
                 reticle(c, hx, hy)
-                val rows = listOf("PAINT" to hv.paint, "BODY" to hv.body)
+                val rows = listOf("PAINT" to hv.paint, "BODY" to hv.body, "YEAR" to hv.years)
                 val pr = panelRect("HOST // HOOD", rows, hx + 18 * u, hy - 46 * u, safe, alignLeft = true)
                 leader(c, pr.left, pr.bottom, hx, hy, RED)
                 drawPanel(c, pr, "HOST // HOOD", rows, RED, RED)
@@ -258,11 +264,17 @@ class HudView(context: Context) : View(context) {
             fill.color = 0xE0000000.toInt()
             c.drawRect(0f, h - bottomInset - footerH, w, h, fill)
             text.textSize = 7.2f * u; text.color = WHITE; text.typeface = mono
-            c.drawText("LPR DETECT // VEH %d   MOVING %d   PLATE %d   F%05d".format(st.vehicles, st.moving, st.plates, st.frameNo % 100000), pad, fyb, text)
-            text.textAlign = Paint.Align.RIGHT
             val el = SystemClock.elapsedRealtime() - startedAt
-            c.drawText("%s %.0fFPS // %02d:%02d.%d".format(st.detectorName, st.fps, el / 60000, (el / 1000) % 60, (el / 100) % 10), w - pad, fyb, text)
+            val right = "%s %.0fFPS // %02d:%02d.%d".format(st.detectorName, st.fps, el / 60000, (el / 1000) % 60, (el / 100) % 10)
+            val rightW = text.measureText(right)
+            c.drawText(ellipsize("DETECT // VEH %d  MOV %d  PLATE %d  F%05d".format(st.vehicles, st.moving, st.plates, st.frameNo % 100000), w - pad * 3 - rightW), pad, fyb, text)
+            text.textAlign = Paint.Align.RIGHT
+            c.drawText(right, w - pad, fyb, text)
             text.textAlign = Paint.Align.LEFT
+            st.detectorError?.let { err ->
+                text.textSize = 7f * u; text.color = RED
+                c.drawText(ellipsize("DETECTOR: $err", w - pad * 2), pad, panelTop - 4 * u, text)
+            }
         } else {
             text.textSize = 9 * u; text.color = WHITE
             c.drawText("INITIALIZING SENSORS…", pad, h / 2, text)
@@ -314,10 +326,11 @@ class HudView(context: Context) : View(context) {
         text.color = WHITE; c.drawText(ellipsize("HOOD // ${hv.paint}", hostW * 0.6f), hostR.left + pad + 9 * u, y, text)
 
         val keyX = hostR.left + pad
-        val valX = hostR.left + pad + 13 * 4.6f * u
+        text.textSize = 6.6f * u
+        val valX = hostR.left + pad + text.measureText("TOP MATCH  ")
         val lineH = 9.5f * u
         y += lineH * 1.3f
-        for ((k, v) in listOf("PAINT" to hv.paint, "BODY" to hv.body, "TOP MATCH" to hv.topMatch)) {
+        for ((k, v) in listOf("PAINT" to hv.paint, "BODY" to hv.body, "TOP MATCH" to hv.topMatch, "YEAR" to hv.years)) {
             text.color = DIM; text.textSize = 6.6f * u; c.drawText(k, keyX, y, text)
             text.color = WHITE; text.textSize = 7.2f * u
             c.drawText(ellipsize(v, hostR.right - valX - pad), valX, y, text)
