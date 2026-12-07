@@ -63,8 +63,8 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putString("gpu_state", v).commit().let { }
 
     var useGpu: Boolean
-        get() = p.getBoolean("use_gpu", true)
-        set(v) = p.edit().putBoolean("use_gpu", v).apply()
+        get() = p.getBoolean("use_gpu2", false)
+        set(v) = p.edit().putBoolean("use_gpu2", v).apply()
 
     var autoId: Boolean
         get() = p.getBoolean("auto_id", true)

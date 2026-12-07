@@ -221,7 +221,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
         val unit = EditText(this).apply { setText(prefs.unitNumber.toString()); inputType = InputType.TYPE_CLASS_NUMBER }
         val auto = CheckBox(this).apply { text = "Auto-identify vehicles (make / model / gen)"; isChecked = prefs.autoId }
         val fahr = CheckBox(this).apply { text = "Fahrenheit"; isChecked = prefs.fahrenheit }
-        val gpu = CheckBox(this).apply { text = "Use GPU for detection (state: ${prefs.gpuState})"; isChecked = prefs.useGpu }
+        val gpu = CheckBox(this).apply { text = "Use GPU for detection (experimental, auto-disables if it crashes; state: ${prefs.gpuState})"; isChecked = prefs.useGpu }
         val acc = CheckBox(this).apply { text = "Accurate detector (EfficientDet-Lite2; off = Lite0, faster)"; isChecked = prefs.accurateDetector }
         val tip = TextView(this).apply {
             textSize = 11f; setPadding(0, pad / 2, 0, 0)
