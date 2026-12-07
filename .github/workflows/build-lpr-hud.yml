@@ -104,8 +104,9 @@ jobs:
             adb install -r LPR-HUD.apk
             adb logcat -c
             adb shell am start -W -n com.scrat.lprhud/.MainActivity --ez selftest true
-            sleep 45
-            adb logcat -d | grep -E "LPRSELFTEST|AndroidRuntime|LprAnalyzer" | tail -40 | tee selftest.txt
+            for i in $(seq 1 40); do adb logcat -d | grep -q "LPRSELFTEST" && break; sleep 3; done
+            adb logcat -d | grep -E "AndroidRuntime|FATAL" | tail -30
+            adb logcat -d | grep "LPRSELFTEST" | tee selftest.txt
             grep -q "LPRSELFTEST.*OK detector=" selftest.txt
             adb shell pm grant com.scrat.lprhud android.permission.CAMERA
             adb shell pm grant com.scrat.lprhud android.permission.ACCESS_FINE_LOCATION
