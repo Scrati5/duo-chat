@@ -86,15 +86,18 @@ func set_quality(q: int) -> void:
 	env.glow_bloom = [0.04, 0.06, 0.07][q]
 	env.tonemap_exposure = [1.3, 1.18, 1.15][q]
 	env.tonemap_white = [1.0, 1.2, 1.25][q]
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 72.0 if q == 2 else 56.0
-	sun.directional_shadow_split_1 = 0.08 if q == 2 else 0.22
-	sun.directional_shadow_split_2 = 0.22
-	sun.directional_shadow_split_3 = 0.5
-	sun.shadow_normal_bias = 2.4 if q == 2 else 1.6
-	sun.shadow_bias = 0.04
-	sun.shadow_blur = 1.6 if q == 2 else 2.2
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if q == 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	# Shadows: 2 cascades (fewer passes, more texels each), 32-bit depth (project setting) and generous
+	# bias so phone GPUs don't speckle surfaces with self-shadowing ("acne").
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 48.0
+	sun.directional_shadow_split_1 = 0.18
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_fade_start = 0.7
+	sun.directional_shadow_pancake_size = 30.0
+	sun.shadow_bias = 0.12
+	sun.shadow_normal_bias = 3.2
+	sun.shadow_blur = 1.8
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if q == 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	sky_mat.set_shader_parameter("hq", q >= 1)
 
 func set_shadows(on: bool) -> void:
