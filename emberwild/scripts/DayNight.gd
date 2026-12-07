@@ -73,6 +73,30 @@ func setup(we: WorldEnvironment) -> void:
 func set_view(dist_chunks: int) -> void:
 	fog_far = dist_chunks * 16.0 - 8.0
 
+var quality := 1
+
+## 0 Balanced, 1 High, 2 Ultra.
+func set_quality(q: int) -> void:
+	quality = q
+	env.adjustment_contrast = [1.06, 1.1, 1.12][q]
+	env.adjustment_saturation = [1.0, 1.06, 1.08][q]
+	env.fog_aerial_perspective = [0.0, 0.55, 0.7][q]
+	env.fog_sun_scatter = [0.35, 0.55, 0.65][q]
+	env.glow_intensity = [0.7, 0.8, 0.85][q]
+	env.glow_bloom = [0.04, 0.06, 0.07][q]
+	env.tonemap_exposure = [1.3, 1.18, 1.15][q]
+	env.tonemap_white = [1.0, 1.2, 1.25][q]
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 72.0 if q == 2 else 56.0
+	sun.directional_shadow_split_1 = 0.08 if q == 2 else 0.22
+	sun.directional_shadow_split_2 = 0.22
+	sun.directional_shadow_split_3 = 0.5
+	sun.shadow_normal_bias = 2.4 if q == 2 else 1.6
+	sun.shadow_bias = 0.04
+	sun.shadow_blur = 1.6 if q == 2 else 2.2
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if q == 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	sky_mat.set_shader_parameter("hq", q >= 1)
+
 func set_shadows(on: bool) -> void:
 	shadows = on
 	sun.shadow_enabled = on
@@ -132,6 +156,7 @@ func _process(delta: float) -> void:
 		sky_mat.set_shader_parameter("glow", dusk)
 		RenderingServer.global_shader_parameter_set("sky_horizon", hor)
 		RenderingServer.global_shader_parameter_set("sky_zenith", zen)
+		RenderingServer.global_shader_parameter_set("sun_dir_g", sun_dir * clampf(daylight, 0.0, 1.0))
 		sky_mat.set_shader_parameter("cloud_tint", Color(1, 1, 1).lerp(Color(0.1, 0.12, 0.17), night).lerp(Color(1.0, 0.72, 0.58), dusk * 0.6))
 		cloud_mat.set_shader_parameter("tint", Color(1, 1, 1).lerp(Color(0.12, 0.14, 0.2), night).lerp(Color(1.0, 0.7, 0.55), dusk * 0.6))
 	if follow:

@@ -3,6 +3,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 // Procedural "realistic" surface materials. World-space so neighbouring blocks blend seamlessly.
 
+global uniform float gfx_quality;
 varying highp vec3 wpos;
 varying vec3 wnorm;
 
@@ -62,7 +63,9 @@ void fragment() {
 	vec2 uv = UV;
 	highp vec3 sp = wpos - wnorm * 0.01;
 	float dist = length(VERTEX);
-	float detail = 1.0 - smoothstep(14.0, 40.0, dist);
+	float hq = step(0.5, gfx_quality);
+	float uq = step(1.5, gfx_quality);
+	float detail = 1.0 - smoothstep(mix(14.0, 22.0, hq), mix(40.0, 64.0, hq), dist);
 	vec3 n = normalize(wnorm);
 	float rough = 0.9;
 	float spec = 0.3;
@@ -70,6 +73,7 @@ void fragment() {
 	float bevel = 1.0;
 	float bumpf = 0.0;
 	float bumps = 0.0;
+	float cover_out = 0.0;
 	vec3 grass_a = lin(vec3(0.31, 0.46, 0.17));
 	vec3 grass_b = lin(vec3(0.58, 0.57, 0.28));
 	vec3 grass_c = lin(vec3(0.2, 0.34, 0.13));
@@ -100,6 +104,7 @@ void fragment() {
 		if (pat == 1 || pat == 14) cover = max(cover, 0.85);
 		if (pat == 1) cover *= smoothstep(0.35, 0.65, gw + (fbm(sp * 1.3) - 0.5) * 0.7);
 		base = mix(dirt, top, cover);
+		cover_out = (pat == 13 || pat == 14) ? 0.0 : cover;
 		bumpf = cover > 0.5 ? 5.0 : 3.0;
 		bumps = 0.12;
 	} else if (pat == 17 || (pat >= 10 && pat <= 12)) {
@@ -175,6 +180,12 @@ void fragment() {
 			base *= (0.92 + 0.08 * vnoise(sp * 6.0)) * (1.0 - 0.7 * mark);
 		} else {
 			base *= 0.85 + 0.45 * (1.0 - fiss) * (0.8 + 0.2 * vnoise(sp * 8.0)) - 0.25 * fiss;
+			if (gfx_quality > 0.5) {
+				// fine vertical bark ridges and a little moss on the shaded side
+				float ridge = vnoise(vec3(ang * 14.0, sp.y * 2.2, floor(sp.x) + floor(sp.z) * 5.0));
+				base *= 0.78 + 0.4 * ridge;
+				base = mix(base, lin(vec3(0.3, 0.42, 0.2)), smoothstep(0.55, 0.85, vnoise(sp * 2.0)) * smoothstep(0.2, -0.6, n.x) * 0.45);
+			}
 		}
 		bumpf = 4.0; bumps = 0.3;
 	} else if (pat == 5) {
@@ -214,9 +225,40 @@ void fragment() {
 		if (gcov > 0.5) { bumpf = 5.0; bumps = 0.12; }
 	}
 	base *= mix(0.8, 1.0, bevel);
+	if (hq > 0.5 && natpat) {
+		// Macro variation breaks repetition over large areas; distant ground picks up a soft sun-bleached tint.
+		float macro = fbm(sp * 0.018 + 7.0);
+		base *= 0.86 + 0.28 * macro;
+		// Fine grit and blade streaks up close.
+		if (detail > 0.01) {
+			float grit = vnoise(sp * vec3(28.0, 6.0, 28.0));
+			base *= 1.0 - (grit - 0.5) * 0.18 * detail;
+			if (pat == 1 && cover_out > 0.5) {
+				float streak = vnoise(vec3(sp.x * 34.0, sp.y, sp.z * 5.0)) * vnoise(vec3(sp.x * 5.0, sp.y, sp.z * 34.0));
+				base *= 0.9 + 0.35 * streak * detail;
+			}
+		}
+		// Wet shoreline: darker, glossy ground just above and below the waterline.
+		float wet = (1.0 - smoothstep(40.6, 41.6 + vnoise(sp * 0.7) * 0.8, wpos.y)) * step(0.3, n.y);
+		base *= 1.0 - wet * 0.38;
+		rough = mix(rough, 0.18, wet);
+		spec = mix(spec, 0.6, wet);
+		if (pat == 17) { rough = mix(rough, 0.55, 0.5 * uq); spec = mix(spec, 0.45, uq); }
+	}
 	if (bumps > 0.0 && detail > 0.01) {
-		vec3 bn = bump(sp, n, bumpf, bumps * detail);
+		float strength = bumps * detail * (1.0 + 0.6 * hq);
+		vec3 bn = bump(sp, n, bumpf, strength);
 		NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
+		if (hq > 0.5) {
+			// Cavity occlusion: crevices in the height field go darker, ridges catch light.
+			float hgt = fbm2(sp * bumpf);
+			base *= 1.0 - (0.5 - hgt) * 0.55 * strength * 2.0;
+			if (uq > 0.5) {
+				// second, finer octave of surface relief on Ultra
+				vec3 bn2 = bump(sp + 3.7, bn, bumpf * 3.1, strength * 0.45);
+				NORMAL = normalize((VIEW_MATRIX * vec4(bn2, 0.0)).xyz);
+			}
+		}
 	}
 	float occ = COLOR.a;
 	ALBEDO = base * (0.35 + 0.65 * occ);

@@ -25,7 +25,7 @@ var death_box: Control
 var loading_label: Label
 var death_label: Label
 
-var settings := {"render": 7, "scale": 0.75, "sun_shadows": false, "sens": 1.0, "fps": false, "auto_jump": false}
+var settings := {"gfx": 1, "render": 7, "scale": 0.75, "sun_shadows": false, "sens": 1.0, "fps": false, "auto_jump": false}
 var has_save := false
 var _autosave_t := 0.0
 var _biome_t := 0.0
@@ -33,6 +33,7 @@ var _orbit := 0.0
 var _customize_then_play := false
 var _tips_shown := false
 var physics: WorldPhysics
+var vignette: ColorRect
 
 func _ready() -> void:
 	Items.init()
@@ -84,6 +85,9 @@ func _ready() -> void:
 	for a in args:
 		if a.begins_with("time="):
 			day_night.time = float(a.substr(5))
+		if a.begins_with("gfx="):
+			settings.gfx = int(a.substr(4))
+			_apply_settings()
 		if a.begins_with("seed="):
 			_new_world(int(a.substr(5)))
 		if a == "tp":
@@ -256,6 +260,19 @@ func _notification(what: int) -> void:
 # ---------------------------------------------------------------- UI
 
 func _build_ui() -> void:
+	# Lens vignette under the HUD (High/Ultra).
+	var vl := CanvasLayer.new()
+	vl.layer = 0
+	add_child(vl)
+	vignette = ColorRect.new()
+	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vs := Shader.new()
+	vs.code = "shader_type canvas_item;\nvoid fragment() { vec2 d = (UV - 0.5) * vec2(1.25, 1.0); float v = smoothstep(0.38, 0.95, length(d)); COLOR = vec4(0.02, 0.015, 0.01, v * 0.38); }"
+	var vm := ShaderMaterial.new()
+	vm.shader = vs
+	vignette.material = vm
+	vl.add_child(vignette)
 	ui = CanvasLayer.new()
 	add_child(ui)
 	var root := Control.new()
@@ -347,6 +364,7 @@ func _menu_panel(title: String, items: Array) -> Control:
 func _build_settings() -> Control:
 	var c := _menu_panel("Settings", [])
 	var v: VBoxContainer = c.get_node("Panel/VBox")
+	_setting_choice(v, "Graphics", ["Balanced", "High", "Ultra"], "gfx")
 	_setting_slider(v, "View distance", 4, 14, 1, "render")
 	_setting_slider(v, "Look sensitivity", 0.3, 2.5, 0.05, "sens")
 	_setting_slider(v, "Render scale", 0.5, 1.0, 0.05, "scale")
@@ -380,6 +398,18 @@ func _setting_slider(v: VBoxContainer, label: String, lo: float, hi: float, st: 
 	h.add_child(vl)
 	s.value_changed.connect(func(x): vl.text = str(snappedf(x, 0.01)))
 	s.value_changed.connect(_on_setting.bind(key))
+
+func _setting_choice(v: VBoxContainer, label: String, opts: Array, key: String) -> void:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 20)
+	b.custom_minimum_size = Vector2(360, 48)
+	b.text = "%s: %s" % [label, opts[int(settings[key])]]
+	b.pressed.connect(func():
+		var i := (int(settings[key]) + 1) % opts.size()
+		b.text = "%s: %s" % [label, opts[i]]
+		_on_setting(i, key))
+	v.add_child(b)
 
 func _setting_toggle(v: VBoxContainer, label: String, key: String) -> void:
 	var cb_box := CheckButton.new()
@@ -481,7 +511,12 @@ func _apply_settings() -> void:
 	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 	get_viewport().scaling_3d_scale = float(settings.scale)
 	day_night.set_view(int(settings.render))
-	day_night.set_shadows(settings.sun_shadows)
+	var q := int(settings.get("gfx", 1))
+	day_night.set_quality(q)
+	day_night.set_shadows(settings.sun_shadows or q == 2)
+	get_viewport().msaa_3d = Viewport.MSAA_4X if q == 2 else Viewport.MSAA_2X
+	RenderingServer.global_shader_parameter_set("gfx_quality", float(q))
+	if vignette: vignette.visible = q >= 1
 	hud.sensitivity = settings.sens
 	hud.show_fps = settings.fps
 	player.auto_jump = settings.auto_jump

@@ -51,3 +51,11 @@ sky_zenith={
 "type": "color",
 "value": Color(0.22, 0.45, 0.85, 1)
 }
+gfx_quality={
+"type": "float",
+"value": 1.0
+}
+sun_dir_g={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}

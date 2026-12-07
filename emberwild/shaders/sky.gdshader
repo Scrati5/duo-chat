@@ -11,6 +11,7 @@ uniform vec3 cloud_tint : source_color = vec3(1.0);
 uniform float night = 0.0;
 uniform float glow = 0.0;
 uniform float coverage = 0.48;
+uniform bool hq = true;
 
 float h3(highp vec3 p) { highp vec3 q = fract(p * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.x + q.y) * q.z); }
 float h2(highp vec2 p) { return h3(vec3(p, 1.7)); }
@@ -57,8 +58,22 @@ void sky() {
 				float lit = clamp(0.55 + (den - den2) * 4.0, 0.0, 1.0);
 				vec3 cl = mix(cloud_tint * 0.55, cloud_tint * 1.08, lit);
 				cl += sun_color * pow(max(sd, 0.0), 6.0) * 0.6 * day * (1.0 - c * 0.5);
+				if (hq) {
+					// thick cores darken (beer-lambert), thin sunward edges glow (silver lining), base takes horizon colour
+					float thick = smoothstep(coverage + 0.1, coverage + 0.45, den);
+					cl *= 1.0 - thick * 0.35;
+					cl += sun_color * (1.0 - c) * pow(max(sd, 0.0), 10.0) * 1.4 * day;
+					cl = mix(cl, horizon * 1.05, (1.0 - lit) * 0.25);
+				}
 				float fade = smoothstep(0.015, 0.22, y);
 				col = mix(col, cl, c * fade * 0.92);
+			}
+			if (hq) {
+				// high wispy cirrus streaks
+				highp vec2 cu = d.xz / (y + 0.04) * 0.35 + vec2(TIME * 0.003, 0.0);
+				float ci = fbm(vec2(cu.x * 0.6, cu.y * 3.0) + 11.0);
+				float cir = smoothstep(0.58, 0.8, ci) * smoothstep(0.03, 0.35, y) * 0.35;
+				col = mix(col, cloud_tint * 1.05 + sun_color * pow(max(sd, 0.0), 4.0) * 0.3 * day, cir * (1.0 - c));
 			}
 		}
 	}

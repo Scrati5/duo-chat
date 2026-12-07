@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 
+global uniform float gfx_quality;
 varying highp vec3 wpos;
 varying flat int kind;
 varying float rnd;
@@ -47,7 +48,8 @@ void fragment() {
 	vec3 back = vec3(0.0);
 	if (is_leaf(kind)) {
 		// clusters of small rotated leaves
-		vec2 q = uv * (kind == 14 ? 7.0 : 5.0) + rnd * 13.0;
+		float dens = gfx_quality > 1.5 ? 1.45 : (gfx_quality > 0.5 ? 1.2 : 1.0);
+		vec2 q = uv * (kind == 14 ? 7.0 : 5.0) * dens + rnd * 13.0;
 		float acc = 0.0;
 		float shade = 0.0;
 		vec2 qb = floor(q - 0.5);
@@ -67,6 +69,11 @@ void fragment() {
 		a = acc * step(0.12 - vn(uv * 6.0 + rnd * 9.0) * 0.12, edge + 0.08);
 		a = max(a, step(0.25, edge) * step(0.45, vn(uv * 9.0 + rnd * 4.0)));
 		col *= 0.65 + 0.55 * shade;
+		if (gfx_quality > 0.5) {
+			// leaf midrib + darker inner canopy + yellow-green sun-facing tips
+			col *= 0.8 + 0.3 * smoothstep(0.0, 1.0, edge * 2.5);
+			col = mix(col, col * vec3(1.15, 1.2, 0.85), shade * shade * 0.5);
+		}
 		col = mix(col, col * vec3(1.25, 1.2, 0.7), step(0.85, shade) * 0.5);
 		back = col * 0.55;
 		rough = 0.6;
