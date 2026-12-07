@@ -36,7 +36,11 @@ class VehicleIdentifier(private val prefs: Prefs) {
     @Volatile var lastError: String? = null; private set
     @Volatile var backoffUntil = 0L; private set
 
-    val enabled get() = prefs.apiKey.isNotBlank()
+    private val gemini get() = prefs.provider == "gemini"
+    val enabled get() = if (gemini) prefs.geminiKey.isNotBlank() else prefs.apiKey.isNotBlank()
+    val providerTag get() = if (gemini) "GEMINI" else "CLAUDE"
+    @Volatile private var lastCallAt = 0L
+    @Volatile private var workingGeminiModel: String? = null
 
     private fun client(): AnthropicClient {
         val key = prefs.apiKey
@@ -47,10 +51,25 @@ class VehicleIdentifier(private val prefs: Prefs) {
         return n
     }
 
-    fun canSubmit(): Boolean = enabled && inFlight.get() < 2 && System.currentTimeMillis() > backoffUntil
+    fun canSubmit(): Boolean {
+        if (!enabled) return false
+        val now = System.currentTimeMillis()
+        if (now < backoffUntil) return false
+        if (!gemini) return inFlight.get() < 2
+        // Free tier: one at a time, spaced out, and a daily cap.
+        if (inFlight.get() > 0 || now - lastCallAt < Prefs.GEMINI_MIN_INTERVAL_MS) return false
+        if (prefs.callsToday() >= Prefs.GEMINI_DAILY_CAP) { lastError = "DAILY CAP"; return false }
+        return true
+    }
+
+    private fun reserve() {
+        inFlight.incrementAndGet()
+        lastCallAt = System.currentTimeMillis()
+        if (gemini) prefs.countCall()
+    }
 
     fun identifyVehicle(crop: Bitmap, onDone: (VehicleIdent?, String?) -> Unit) {
-        inFlight.incrementAndGet()
+        reserve()
         pool.execute {
             try {
                 val j = ask(
@@ -85,7 +104,7 @@ class VehicleIdentifier(private val prefs: Prefs) {
     }
 
     fun identifyHost(crop: Bitmap, onDone: (HostIdent?, String?) -> Unit) {
-        inFlight.incrementAndGet()
+        reserve()
         pool.execute {
             try {
                 val j = ask(
@@ -118,6 +137,69 @@ class VehicleIdentifier(private val prefs: Prefs) {
         val out = ByteArrayOutputStream()
         crop.compress(Bitmap.CompressFormat.JPEG, 85, out)
         val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        return if (gemini) askGemini(b64, prompt, schema) else askClaude(b64, prompt, schema)
+    }
+
+    private class HttpFail(val code: Int, val body: String) : Exception("HTTP $code")
+
+    private fun askGemini(b64: String, prompt: String, schema: Map<String, Any>): JSONObject {
+        @Suppress("UNCHECKED_CAST")
+        val keys = (schema["required"] as List<String>).joinToString(", ")
+        val fullPrompt = "$prompt\n\nReply with only a JSON object with exactly these keys: $keys. " +
+            "confidence is a number from 0 to 1; every other value is a string."
+        val body = JSONObject()
+            .put("contents", org.json.JSONArray().put(JSONObject().put("parts", org.json.JSONArray()
+                .put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", b64)))
+                .put(JSONObject().put("text", fullPrompt)))))
+            .put("generationConfig", JSONObject()
+                .put("responseMimeType", "application/json")
+                .put("temperature", 0.2))
+            .toString()
+
+        val configured = prefs.geminiModel
+        val candidates = (listOfNotNull(workingGeminiModel?.takeIf { configured == Prefs.DEFAULT_GEMINI_MODEL }, configured) + Prefs.GEMINI_FALLBACKS).distinct()
+        var last: Exception? = null
+        for (m in candidates) {
+            try {
+                val text = geminiCall(m, body)
+                workingGeminiModel = m
+                lastError = null
+                return JSONObject(text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1))
+            } catch (e: HttpFail) {
+                last = e
+                if (e.code != 404) throw e // only walk the list when the model name is unknown
+            }
+        }
+        throw last ?: IllegalStateException("NO MODEL")
+    }
+
+    private fun geminiCall(model: String, body: String): String {
+        val url = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+        val conn = url.openConnection() as java.net.HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.connectTimeout = 15_000; conn.readTimeout = 45_000
+        conn.doOutput = true
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("x-goog-api-key", prefs.geminiKey)
+        conn.outputStream.use { it.write(body.toByteArray()) }
+        val code = conn.responseCode
+        val resp = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+        if (code !in 200..299) throw HttpFail(code, resp)
+        val j = JSONObject(resp)
+        val cand = j.optJSONArray("candidates")?.optJSONObject(0)
+            ?: throw IllegalStateException(if (j.has("promptFeedback")) "DECLINED" else "EMPTY REPLY")
+        val parts = cand.optJSONObject("content")?.optJSONArray("parts") ?: throw IllegalStateException("EMPTY REPLY")
+        val sb = StringBuilder()
+        for (i in 0 until parts.length()) {
+            val p = parts.optJSONObject(i) ?: continue
+            if (p.optBoolean("thought", false)) continue
+            sb.append(p.optString("text"))
+        }
+        if (sb.indexOf("{") < 0) throw IllegalStateException("NO JSON")
+        return sb.toString()
+    }
+
+    private fun askClaude(b64: String, prompt: String, schema: Map<String, Any>): JSONObject {
 
         val model = prefs.model
         val builder = MessageCreateParams.builder()
@@ -165,6 +247,17 @@ class VehicleIdentifier(private val prefs: Prefs) {
 
     private fun describe(e: Exception): String {
         val msg = when (e) {
+            is HttpFail -> when {
+                e.code == 429 && (e.body.contains("PerDay", true) || e.body.contains("per day", true)) -> {
+                    backoffUntil = System.currentTimeMillis() + 30 * 60_000L; "DAILY LIMIT"
+                }
+                e.code == 429 -> { backoffUntil = System.currentTimeMillis() + 65_000L; "FREE LIMIT, WAIT" }
+                e.code == 400 && e.body.contains("API_KEY", true) -> { backoffUntil = System.currentTimeMillis() + 60_000; "BAD API KEY" }
+                e.code == 401 || e.code == 403 -> { backoffUntil = System.currentTimeMillis() + 60_000; "BAD API KEY" }
+                e.code == 404 -> { backoffUntil = System.currentTimeMillis() + 60_000; "MODEL NOT FOUND" }
+                e.code >= 500 -> { backoffUntil = System.currentTimeMillis() + 10_000; "API OVERLOADED" }
+                else -> "API ${e.code}"
+            }
             is UnauthorizedException -> "BAD API KEY"
             is PermissionDeniedException -> "KEY NOT PERMITTED"
             is PaymentRequiredException -> "NO API CREDIT"

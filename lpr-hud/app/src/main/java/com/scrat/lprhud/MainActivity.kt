@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
 
     override fun onReIdHost() {
         analyzer.resetHostId()
-        hud.toast(if (identifier.enabled) "RE-IDENTIFYING HOST" else "ADD API KEY IN CFG FOR HOST ID")
+        hud.toast(if (identifier.enabled) "RE-IDENTIFYING HOST (${identifier.providerTag})" else "ADD A GEMINI KEY IN CFG FOR HOST ID")
     }
 
     override fun onHostAnchor(fx: Float, fy: Float) {
@@ -174,6 +174,16 @@ class MainActivity : ComponentActivity(), HudView.Listener {
         val pad = (16 * resources.displayMetrics.density).toInt()
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
         fun label(s: String) = TextView(this).apply { text = s; textSize = 12f; setPadding(0, pad / 2, 0, 0) }
+        val providers = android.widget.RadioGroup(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val rbGemini = android.widget.RadioButton(this).apply { text = "Gemini (free)"; id = android.view.View.generateViewId() }
+        val rbClaude = android.widget.RadioButton(this).apply { text = "Claude"; id = android.view.View.generateViewId() }
+        providers.addView(rbGemini); providers.addView(rbClaude)
+        providers.check(if (prefs.provider == "claude") rbClaude.id else rbGemini.id)
+        val gKey = EditText(this).apply {
+            setText(prefs.geminiKey); hint = "AIza…"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val gModel = EditText(this).apply { setText(prefs.geminiModel); hint = Prefs.DEFAULT_GEMINI_MODEL; isSingleLine = true }
         val key = EditText(this).apply {
             setText(prefs.apiKey); hint = "sk-ant-…"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -186,12 +196,17 @@ class MainActivity : ComponentActivity(), HudView.Listener {
         val tip = TextView(this).apply {
             textSize = 11f; setPadding(0, pad / 2, 0, 0)
             text = "Detection, tracking, color, plate OCR, GPS, weather and sun run on-device with no key. " +
-                "The Claude API key adds make/model/generation for each vehicle and the host-car guess " +
-                "(one image call per new vehicle; claude-haiku-5-5 is the cheap/fast option). " +
+                "An API key adds make/model/generation per vehicle plus the host-car guess (one image call per new vehicle). " +
+                "Gemini: free key at aistudio.google.com/apikey. Calls are spaced 5 s apart and capped at " +
+                "${Prefs.GEMINI_DAILY_CAP}/day to stay inside the free tier (used today: ${prefs.callsToday()}). " +
+                "Claude: paid key from console.anthropic.com (claude-haiku-5-5 is the cheap option). " +
                 "Long-press anywhere on your hood to move the HOST anchor."
         }
-        box.addView(label("Claude API key (optional)")); box.addView(key)
-        box.addView(label("Model")); box.addView(model)
+        box.addView(label("ID provider")); box.addView(providers)
+        box.addView(label("Gemini API key")); box.addView(gKey)
+        box.addView(label("Gemini model")); box.addView(gModel)
+        box.addView(label("Claude API key")); box.addView(key)
+        box.addView(label("Claude model")); box.addView(model)
         box.addView(label("Unit number")); box.addView(unit)
         box.addView(auto); box.addView(fahr); box.addView(acc); box.addView(tip)
         val scroll = android.widget.ScrollView(this).apply { addView(box) }
@@ -200,7 +215,12 @@ class MainActivity : ComponentActivity(), HudView.Listener {
             .setTitle("LPR // CONFIG")
             .setView(scroll)
             .setPositiveButton("Save") { _, _ ->
-                val keyChanged = key.text.toString().trim() != prefs.apiKey
+                val newProvider = if (providers.checkedRadioButtonId == rbClaude.id) "claude" else "gemini"
+                val keyChanged = key.text.toString().trim() != prefs.apiKey ||
+                    gKey.text.toString().trim() != prefs.geminiKey || newProvider != prefs.provider
+                prefs.provider = newProvider
+                prefs.geminiKey = gKey.text.toString()
+                prefs.geminiModel = gModel.text.toString()
                 prefs.apiKey = key.text.toString()
                 prefs.model = model.text.toString()
                 unit.text.toString().toIntOrNull()?.let { prefs.unitNumber = it }

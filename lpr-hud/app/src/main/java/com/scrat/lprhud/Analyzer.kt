@@ -257,7 +257,7 @@ class Analyzer(
                 } else {
                     t.idError = err
                     // transient errors: allow a retry later
-                    t.idState = if (err == "RATE LIMITED" || err == "API OVERLOADED" || err?.startsWith("API 5") == true) IdState.IDLE else IdState.FAILED
+                    t.idState = if (err == "RATE LIMITED" || err == "API OVERLOADED" || err == "FREE LIMIT, WAIT" || err == "DAILY LIMIT" || err?.startsWith("API 5") == true) IdState.IDLE else IdState.FAILED
                 }
                 upsertRecent(t)
             }
@@ -276,6 +276,8 @@ class Analyzer(
             hostError = err
             hostState = if (ident != null) IdState.DONE else IdState.FAILED
             hostIdDoneAt = SystemClock.elapsedRealtime()
+            // transient (rate limit / overload): try again once the identifier is free
+            if (ident == null && err != null && (err.contains("LIMIT") || err.contains("OVERLOADED") || err.startsWith("API 5"))) hostRequested = false
         }
     }
 
@@ -353,7 +355,7 @@ class Analyzer(
             anchorX = hostX, anchorY = hostY,
             paint = hi?.paint?.uppercase()?.ifBlank { null } ?: hostColor,
             body = hi?.body?.uppercase()?.ifBlank { null } ?: "--",
-            topMatch = hi?.topMatch?.uppercase()?.ifBlank { null } ?: if (identifier.enabled) "--" else "NO API KEY",
+            topMatch = hi?.topMatch?.uppercase()?.ifBlank { null } ?: if (identifier.enabled) "--" else "NO API KEY (CFG)",
             confidence = hi?.confidence ?: (hostConsistency * 0.3f),
             state = hostState,
             elapsedMs = (if (hostState == IdState.PENDING || hostState == IdState.IDLE) SystemClock.elapsedRealtime() else hostIdDoneAt) - hostIdStartedAt,

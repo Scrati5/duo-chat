@@ -15,6 +15,31 @@ class Prefs(ctx: Context) {
         get() = p.getString("model", DEFAULT_MODEL)?.ifBlank { DEFAULT_MODEL } ?: DEFAULT_MODEL
         set(v) = p.edit().putString("model", v.trim()).apply()
 
+    /** "gemini" (free tier) or "claude" */
+    var provider: String
+        get() = p.getString("provider", "gemini") ?: "gemini"
+        set(v) = p.edit().putString("provider", v).apply()
+
+    var geminiKey: String
+        get() = p.getString("gemini_key", "") ?: ""
+        set(v) = p.edit().putString("gemini_key", v.trim()).apply()
+
+    var geminiModel: String
+        get() = p.getString("gemini_model", DEFAULT_GEMINI_MODEL)?.ifBlank { DEFAULT_GEMINI_MODEL } ?: DEFAULT_GEMINI_MODEL
+        set(v) = p.edit().putString("gemini_model", v.trim()).apply()
+
+    /** Calls made today (local date), used to stay under the free-tier daily cap. */
+    fun callsToday(): Int {
+        val today = java.time.LocalDate.now().toString()
+        return if (p.getString("calls_day", "") == today) p.getInt("calls_n", 0) else 0
+    }
+
+    fun countCall() {
+        val today = java.time.LocalDate.now().toString()
+        val n = callsToday() + 1
+        p.edit().putString("calls_day", today).putInt("calls_n", n).apply()
+    }
+
     var autoId: Boolean
         get() = p.getBoolean("auto_id", true)
         set(v) = p.edit().putBoolean("auto_id", v).apply()
@@ -47,5 +72,11 @@ class Prefs(ctx: Context) {
 
     companion object {
         const val DEFAULT_MODEL = "claude-opus-5-5"
+        const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+        /** Tried in order if the configured Gemini model 404s. */
+        val GEMINI_FALLBACKS = listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest")
+        /** Free tier for flash-lite is about 15 RPM / 500 RPD; stay under both. */
+        const val GEMINI_MIN_INTERVAL_MS = 5_000L
+        const val GEMINI_DAILY_CAP = 450
     }
 }
