@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
     private lateinit var hud: HudView
     private lateinit var cameraExecutor: ExecutorService
     private var cameraProvider: ProcessCameraProvider? = null
+    private var lastCrash: String? = null
 
     private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
         if (res[Manifest.permission.CAMERA] == true || hasPerm(Manifest.permission.CAMERA)) startCamera()
@@ -76,6 +77,8 @@ class MainActivity : ComponentActivity(), HudView.Listener {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
 
+        CrashLog.install(this)
+        lastCrash = CrashLog.takeLast(this)
         prefs = Prefs(this)
         env = EnvMonitor(this)
         identifier = VehicleIdentifier(prefs)
@@ -110,6 +113,16 @@ class MainActivity : ComponentActivity(), HudView.Listener {
             return
         }
         cameraExecutor.execute { analyzer.init() }
+
+        lastCrash?.let { c ->
+            hud.crashLine = c.lineSequence().firstOrNull()
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("LPR HUD closed unexpectedly last time")
+                .setMessage("GPU detector: ${prefs.gpuState.uppercase()}" + (if (prefs.gpuState == "bad") " (now using CPU)" else "") +
+                    "\n\nScreenshot this and send it over:\n\n" + c.take(2500))
+                .setPositiveButton("OK", null)
+                .show()
+        }
 
         val need = mutableListOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         if (Build.VERSION.SDK_INT >= 33) need.add(Manifest.permission.POST_NOTIFICATIONS)
@@ -208,6 +221,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
         val unit = EditText(this).apply { setText(prefs.unitNumber.toString()); inputType = InputType.TYPE_CLASS_NUMBER }
         val auto = CheckBox(this).apply { text = "Auto-identify vehicles (make / model / gen)"; isChecked = prefs.autoId }
         val fahr = CheckBox(this).apply { text = "Fahrenheit"; isChecked = prefs.fahrenheit }
+        val gpu = CheckBox(this).apply { text = "Use GPU for detection (state: ${prefs.gpuState})"; isChecked = prefs.useGpu }
         val acc = CheckBox(this).apply { text = "Accurate detector (EfficientDet-Lite2; off = Lite0, faster)"; isChecked = prefs.accurateDetector }
         val tip = TextView(this).apply {
             textSize = 11f; setPadding(0, pad / 2, 0, 0)
@@ -226,7 +240,7 @@ class MainActivity : ComponentActivity(), HudView.Listener {
         box.addView(label("Claude model")); box.addView(model)
         box.addView(label("HUD text size % (100 = original, 140 = default)")); box.addView(scale)
         box.addView(label("Unit number")); box.addView(unit)
-        box.addView(auto); box.addView(fahr); box.addView(acc); box.addView(tip)
+        box.addView(auto); box.addView(fahr); box.addView(acc); box.addView(gpu); box.addView(tip)
         val scroll = android.widget.ScrollView(this).apply { addView(box) }
 
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -246,7 +260,10 @@ class MainActivity : ComponentActivity(), HudView.Listener {
                 scale.text.toString().toIntOrNull()?.let { prefs.textScale = it }
                 prefs.autoId = auto.isChecked
                 prefs.fahrenheit = fahr.isChecked
-                val detChanged = acc.isChecked != prefs.accurateDetector
+                val gpuChanged = gpu.isChecked != prefs.useGpu
+                prefs.useGpu = gpu.isChecked
+                if (gpuChanged && gpu.isChecked) prefs.gpuState = "untested"
+                val detChanged = acc.isChecked != prefs.accurateDetector || gpuChanged
                 prefs.accurateDetector = acc.isChecked
                 if (detChanged) cameraExecutor.execute { analyzer.init() }
                 if (keyChanged) analyzer.resetHostId()

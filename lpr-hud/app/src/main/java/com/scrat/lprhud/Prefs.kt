@@ -57,6 +57,15 @@ class Prefs(ctx: Context) {
         get() = p.getInt("text_scale", 140)
         set(v) = p.edit().putInt("text_scale", v.coerceIn(70, 250)).apply()
 
+    /** GPU detector state: "untested", "trial" (in progress), "ok", "bad" (app died during GPU detection). */
+    var gpuState: String
+        get() = p.getString("gpu_state", "untested") ?: "untested"
+        set(v) = p.edit().putString("gpu_state", v).commit().let { }
+
+    var useGpu: Boolean
+        get() = p.getBoolean("use_gpu", true)
+        set(v) = p.edit().putBoolean("use_gpu", v).apply()
+
     var autoId: Boolean
         get() = p.getBoolean("auto_id", true)
         set(v) = p.edit().putBoolean("auto_id", v).apply()

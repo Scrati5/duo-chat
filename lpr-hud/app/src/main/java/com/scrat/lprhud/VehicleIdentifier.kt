@@ -85,7 +85,8 @@ class VehicleIdentifier(private val prefs: Prefs) {
         if (gemini) activeGeminiModel()?.let { prefs.countCall(it) }
     }
 
-    fun identifyVehicle(crops: List<Bitmap>, onDone: (VehicleIdent?, String?) -> Unit) {
+    fun identifyVehicle(crops: List<Bitmap>, onDoneRaw: (VehicleIdent?, String?) -> Unit) {
+        val onDone = safe(onDoneRaw)
         reserve()
         pool.execute {
             try {
@@ -122,7 +123,8 @@ class VehicleIdentifier(private val prefs: Prefs) {
         }
     }
 
-    fun identifyHost(crop: Bitmap, onDone: (HostIdent?, String?) -> Unit) {
+    fun identifyHost(crop: Bitmap, onDoneRaw: (HostIdent?, String?) -> Unit) {
+        val onDone = safe(onDoneRaw)
         reserve()
         pool.execute {
             try {
@@ -318,6 +320,11 @@ class VehicleIdentifier(private val prefs: Prefs) {
     }
 
     fun shutdown() = pool.shutdownNow()
+
+    /** A callback that throws must never kill the worker thread (and with it the app). */
+    private fun <A, B> safe(f: (A?, B?) -> Unit): (A?, B?) -> Unit = { a, b ->
+        try { f(a, b) } catch (t: Throwable) { android.util.Log.e("LprId", "callback", t) }
+    }
 
     companion object {
         private val FALLBACK_MODELS = listOf("claude-opus-5-5", "claude-opus-5", "claude-fable-5", "claude-sonnet-5-5")

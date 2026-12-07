@@ -37,6 +37,7 @@ class HudView(context: Context) : View(context) {
     var prefs: Prefs? = null
     var recording = false
     var notice: String? = null
+    var crashLine: String? = null
     var noticeUntil = 0L
 
     private val startedAt = SystemClock.elapsedRealtime()
@@ -274,9 +275,9 @@ class HudView(context: Context) : View(context) {
             text.textAlign = Paint.Align.RIGHT
             c.drawText(right, w - pad, fyb, text)
             text.textAlign = Paint.Align.LEFT
-            st.detectorError?.let { err ->
+            (st.detectorError?.let { "DETECTOR: $it" } ?: crashLine?.let { "LAST EXIT: $it" })?.let { err ->
                 text.textSize = 7f * u; text.color = RED
-                c.drawText(ellipsize("DETECTOR: $err", w - pad * 2), pad, panelTop - 4 * u, text)
+                c.drawText(ellipsize(err, w - pad * 2), pad, panelTop - 4 * u, text)
             }
         } else {
             text.textSize = 9 * u; text.color = WHITE

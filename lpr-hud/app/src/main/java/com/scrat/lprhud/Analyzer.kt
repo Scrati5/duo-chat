@@ -61,6 +61,8 @@ class Analyzer(
     @Volatile var latestFrame: Bitmap? = null; private set
 
     @Volatile var detectorError: String? = null; private set
+    private var onGpu = false
+    private var gpuOkFrames = 0
 
     fun init() {
         detector?.close()
@@ -68,7 +70,11 @@ class Analyzer(
         val order = if (prefs.accurateDetector) listOf("efficientdet_lite2.tflite" to "EDET-L2", "efficientdet_lite0.tflite" to "EDET-L0")
         else listOf("efficientdet_lite0.tflite" to "EDET-L0", "efficientdet_lite2.tflite" to "EDET-L2")
         var lastErr: Throwable? = null
-        for ((model, tag) in order) for (delegate in listOf(Delegate.GPU, Delegate.CPU)) {
+        // If the process died while the GPU detector was on trial last time, it's a native GPU crash: stay on CPU.
+        if (prefs.gpuState == "trial") prefs.gpuState = "bad"
+        val delegates = if (prefs.useGpu && prefs.gpuState != "bad") listOf(Delegate.GPU, Delegate.CPU) else listOf(Delegate.CPU)
+        gpuOkFrames = 0
+        for ((model, tag) in order) for (delegate in delegates) {
             try {
                 val base = BaseOptions.builder().setModelAssetPath(model).setDelegate(delegate).build()
                 val opts = ObjectDetector.ObjectDetectorOptions.builder()
@@ -80,6 +86,8 @@ class Analyzer(
                     .build()
                 detector = ObjectDetector.createFromOptions(ctx, opts)
                 detectorName = "$tag/${delegate.name}"
+                onGpu = delegate == Delegate.GPU
+                if (onGpu && prefs.gpuState != "ok") prefs.gpuState = "trial"
                 detectorError = null
                 return
             } catch (e: Throwable) {
@@ -150,7 +158,14 @@ class Analyzer(
 
         val dets = ArrayList<Det>()
         detector?.let { d ->
-            val res = d.detect(BitmapImageBuilder(bmp).build())
+            val res = try {
+                d.detect(BitmapImageBuilder(bmp).build())
+            } catch (e: Throwable) {
+                // GPU path threw: mark it bad and rebuild on CPU.
+                if (onGpu) { prefs.gpuState = "bad"; init() }
+                throw e
+            }
+            if (onGpu && prefs.gpuState == "trial" && ++gpuOkFrames >= 30) prefs.gpuState = "ok"
             for (det in res.detections()) {
                 val cat = det.categories().firstOrNull() ?: continue
                 val bb = det.boundingBox()
