@@ -99,7 +99,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: |
             adb install -r LPR-HUD.apk
             adb logcat -c
@@ -107,6 +107,16 @@ jobs:
             sleep 45
             adb logcat -d | grep -E "LPRSELFTEST|AndroidRuntime|LprAnalyzer" | tail -40 | tee selftest.txt
             grep -q "LPRSELFTEST.*OK detector=" selftest.txt
+            adb shell pm grant com.scrat.lprhud android.permission.CAMERA
+            adb shell pm grant com.scrat.lprhud android.permission.ACCESS_FINE_LOCATION
+            adb shell pm grant com.scrat.lprhud android.permission.ACCESS_COARSE_LOCATION
+            adb shell pm grant com.scrat.lprhud android.permission.POST_NOTIFICATIONS || true
+            adb logcat -c
+            adb shell am start -W -n com.scrat.lprhud/.MainActivity
+            sleep 40
+            adb logcat -d | grep -E "FATAL|AndroidRuntime|LprAnalyzer|DEBUG   :|libc    :" | tail -60 | tee live.txt
+            adb shell pidof com.scrat.lprhud || { echo "::error::app died during the live camera run"; exit 1; }
+            ! grep -q "FATAL" live.txt
 
   publish:
     needs: [build, selftest]
