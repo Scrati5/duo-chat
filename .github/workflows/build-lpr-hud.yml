@@ -53,6 +53,25 @@ jobs:
           done
           [ $bad = 0 ] || { echo "::error::a native lib is not 16 KB aligned"; exit 1; }
 
+      - name: Verify signature and versionCode against the previous release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          NEW=app/build/outputs/apk/release/app-release.apk
+          $BT/apksigner verify --verbose --print-certs $NEW | grep -E "Verified|Signer #1 certificate SHA-256"
+          $BT/aapt2 dump badging $NEW | head -1
+          if gh release download lpr-hud-latest -p LPR-HUD.apk -O /tmp/prev.apk 2>/dev/null; then
+            $BT/aapt2 dump badging /tmp/prev.apk | head -1
+            a=$($BT/apksigner verify --print-certs /tmp/prev.apk | grep "SHA-256 digest" | head -1)
+            b=$($BT/apksigner verify --print-certs $NEW | grep "SHA-256 digest" | head -1)
+            echo "prev: $a"; echo "new:  $b"
+            [ "$a" = "$b" ] || { echo "::error::signing key changed, update would not install"; exit 1; }
+            pv=$($BT/aapt2 dump badging /tmp/prev.apk | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+            nv=$($BT/aapt2 dump badging $NEW | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+            [ "$nv" -gt "$pv" ] || { echo "::error::versionCode $nv not above $pv"; exit 1; }
+          fi
+
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk LPR-HUD.apk && ls -la LPR-HUD.apk
 
