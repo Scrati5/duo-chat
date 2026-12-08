@@ -103,6 +103,12 @@ class LogicTest {
         assertEquals(239.0, o.price, 0.001)
         assertEquals(329.0, o.wasPrice!!, 0.001)
         assertEquals("https://www.walmart.ca/en/ip/apple/6000207", o.url)
+        // Walmart.ca's real shape (Dec 2026): strings
+        val ca = """{"x":[{"usItemId":"66B77DYBWI00","name":"Beats Studio Pro","canonicalUrl":"/en/ip/x/66B77DYBWI00",
+            "priceInfo":{"itemPrice":"","linePrice":"$36.99","linePriceDisplay":"Now $36.99","wasPrice":"$349.99","unitPrice":""}}]}"""
+        val c = Parsers.walmart(ca).single()
+        assertEquals(36.99, c.price, 0.001)
+        assertEquals(349.99, c.wasPrice!!, 0.001)
     }
 
     @Test fun jsonLdProduct() {

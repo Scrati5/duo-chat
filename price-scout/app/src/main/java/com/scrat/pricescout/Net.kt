@@ -66,7 +66,8 @@ object Net {
             body.contains("px-captcha") || body.contains("Robot or human", true) ||
             body.contains("cf-chl-") || body.contains("Access Denied</") ||
             body.contains("Pardon Our Interruption") ||
-            body.contains("To discuss automated access to Amazon data")
+            body.contains("To discuss automated access to Amazon data") ||
+            (body.length < 6000 && body.contains("Something Went Wrong", true))
 
     fun enc(s: String): String = java.net.URLEncoder.encode(s, "UTF-8")
 }

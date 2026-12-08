@@ -168,11 +168,10 @@ object Parsers {
                     val pi = o.optJSONObject("priceInfo")
                     val name = o.optString("name", "")
                     if (pi != null && name.isNotBlank()) {
-                        val cur = pi.optJSONObject("currentPrice")?.num("price", "priceString")
-                            ?: pi.optJSONObject("linePrice")?.num("price", "priceString")
-                            ?: pi.num("priceDisplay", "currentPrice")
+                        // Walmart.ca: "linePrice":"$36.99","wasPrice":"$349.99" (strings); walmart.com style: objects.
+                        val cur = pi.num("currentPrice", "linePrice", "itemPrice", "priceDisplay", "linePriceDisplay")
                         if (cur != null) {
-                            val was = pi.optJSONObject("wasPrice")?.num("price", "priceString")?.takeIf { it > cur }
+                            val was = pi.num("wasPrice")?.takeIf { it > cur }
                             val path = o.str("canonicalUrl", "productPageUrl")
                             val id = o.str("usItemId", "id", "productId")
                             val url = when {

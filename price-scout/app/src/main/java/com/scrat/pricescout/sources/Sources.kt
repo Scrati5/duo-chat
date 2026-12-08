@@ -38,7 +38,7 @@ private suspend fun smartGet(ctx: Context, url: String, json: Boolean, readyJs: 
     val r = try { withContext(Dispatchers.IO) { Net.get(url, headers, json) } } catch (e: Exception) { null }
     if (r != null && r.code in 200..299 && !Net.looksBlocked(r.code, r.body) && accept(r.body)) return r.body
     val w = WebFetcher.fetch(ctx, url, readyJs) ?: throw SourceError(if (r != null) "blocked (HTTP ${r.code})" else "no connection")
-    if (Net.looksBlocked(200, w)) throw SourceError("bot check: open the store in a browser once, then retry")
+    if (Net.looksBlocked(200, w)) throw SourceError("store's bot check blocked it, retry later")
     return w
 }
 
@@ -65,7 +65,7 @@ object AmazonSource : Source {
             accept = { it.contains("s-search-result") })
         val out = Parsers.amazonSearch(html)
         if (out.isEmpty()) diag("amazon", html)
-        if (out.isEmpty() && html.contains("s-search-result").not()) throw SourceError("no results page (" + pageTitle(html) + ")")
+        if (out.isEmpty() && html.contains("s-search-result").not()) throw SourceError("unexpected page: " + pageTitle(html).take(40))
         return out
     }
 }
