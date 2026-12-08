@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Price Scout</string>
+    <string name="overlay_desc">Shows a floating $ bubble in Amazon, Walmart, Best Buy, Costco and your browser. When you tap it, Price Scout reads the product name and price on the screen (or, with a Gemini key, a screenshot if the text can\'t be read) and checks other Canadian stores. Nothing is read unless you tap the bubble, and screen text only goes to Gemini if you set a key.</string>
 </resources>

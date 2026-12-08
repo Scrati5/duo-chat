@@ -44,8 +44,14 @@ class MainActivity : ComponentActivity() {
         state = AppState.get(this)
         setContent { PriceScoutTheme { AppRoot(state, onScan = ::scan, onPhoto = ::photo) } }
         WatchWorker.ensureChannel(this)
+        if (intent.hasExtra("overlay_autotest")) {
+            val on = intent.getBooleanExtra("overlay_autotest", false)
+            state.prefs.overlayAutotest = on
+            if (on) state.prefs.overlayEverywhere = true // CI: whatever browser the emulator has
+        }
         if (savedInstanceState == null) {
             if (intent.getBooleanExtra("selftest", false)) SelfTest.start(applicationContext, state)
+            else if (intent.hasExtra("overlay_autotest")) Unit
             else handle(intent)
         }
         CrashLog.lastCrash(this)?.let { state.status = it }
@@ -69,7 +75,13 @@ class MainActivity : ComponentActivity() {
                     q?.let { state.runQuery(it) }
                 }
             }
-            i.hasExtra("query") -> state.runQuery(Query(i.getStringExtra("query").orEmpty()))
+            i.hasExtra("query") -> {
+                val shared = i.getStringExtra("shared_title")?.let { t ->
+                    Offer(i.getStringExtra("shared_store") ?: "On screen", t, i.getDoubleExtra("shared_price", 0.0),
+                        i.getDoubleExtra("shared_was", 0.0).takeIf { it > 0 }, source = "screen", listingId = "screen-" + t.lowercase().take(60), note = "From your screen")
+                }?.takeIf { it.price > 0 }
+                state.runQuery(Query(i.getStringExtra("query").orEmpty(), shared = shared))
+            }
         }
     }
 

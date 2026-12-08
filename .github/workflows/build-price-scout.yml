@@ -103,9 +103,24 @@ jobs:
             adb shell am start -W -n com.scrat.pricescout/.MainActivity --es query "'Sony WH-1000XM5'"
             sleep 50
             adb exec-out screencap -p > shot-sony.png
+            # ---- shopping bubble (Accessibility overlay) over a store page in the browser
+            adb shell settings put secure enabled_accessibility_services com.scrat.pricescout/com.scrat.pricescout.overlay.OverlayService
+            adb shell settings put secure accessibility_enabled 1
+            adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
+            adb shell am set-debug-app --persistent com.android.chrome || true
+            adb shell am start -W -n com.scrat.pricescout/.MainActivity --ez overlay_autotest true
+            sleep 4
+            adb logcat -c
+            adb shell am start -a android.intent.action.VIEW -d "https://www.bestbuy.ca/en-ca/product/17168991"
+            for i in $(seq 1 50); do adb logcat -d | grep -q "PSOVERLAY.*result" && break; sleep 3; done
+            sleep 3
+            adb exec-out screencap -p > shot-overlay.png
+            adb logcat -d | grep -E "PSOVERLAY" | cut -c1-400 | tee overlay.txt
+            adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -30 | tee -a fatal.txt
             for f in shot-*.png; do echo "SHOT-BEGIN $f"; base64 -w 0 $f; echo; echo "SHOT-END $f"; done
             adb shell pidof com.scrat.pricescout || { echo "::error::app died"; exit 1; }
             grep -q "PSSELFTEST.*DONE ok" selftest.txt
+            grep -q "PSOVERLAY.*result" overlay.txt
             ! grep -q "FATAL EXCEPTION" fatal.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -114,6 +129,7 @@ jobs:
           path: |
             selftest.txt
             fatal.txt
+            overlay.txt
             shot-*.png
 
   publish:

@@ -31,6 +31,24 @@ class Prefs(ctx: Context) {
     fun sourceOn(id: String) = p.getBoolean("src_$id", true)
     fun setSource(id: String, on: Boolean) = p.edit().putBoolean("src_$id", on).apply()
 
+    /** Floating bubble over shopping apps (needs the Accessibility service turned on). */
+    var overlayOn: Boolean
+        get() = p.getBoolean("overlay_on", true)
+        set(v) = p.edit().putBoolean("overlay_on", v).apply()
+    var overlayEverywhere: Boolean
+        get() = p.getBoolean("overlay_all", false)
+        set(v) = p.edit().putBoolean("overlay_all", v).apply()
+    /** CI only: auto-tap the bubble once. */
+    var overlayAutotest: Boolean
+        get() = p.getBoolean("overlay_autotest", false)
+        set(v) = p.edit().putBoolean("overlay_autotest", v).apply()
+    var bubbleX: Int
+        get() = p.getInt("bubble_x", -1)
+        set(v) = p.edit().putInt("bubble_x", v).apply()
+    var bubbleY: Int
+        get() = p.getInt("bubble_y", -1)
+        set(v) = p.edit().putInt("bubble_y", v).apply()
+
     var lastQuery: String
         get() = p.getString("last_q", "") ?: ""
         set(v) = p.edit().putString("last_q", v).apply()

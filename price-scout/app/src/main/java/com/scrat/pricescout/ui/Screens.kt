@@ -212,6 +212,7 @@ fun HowItWorks() {
         Text("• Scan the barcode on the box or shelf", color = Dim)
         Text("• Snap the product or its shelf tag: Gemini reads the name and the store's price", color = Dim)
         Text("• In Amazon, Walmart, Best Buy or a browser tap Share → Price Scout", color = Dim)
+        Text("• Or turn on the floating \$ bubble (Settings → Shopping bubble) and tap it on any product page", color = Dim)
         Spacer(Modifier.height(4.dp))
         Text("Fake-sale check: a \"was\" price counts only if the item actually sold at it for most of the last 6 months. " +
             "Amazon history comes from Keepa / camelcamelcamel charts; other stores build history as you search and watch items.", color = Dim, fontSize = 13.sp)
@@ -467,6 +468,9 @@ fun SettingsScreen(s: AppState) {
         ToggleRow("Read Amazon price charts with Gemini", "Turns the Keepa / camel chart into numbers for the fake-sale check (one call per item per day).", charts) { charts = it; p.aiReadCharts = it }
 
         HorizontalDivider(color = Card2)
+        OverlaySettings(s)
+
+        HorizontalDivider(color = Card2)
         Text("Flyers", color = Accent, fontWeight = FontWeight.SemiBold)
         OutlinedTextField(postal, { postal = it; p.postalCode = it }, label = { Text("Postal code (for local flyers)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
@@ -500,4 +504,42 @@ fun ToggleRow(title: String, sub: String, on: Boolean, set: (Boolean) -> Unit) {
         }
         Switch(on, set)
     }
+}
+
+
+fun overlayEnabled(ctx: android.content.Context): Boolean {
+    val on = android.provider.Settings.Secure.getString(ctx.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+    return on.contains(ctx.packageName + "/") && on.contains("OverlayService")
+}
+
+@Composable
+fun OverlaySettings(s: AppState) {
+    val ctx = LocalContext.current
+    val p = s.prefs
+    var on by remember { mutableStateOf(p.overlayOn) }
+    var all by remember { mutableStateOf(p.overlayEverywhere) }
+    // re-check when the screen is shown again after visiting system settings
+    var tick by remember { mutableStateOf(0) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) tick++ }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
+    }
+    val enabled = remember(tick) { overlayEnabled(ctx) }
+    Text("Shopping bubble", color = Accent, fontWeight = FontWeight.SemiBold)
+    Text("A floating \$ bubble in Amazon, Walmart, Best Buy, Costco, Chrome and Samsung Internet. Tap it on a product page for an instant price check and fake-sale verdict.", color = Dim, fontSize = 13.sp)
+    Text(if (enabled) "Accessibility service: ON" else "Accessibility service: OFF", color = if (enabled) Accent else Warn, fontWeight = FontWeight.SemiBold)
+    if (!enabled) {
+        Text("1. Tap \"Accessibility settings\" → Installed apps → Price Scout bubble. The switch is greyed out and Android shows \"Restricted setting\": tap OK.\n" +
+            "2. Come back and tap \"App info\" → ⋮ menu (top right) → \"Allow restricted settings\" → confirm with your PIN/fingerprint.\n" +
+            "3. Tap \"Accessibility settings\" again → Price Scout bubble → turn it on → Allow.", color = Color.White, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))) }) { Text("App info") }
+            Button({ ctx.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Accessibility settings") }
+        }
+    }
+    ToggleRow("Show the bubble", "Turn off to hide it without disabling the service.", on) { on = it; p.overlayOn = it }
+    ToggleRow("Show in every app", "Also show it outside the shopping apps and browsers listed above (e.g. Canadian Tire, Temu).", all) { all = it; p.overlayEverywhere = it }
+    Text("Drag the bubble to move it. Screen text is only read when you tap it; with a Gemini key the text (or a screenshot, if the app hides its text) goes to Gemini to pick out the product.", color = Dim, fontSize = 12.sp)
 }
