@@ -9,7 +9,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
-import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -27,7 +26,7 @@ class MainActivity : ComponentActivity() {
 
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val uri = photoUri
-        if (ok && uri != null) lifecycleScope.launch {
+        if (ok && uri != null) state.launch {
             state.status = "Recognising the photo…"
             try {
                 val q = PhotoId.identify(this@MainActivity, state.prefs, uri)
@@ -42,11 +41,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashLog.install(this)
-        state = AppState(this, lifecycleScope)
+        state = AppState.get(this)
         setContent { PriceScoutTheme { AppRoot(state, onScan = ::scan, onPhoto = ::photo) } }
         WatchWorker.ensureChannel(this)
-        if (intent.getBooleanExtra("selftest", false)) lifecycleScope.launch { SelfTest.run(this@MainActivity, state) }
-        else handle(intent)
+        if (savedInstanceState == null) {
+            if (intent.getBooleanExtra("selftest", false)) SelfTest.start(applicationContext, state)
+            else handle(intent)
+        }
         CrashLog.lastCrash(this)?.let { state.status = it }
     }
 
@@ -62,7 +63,7 @@ class MainActivity : ComponentActivity() {
                 val text = listOfNotNull(i.getStringExtra(Intent.EXTRA_SUBJECT), i.getStringExtra(Intent.EXTRA_TEXT)).joinToString(" ")
                 if (text.isBlank()) return
                 state.status = "Reading the shared link…"
-                lifecycleScope.launch {
+                state.launch {
                     val q = try { LinkResolver.resolve(this@MainActivity, text) } catch (e: Exception) { null }
                     state.status = if (q == null) "Couldn't read that link. Type the product name instead." else ""
                     q?.let { state.runQuery(it) }
@@ -89,7 +90,7 @@ class MainActivity : ComponentActivity() {
                 val upc = raw.filter { it.isDigit() }
                 if (upc.length < 8) { state.status = "That code isn't a product barcode."; return@addOnSuccessListener }
                 state.status = "Looking up barcode $upc…"
-                lifecycleScope.launch {
+                state.launch {
                     val name = UpcLookup.lookup(this@MainActivity, state.prefs, upc)
                     if (name == null) { state.status = "Barcode $upc isn't in the free databases. Searching by number."; state.runQuery(Query(upc, upc = upc)) }
                     else { state.status = ""; state.runQuery(Query(name, upc = upc)) }
@@ -118,7 +119,15 @@ class MainActivity : ComponentActivity() {
 object SelfTest {
     private fun log(s: String) = Log.i("PSSELFTEST", s)
 
-    suspend fun run(act: MainActivity, state: AppState) {
+    private var started = false
+    fun start(ctx: android.content.Context, state: AppState) {
+        if (started) return
+        started = true
+        // Not tied to the activity: an activity restart mustn't cancel the test.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main).launch { run(ctx, state) }
+    }
+
+    suspend fun run(act: android.content.Context, state: AppState) {
         try {
             // 1. Fake-sale logic on a known pattern: $99 for months, raised to $149, then "33% off" at $99.
             val day = 86_400_000L

@@ -21,7 +21,15 @@ import kotlinx.coroutines.withContext
 
 enum class Tab { SEARCH, WATCH, SETTINGS }
 
-class AppState(ctx: Context, private val scope: CoroutineScope) {
+/** One per process, so a rotation or activity restart keeps the current search and its results. */
+class AppState private constructor(ctx: Context, private val scope: CoroutineScope) {
+    companion object {
+        @Volatile private var inst: AppState? = null
+        fun get(ctx: Context): AppState = inst ?: synchronized(this) {
+            inst ?: AppState(ctx.applicationContext, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)).also { inst = it }
+        }
+    }
+
     private val appCtx = ctx.applicationContext
     val engine = Engine(ctx)
     val prefs get() = engine.prefs
@@ -41,6 +49,8 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
     val charts = mutableStateMapOf<String, Pair<ByteArray?, HistoryStats?>>()
 
     val chartLoading = mutableStateListOf<String>()
+
+    fun launch(block: suspend CoroutineScope.() -> Unit) = scope.launch(block = block)
 
     private var job: Job? = null
 

@@ -91,7 +91,7 @@ jobs:
             adb install -r PriceScout.apk
             adb logcat -c
             adb shell am start -W -n com.scrat.pricescout/.MainActivity --ez selftest true
-            for i in $(seq 1 70); do adb logcat -d | grep -q "PSSELFTEST.*DONE" && break; sleep 3; done
+            for i in $(seq 1 80); do adb logcat -d | grep -q "PSSELFTEST.*DONE" && break; sleep 3; done
             adb logcat -d | grep "PSSELFTEST" | tee selftest.txt
             adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -30 | tee fatal.txt
             sleep 40
@@ -102,6 +102,7 @@ jobs:
             adb shell am start -W -n com.scrat.pricescout/.MainActivity --es query "Sony WH-1000XM5"
             sleep 50
             adb exec-out screencap -p > shot-sony.png
+            for f in shot-*.png; do echo "SHOT-BEGIN $f"; base64 -w 0 $f; echo; echo "SHOT-END $f"; done
             adb shell pidof com.scrat.pricescout || { echo "::error::app died"; exit 1; }
             grep -q "PSSELFTEST.*DONE ok" selftest.txt
             ! grep -q "FATAL EXCEPTION" fatal.txt
