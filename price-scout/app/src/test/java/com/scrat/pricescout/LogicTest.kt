@@ -49,6 +49,14 @@ class LogicTest {
         assertTrue(Matching.score(q, "Sony WH-1000XM4 Wireless Headphones") < Matching.SAME)
         assertTrue(Matching.score(q, "Hard Case for Sony WH-1000XM5 Headphones") < Matching.SAME)
         assertTrue(Matching.score("airpods pro 2", "Apple AirPods Pro 2 with USB-C") >= Matching.SAME)
+        assertTrue(Matching.score("airpods pro 2", "Apple AirPods Pro (2nd generation) with MagSafe Charging Case (USB-C)") >= Matching.SAME)
+        assertTrue(Matching.score("airpods pro 2", "Belkin USB-C Portable Charger for AirPods Pro 2") < Matching.SAME)
+        assertTrue(Matching.score("airpods pro 2", "Laut HOLO Case for AirPods Pro 2nd Gen") < Matching.SAME)
+    }
+
+    @Test fun broadQueryDetected() {
+        val l = listOf(59.99, 120.0, 449.0, 999.0, 5999.0).map { Offer("S", "Sony", it, source = "t", match = 1.0) }
+        assertTrue(Matching.tooBroad(l))
     }
 
     @Test fun moneyParsing() {

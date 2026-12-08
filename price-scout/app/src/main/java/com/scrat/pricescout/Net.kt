@@ -14,6 +14,8 @@ object Net {
     /** A current Chrome-on-Android UA. Stores serve their normal mobile pages to it. */
     const val UA = "Mozilla/5.0 (Linux; Android 15; SM-S948W) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
+    const val DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
     private val jar = object : CookieJar {
         private val store = ConcurrentHashMap<String, MutableList<Cookie>>()
         override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
@@ -63,7 +65,8 @@ object Net {
             body.contains("/errors/validateCaptcha") ||
             body.contains("px-captcha") || body.contains("Robot or human", true) ||
             body.contains("cf-chl-") || body.contains("Access Denied</") ||
-            body.contains("Pardon Our Interruption")
+            body.contains("Pardon Our Interruption") ||
+            body.contains("To discuss automated access to Amazon data")
 
     fun enc(s: String): String = java.net.URLEncoder.encode(s, "UTF-8")
 }

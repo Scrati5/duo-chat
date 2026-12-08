@@ -180,6 +180,9 @@ fun SearchScreen(s: AppState, onScan: () -> Unit, onPhoto: () -> Unit) {
             item { Text("The item you shared", color = Dim, fontSize = 13.sp) }
             item { OfferCard(s, s.offers.firstOrNull { it.key == sh.key } ?: sh, highlight = true) }
         }
+        if (good.isNotEmpty() && Matching.tooBroad(good)) item {
+            Text("These look like different products (prices range ${money(good.minOf { it.price })} – ${money(good.maxOf { it.price })}). Add the model number for a real comparison.", color = Warn, fontSize = 13.sp)
+        }
         if (good.isNotEmpty()) item { BestSummary(s, good) }
         if (good.isEmpty() && !s.busy) item {
             Text("No exact matches found. Try the model number (e.g. \"WH-1000XM5\") or scan the barcode.", color = Dim)

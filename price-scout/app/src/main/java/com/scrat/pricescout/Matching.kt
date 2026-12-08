@@ -10,7 +10,7 @@ import kotlin.math.max
 object Matching {
     private val STOP = setOf(
         "the", "a", "an", "and", "or", "with", "for", "of", "in", "new", "by", "to", "on",
-        "edition", "version", "pack", "-", "&", "canada", "canadian", "english", "french",
+        "edition", "version", "pack", "generation", "gen", "-", "&", "canada", "canadian", "english", "french",
     )
     private val ACCESSORY = listOf(
         "case for", "cover for", "compatible with", "screen protector", "replacement", "skin for",
@@ -23,6 +23,10 @@ object Matching {
     fun tokens(s: String): List<String> =
         s.lowercase()
             .replace(Regex("[™®©]"), "")
+            // "2nd generation", "(2nd gen)", "gen 2", "2. Generation" -> "2"
+            .replace(Regex("""\b(\d+)(st|nd|rd|th)\s*(generation|gen)\b"""), " $1 ")
+            .replace(Regex("""\b(generation|gen)\.?\s*(\d+)\b"""), " $2 ")
+            .replace(Regex("""\b(\d+)(st|nd|rd|th)\b"""), " $1 ")
             .replace(Regex("[^a-z0-9.\\-+ ]"), " ")
             .split(' ', '-', '/')
             .map { it.trim('.', '+') }
@@ -51,11 +55,33 @@ object Matching {
         if (missingCode) s *= 0.55
         val low = title.lowercase()
         if (ACCESSORY.any { low.contains(it) } && ACCESSORY.none { query.lowercase().contains(it) }) s *= 0.35
+        else if (forPattern(q, tt)) s *= 0.4
         return s.coerceIn(0.0, 1.0)
+    }
+
+    private val FOR_WORDS = setOf("for", "fits", "compatible", "w/", "suits")
+    private val ACC_NOUNS = setOf("case", "charger", "cable", "protector", "strap", "band", "cover", "skin", "holder", "mount",
+        "stand", "tips", "adapter", "dock", "sleeve", "bag", "battery", "film", "glass", "grip", "hook", "hooks", "covers", "cases")
+
+    /** "Belkin USB-C charger for AirPods Pro 2": the query's words only appear after "for" and the title names an accessory. */
+    private fun forPattern(q: List<String>, title: List<String>): Boolean {
+        val firstHit = title.indexOfFirst { it in q }
+        if (firstHit <= 0) return false
+        val before = title.subList(0, firstHit)
+        val accessoryNoun = before.any { it in ACC_NOUNS } && q.none { it in ACC_NOUNS }
+        return accessoryNoun && (before.lastOrNull() in FOR_WORDS || before.takeLast(3).any { it in FOR_WORDS } || before.size >= 3)
     }
 
     const val SAME = 0.72
     const val MAYBE = 0.45
+
+    /** Matches spread more than 4x in price: the query is too broad (e.g. just a brand). */
+    fun tooBroad(offers: List<Offer>): Boolean {
+        val p = offers.filter { it.match >= SAME }.map { it.price }.sorted()
+        if (p.size < 4) return false
+        val lo = p[p.size / 10]; val hi = p[p.size - 1 - p.size / 10]
+        return hi > lo * 4
+    }
 
     fun annotate(query: String, offers: List<Offer>): List<Offer> = offers.map { it.copy(match = score(query, it.title)) }
 
@@ -65,8 +91,8 @@ object Matching {
      */
     fun demoteOutliers(offers: List<Offer>): List<Offer> {
         val good = offers.filter { it.match >= SAME }.map { it.price }.sorted()
-        if (good.size < 3) return offers
-        val median = good[good.size / 2]
+        if (good.size < 2) return offers
+        val median = if (good.size >= 3) good[good.size / 2] else good.last()
         return offers.map { if (it.match >= SAME && it.price < median * 0.35) it.copy(match = max(MAYBE, it.match * 0.6)) else it }
     }
 }

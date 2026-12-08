@@ -25,10 +25,18 @@ class SourceError(msg: String) : Exception(msg)
 private const val JS_JSON_BODY =
     "(function(){var t=document.body?document.body.innerText.trim():'';return (t[0]=='{'||t[0]=='[')?t:''})()"
 
+/** Logs a slice of a page that parsed to nothing, so a changed layout can be fixed from the logs. */
+fun diag(src: String, body: String) {
+    val i = listOf("priceInfo", "s-search-result", "a-price", "price").map { body.indexOf(it) }.firstOrNull { it >= 0 } ?: 0
+    android.util.Log.i("PSDIAG", "$src len=${body.length} title=${pageTitle(body)} at=$i: " + body.substring(maxOf(0, i - 600), minOf(body.length, i + 1400)).replace("\n", " "))
+}
+
+fun pageTitle(html: String) = Regex("<title[^>]*>([^<]{0,80})").find(html)?.groupValues?.get(1)?.trim() ?: "?"
+
 /** Plain HTTP first (fast); if the store's bot wall answers, retry once in a real WebView. */
-private suspend fun smartGet(ctx: Context, url: String, json: Boolean, readyJs: String, headers: Map<String, String> = emptyMap()): String {
+private suspend fun smartGet(ctx: Context, url: String, json: Boolean, readyJs: String, headers: Map<String, String> = emptyMap(), accept: (String) -> Boolean = { true }): String {
     val r = try { withContext(Dispatchers.IO) { Net.get(url, headers, json) } } catch (e: Exception) { null }
-    if (r != null && r.code in 200..299 && !Net.looksBlocked(r.code, r.body)) return r.body
+    if (r != null && r.code in 200..299 && !Net.looksBlocked(r.code, r.body) && accept(r.body)) return r.body
     val w = WebFetcher.fetch(ctx, url, readyJs) ?: throw SourceError(if (r != null) "blocked (HTTP ${r.code})" else "no connection")
     if (Net.looksBlocked(200, w)) throw SourceError("bot check: open the store in a browser once, then retry")
     return w
@@ -52,9 +60,13 @@ object AmazonSource : Source {
     override val blurb = "Search results; price history via Keepa/camel charts"
     override suspend fun search(ctx: Context, q: Query): List<Offer> {
         val url = "https://www.amazon.ca/s?k=${Net.enc(q.text.ifBlank { q.upc })}"
-        val html = smartGet(ctx, url, false,
-            "(function(){return document.querySelector('div[data-component-type=\"s-search-result\"]')?document.documentElement.outerHTML:''})()")
-        return Parsers.amazonSearch(html)
+        val html = smartGet(ctx, url, false, headers = mapOf("User-Agent" to Net.DESKTOP_UA), readyJs =
+            "(function(){return document.querySelector('div[data-component-type=\"s-search-result\"]')?document.documentElement.outerHTML:''})()",
+            accept = { it.contains("s-search-result") })
+        val out = Parsers.amazonSearch(html)
+        if (out.isEmpty()) diag("amazon", html)
+        if (out.isEmpty() && html.contains("s-search-result").not()) throw SourceError("no results page (" + pageTitle(html) + ")")
+        return out
     }
 }
 
@@ -70,7 +82,9 @@ object WalmartSource : Source {
         if (!data.trimStart().startsWith("{")) {
             throw SourceError(if (Net.looksBlocked(200, data)) "bot check: open walmart.ca in a browser once, then retry" else "page changed, no product data")
         }
-        return Parsers.walmart(data)
+        val out = Parsers.walmart(data)
+        if (out.isEmpty()) diag("walmart", data)
+        return out
     }
 }
 
