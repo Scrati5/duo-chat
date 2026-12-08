@@ -75,12 +75,12 @@ object Matching {
     const val SAME = 0.72
     const val MAYBE = 0.45
 
-    /** Matches spread more than 4x in price: the query is too broad (e.g. just a brand). */
+    /** Matches spread more than 5x in price: the query is too broad (e.g. just a brand). */
     fun tooBroad(offers: List<Offer>): Boolean {
         val p = offers.filter { it.match >= SAME }.map { it.price }.sorted()
         if (p.size < 4) return false
         val lo = p[p.size / 10]; val hi = p[p.size - 1 - p.size / 10]
-        return hi > lo * 4
+        return hi > lo * 5
     }
 
     fun annotate(query: String, offers: List<Offer>): List<Offer> = offers.map { it.copy(match = score(query, it.title)) }
