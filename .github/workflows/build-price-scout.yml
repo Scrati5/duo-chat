@@ -112,10 +112,7 @@ jobs:
             adb shell am start -W -n com.scrat.pricescout/.MainActivity --ez overlay_autotest true
             sleep 4
             adb logcat -c
-            PAGE=$(grep -o "pageurl=https://[^ ]*" selftest.txt | head -1 | cut -d= -f2-)
-            [ -n "$PAGE" ] || PAGE="https://www.bestbuy.ca/en-ca/product/19703700"
-            echo "bubble test page: $PAGE"
-            adb shell am start -a android.intent.action.VIEW -d "$PAGE"
+            PAGE=$(grep -o "pageurl=https://[^ ]*" selftest.txt | head -1 | cut -d= -f2-); [ -n "$PAGE" ] || PAGE="https://www.bestbuy.ca/"; echo "bubble test page: $PAGE"; adb shell am start -a android.intent.action.VIEW -d "$PAGE"
             for i in $(seq 1 50); do adb logcat -d | grep -q "PSOVERLAY.*result" && break; sleep 3; done
             sleep 3
             adb exec-out screencap -p > shot-overlay.png
