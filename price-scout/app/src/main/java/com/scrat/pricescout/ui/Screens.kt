@@ -23,6 +23,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -126,7 +133,8 @@ fun PriceScoutTheme(content: @Composable () -> Unit) {
 @Composable
 fun AppRoot(s: AppState, onScan: () -> Unit, onPhoto: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = Bg) {
-        Column(Modifier.fillMaxSize()) {
+        // targetSdk 35 draws edge-to-edge: keep content below the status bar / camera cutout.
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Top)))) {
             Box(Modifier.weight(1f)) {
                 when {
                     s.detail != null -> DetailScreen(s, s.detail!!)
@@ -331,7 +339,7 @@ fun DetailScreen(s: AppState, o: Offer) {
             }
         }
         if (asin.isNotBlank()) {
-            Text("Amazon price history (Keepa / camelcamelcamel)", color = Dim, fontSize = 13.sp)
+            Text("Amazon chart, 1 year (Keepa / camelcamelcamel)", color = Dim, fontSize = 13.sp)
             val png = chart?.first
             when {
                 asin in s.chartLoading -> CircularProgressIndicator()
@@ -350,10 +358,20 @@ fun DetailScreen(s: AppState, o: Offer) {
                 OutlinedButton({ ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ca.camelcamelcamel.com/product/$asin"))) }) { Text("camelcamelcamel") }
             }
         }
-        if (hist.size >= 2) {
-            Text("Prices this app has seen for this listing", color = Dim, fontSize = 13.sp)
-            HistoryChart(hist.map { it.ts to it.price })
-        } else if (hist.size == 1) Text("First time this listing was seen: ${money(hist[0].price)}.", color = Dim, fontSize = 13.sp)
+        val now = remember { System.currentTimeMillis() }
+        val series = remember(hist, chart?.second) { com.scrat.pricescout.History.series(hist, chart?.second, 90, now) }
+        Text("Price history · last 3 months", color = Color.White, fontWeight = FontWeight.SemiBold)
+        if (series.size >= 2) {
+            HistoryChart(series, now - 90 * com.scrat.pricescout.History.DAY, now)
+            Text(if (chart?.second != null) "From the Amazon price chart plus prices this app has seen." else "From prices this app has seen for this listing.", color = Dim, fontSize = 12.sp)
+        } else if (asin.isNotBlank() && s.prefs.geminiKey.isBlank()) {
+            Text("Add a Gemini key in Settings to turn Amazon's chart below into this graph.", color = Dim, fontSize = 13.sp)
+        } else if (asin.isNotBlank() && asin in s.chartLoading) {
+            Text("Reading Amazon's price chart…", color = Dim, fontSize = 13.sp)
+        } else Text(
+            (if (hist.size == 1) "First seen ${money(hist[0].price)}. " else "") +
+                "This store doesn't publish history, so it builds as Price Scout sees the item. Tap Watch on the results page and it's checked twice a day.",
+            color = Dim, fontSize = 13.sp)
         if (o.url.isNotBlank()) Button({ ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(o.url))) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
             Icon(Icons.AutoMirrored.Filled.OpenInNew, null); Spacer(Modifier.width(6.dp)); Text("Open at ${o.store}")
         }
@@ -369,24 +387,43 @@ fun DetailScreen(s: AppState, o: Offer) {
 }
 
 @Composable
-fun HistoryChart(points: List<Pair<Long, Double>>) {
-    val minP = points.minOf { it.second }; val maxP = points.maxOf { it.second }
-    val t0 = points.first().first; val t1 = points.last().first
+fun HistoryChart(points: List<com.scrat.pricescout.PricePoint>, from: Long, to: Long) {
+    val sum = com.scrat.pricescout.History.summary(points, to)
+    var lo = points.minOf { it.price }; var hi = points.maxOf { it.price }
+    if (hi - lo < 1) { lo -= 1; hi += 1 }
+    val pad = (hi - lo) * 0.12
+    val yLo = lo - pad; val yHi = hi + pad
+    val df = remember { java.text.SimpleDateFormat("MMM d", java.util.Locale.CANADA) }
     Column(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(10.dp)).padding(10.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(140.dp)) {
-            val span = (maxP - minP).takeIf { it > 0.01 } ?: 1.0
-            fun x(t: Long) = if (t1 == t0) size.width / 2 else ((t - t0).toFloat() / (t1 - t0)) * size.width
-            fun y(p: Double) = size.height - ((p - minP) / span).toFloat() * (size.height - 12f) - 6f
-            val path = Path()
-            points.forEachIndexed { i, (t, p) ->
-                if (i == 0) path.moveTo(x(t), y(p)) else { path.lineTo(x(t), y(points[i - 1].second)); path.lineTo(x(t), y(p)) }
+        Row {
+            Column(Modifier.height(160.dp).padding(end = 6.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Text(money(hi).substringBefore('.'), color = Dim, fontSize = 11.sp)
+                Text(money((hi + lo) / 2).substringBefore('.'), color = Dim, fontSize = 11.sp)
+                Text(money(lo).substringBefore('.'), color = Dim, fontSize = 11.sp)
             }
-            path.lineTo(size.width, y(points.last().second))
-            drawPath(path, Accent, style = Stroke(width = 4f))
-            points.forEach { (t, p) -> drawCircle(Accent, 5f, Offset(x(t), y(p))) }
+            Canvas(Modifier.weight(1f).height(160.dp)) {
+                fun x(t: Long) = ((t - from).toFloat() / (to - from).coerceAtLeast(1)) * size.width
+                fun y(p: Double) = (size.height - ((p - yLo) / (yHi - yLo)) * size.height).toFloat()
+                for (v in listOf(hi, (hi + lo) / 2, lo)) drawLine(Color(0x33FFFFFF), Offset(0f, y(v)), Offset(size.width, y(v)), strokeWidth = 2f,
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
+                val path = Path()
+                points.forEachIndexed { i, p -> if (i == 0) path.moveTo(x(p.ts), y(p.price)) else { path.lineTo(x(p.ts), y(points[i - 1].price)); path.lineTo(x(p.ts), y(p.price)) } }
+                path.lineTo(size.width, y(points.last().price))
+                val area = Path().apply { addPath(path); lineTo(size.width, size.height); lineTo(x(points.first().ts), size.height); close() }
+                drawPath(area, Accent.copy(alpha = 0.18f))
+                drawPath(path, Accent, style = Stroke(width = 5f))
+                drawCircle(Accent, 9f, Offset(size.width, y(points.last().price)))
+            }
         }
-        val df = java.text.SimpleDateFormat("MMM d", java.util.Locale.CANADA)
-        Text("${df.format(java.util.Date(t0))} – ${df.format(java.util.Date(t1))} · low ${money(minP)} · high ${money(maxP)}", color = Dim, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth().padding(start = 40.dp)) {
+            Text(df.format(java.util.Date(from)), color = Dim, fontSize = 11.sp, modifier = Modifier.weight(1f))
+            Text(df.format(java.util.Date((from + to) / 2)), color = Dim, fontSize = 11.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(df.format(java.util.Date(to)), color = Dim, fontSize = 11.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
+        if (sum != null) {
+            Spacer(Modifier.height(6.dp))
+            Text("Now ${money(sum.current)} · usually ${money(sum.typical)} · low ${money(sum.low)} · high ${money(sum.high)}", color = Color.White, fontSize = 13.sp)
+        }
     }
 }
 
@@ -546,6 +583,13 @@ fun OverlaySettings(s: AppState) {
         }
     }
     ToggleRow("Show the bubble", "Turn off to hide it without disabling the service.", on) { on = it; p.overlayOn = it }
+    var bsize by remember { mutableStateOf(p.bubbleSizeDp) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Bubble size", color = Color.White, modifier = Modifier.weight(1f))
+        listOf("Small" to 32, "Medium" to 40, "Large" to 52).forEach { (n, v) ->
+            Pill(n + if (v == bsize) " ✓" else "", if (v == bsize) Color(0xFF13351F) else Card2, if (v == bsize) Accent else Dim) { bsize = v; p.bubbleSizeDp = v }
+        }
+    }
     ToggleRow("Show in every app", "Also show it outside the shopping apps and browsers listed above (e.g. Canadian Tire, Temu).", all) { all = it; p.overlayEverywhere = it }
     Text("Drag the bubble to move it. Screen text is only read when you tap it; with a Gemini key the text (or a screenshot, if the app hides its text) goes to Gemini to pick out the product.", color = Dim, fontSize = 12.sp)
 }

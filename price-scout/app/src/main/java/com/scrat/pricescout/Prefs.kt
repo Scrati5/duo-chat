@@ -46,6 +46,10 @@ class Prefs(ctx: Context) {
     var overlaySeen: String
         get() = p.getString("overlay_seen", "") ?: ""
         set(v) = p.edit().putString("overlay_seen", v).apply()
+    /** 36 small / 44 medium / 54 large */
+    var bubbleSizeDp: Int
+        get() = p.getInt("bubble_size", 40)
+        set(v) = p.edit().putInt("bubble_size", v).apply()
     var bubbleX: Int
         get() = p.getInt("bubble_x", -1)
         set(v) = p.edit().putInt("bubble_x", v).apply()

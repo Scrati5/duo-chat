@@ -73,6 +73,17 @@ class OverlayService : AccessibilityService() {
         // The service often starts while a shopping app is already open: no window event comes for it,
         // so look at what's on screen now (and again shortly, once the window list has settled).
         scope.launch { for (d in listOf(300L, 1500L)) { delay(d); onForeground(activePkg()) } }
+        getSharedPreferences("prefs", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(prefListener)
+    }
+
+    private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "bubble_size" || key == "overlay_on" || key == "overlay_all") scope.launch {
+            val shown = bubble != null
+            hideBubble()
+            val p = currentPkg
+            currentPkg = ""
+            if (shown || key != "bubble_size") onForeground(p.ifBlank { activePkg() })
+        }
     }
 
     private fun activePkg(): String? =
@@ -90,7 +101,8 @@ class OverlayService : AccessibilityService() {
     private fun onForeground(p: String?) {
         val pkg = p ?: return
         if (!::engine.isInitialized) return
-        if (pkg == packageName || pkg in IGNORE || pkg.contains("inputmethod") || pkg.contains("keyboard") || pkg.contains("honeyboard")) return
+        if (pkg in IGNORE || pkg.contains("inputmethod") || pkg.contains("keyboard") || pkg.contains("honeyboard")) return
+        if (pkg == packageName) { if (panel == null) hideBubble(); currentPkg = pkg; return }
         val show = engine.prefs.overlayOn && (pkg in TARGETS || engine.prefs.overlayEverywhere)
         if (pkg == currentPkg && (bubble != null) == show) return
         currentPkg = pkg
@@ -122,15 +134,17 @@ class OverlayService : AccessibilityService() {
     @SuppressLint("ClickableViewAccessibility")
     private fun showBubble() {
         if (bubble != null) return
-        val size = dp(54)
+        val sizeDp = engine.prefs.bubbleSizeDp
+        val size = dp(sizeDp)
         val v = TextView(this).apply {
             text = "$"
             setTextColor(Color.parseColor("#06260F"))
-            textSize = 24f
+            textSize = sizeDp * 0.42f
+            alpha = 0.88f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#4ADE80")); setStroke(dp(2), Color.WHITE) }
-            elevation = dp(6).toFloat()
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#4ADE80")); setStroke(dp(if (sizeDp < 40) 1 else 2), Color.WHITE) }
+            elevation = dp(4).toFloat()
             contentDescription = "Price Scout: check this item"
         }
         val lp = baseParams(size, size).apply {
@@ -369,7 +383,9 @@ class OverlayService : AccessibilityService() {
             val a = withContext(Dispatchers.IO) { engine.analyze(mine.copy(match = 1.0), market, chart) }
             body.addView(tv(a.verdict.label, 18f, colorFor(a.verdict), true))
             a.reasons.take(4).forEach { body.addView(tv("• $it", 13f)) }
+            addHistory(mine, market, chart)
         }
+        if (mine == null) market.maxByOrNull { it.match }?.let { addHistory(it, market, null) }
         if (best != null) {
             val diff = mine?.let { it.price - best.price }
             body.addView(tv("Lowest found: ${FakeSale.money(best.price)} at ${best.store}" +
@@ -391,6 +407,38 @@ class OverlayService : AccessibilityService() {
                 open(i)
             }
         })
+    }
+
+    /** 3-month chart: Amazon chart points (read by Gemini) + what this app has recorded. */
+    private suspend fun addHistory(mine: Offer, market: List<Offer>, chart: com.scrat.pricescout.HistoryStats?) {
+        val now = System.currentTimeMillis()
+        val from = now - 90 * com.scrat.pricescout.History.DAY
+        val own = withContext(Dispatchers.IO) {
+            engine.db.history(mine.key).takeIf { it.size >= 2 }
+                ?: market.filter { it.store == mine.store }.map { engine.db.history(it.key) }.maxByOrNull { it.size }.orEmpty()
+        }
+        val pts = com.scrat.pricescout.History.series(own, chart, 90, now)
+        body.addView(tv("Price history · last 3 months", 14f, "#FFFFFF", true).apply { setPadding(0, dp(10), 0, dp(4)) })
+        if (pts.size >= 2) {
+            body.addView(PriceChartView(this, pts, from, now))
+            com.scrat.pricescout.History.summary(pts, now)?.let { sm ->
+                body.addView(tv("Now ${FakeSale.money(sm.current)} · usually ${FakeSale.money(sm.typical)} · low ${FakeSale.money(sm.low)} · high ${FakeSale.money(sm.high)}", 12f, "#9AA3B2"))
+            }
+            return
+        }
+        // Amazon without a Gemini key: show Keepa's own 3-month picture.
+        val asin = market.firstOrNull { it.source == "amazon" }?.listingId
+        if (mine.store.startsWith("Amazon") && asin != null) {
+            val png = withContext(Dispatchers.IO) { com.scrat.pricescout.Net.bytes(com.scrat.pricescout.sources.Charts.keepa(asin, 90)) }
+            val bmp = png?.takeIf { it.size > 2000 }?.let { com.scrat.pricescout.Images.decode(it, 900) }
+            if (bmp != null) {
+                body.addView(android.widget.ImageView(this).apply {
+                    setImageBitmap(bmp); adjustViewBounds = true; setBackgroundColor(Color.WHITE)
+                })
+                return
+            }
+        }
+        body.addView(tv("No history yet: this store doesn't publish it. It builds each time Price Scout sees the item (watch it to check twice a day).", 12f, "#9AA3B2"))
     }
 
     private fun open(i: Intent) { closePanel(); startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

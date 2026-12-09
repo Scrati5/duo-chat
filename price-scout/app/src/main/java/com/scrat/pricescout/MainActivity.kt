@@ -161,7 +161,13 @@ object SelfTest {
                 val first = r.offers.firstOrNull()
                 log("source=${r.source} n=${r.offers.size} match=$good ms=${r.ms} err=${r.error} first=${first?.store}|${first?.title?.take(50)}|${first?.price}|was=${first?.wasPrice}")
             }
-            results.firstOrNull { it.source == "bestbuy" }?.offers?.firstOrNull { it.match >= Matching.SAME && it.url.isNotBlank() }?.let { log("pageurl=${it.url}") }
+            results.firstOrNull { it.source == "bestbuy" }?.offers?.firstOrNull { it.match >= Matching.SAME && it.url.isNotBlank() }?.let { o ->
+                log("pageurl=${o.url}")
+                // CI only: seed some history so the 3-month chart has something to draw in the screenshots.
+                val db = state.engine.db
+                for ((daysAgo, price) in listOf(85 to o.price * 1.25, 50 to o.price * 1.1, 20 to o.price * 1.25, 3 to o.price))
+                    db.record("selftest", listOf(o.copy(price = price)), System.currentTimeMillis() - daysAgo * History.DAY)
+            }
             // 3. UPC lookup
             val name = try { UpcLookup.lookup(act, state.prefs, "194253397168") } catch (e: Exception) { "ERR ${e.message}" }
             log("upc=$name")

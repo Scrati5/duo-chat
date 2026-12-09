@@ -223,7 +223,7 @@ object LinkResolver {
 
 /** Amazon price history charts. Keepa and camelcamelcamel both serve a free PNG per ASIN. */
 object Charts {
-    fun keepa(asin: String) = "https://graph.keepa.com/pricehistory.png?asin=$asin&domain=ca&amazon=1&new=1&used=0&range=365&salesrank=0&width=900&height=420"
+    fun keepa(asin: String, days: Int = 365) = "https://graph.keepa.com/pricehistory.png?asin=$asin&domain=ca&amazon=1&new=1&used=0&range=$days&salesrank=0&width=900&height=420"
     fun camel(asin: String) = "https://charts.camelcamelcamel.com/ca/$asin/amazon-new.png?force=1&zero=0&w=900&h=460&desired=false&legend=1&ilt=1&tp=1y&fo=0&lang=en"
 
     /** Gemini reads the chart image into numbers the fake-sale check can use. */

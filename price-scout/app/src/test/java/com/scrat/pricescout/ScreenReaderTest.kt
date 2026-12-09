@@ -45,3 +45,18 @@ class ScreenReaderTest {
         assertTrue(ScreenReader.isSearchUrl("https://www.google.com/search?q=x"))
     }
 }
+
+class HistoryTest {
+    @Test fun ninetyDayWindowCarriesInEarlierPrice() {
+        val now = 1_800_000_000_000L
+        val d = History.DAY
+        val pts = listOf(PricePoint(now - 200 * d, 100.0), PricePoint(now - 40 * d, 80.0), PricePoint(now - 10 * d, 90.0))
+        val s = History.series(pts, null, 90, now)
+        assertEquals(3, s.size)
+        assertEquals(now - 90 * d, s.first().ts)
+        assertEquals(100.0, s.first().price, 0.001)
+        val sum = History.summary(s, now)!!
+        assertEquals(100.0, sum.typical, 0.001) // 50 days at 100 vs 30 at 80, 10 at 90
+        assertEquals(80.0, sum.low, 0.001)
+    }
+}
