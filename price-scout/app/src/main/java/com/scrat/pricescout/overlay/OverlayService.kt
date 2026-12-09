@@ -69,16 +69,33 @@ class OverlayService : AccessibilityService() {
         wm = getSystemService(WindowManager::class.java)
         engine = Engine(this)
         Log.i(TAG, "service connected")
+        engine.prefs.overlaySeen = "service started, waiting for an app"
+        // The service often starts while a shopping app is already open: no window event comes for it,
+        // so look at what's on screen now (and again shortly, once the window list has settled).
+        scope.launch { for (d in listOf(300L, 1500L)) { delay(d); onForeground(activePkg()) } }
     }
 
+    private fun activePkg(): String? =
+        runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+            ?: runCatching { windows.firstOrNull { it.isActive && it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }?.root?.packageName?.toString() }.getOrNull()
+
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
-        if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        val pkg = e.packageName?.toString() ?: return
-        if (pkg == packageName || pkg in IGNORE || pkg.contains("inputmethod") || pkg.contains("keyboard")) return
-        if (pkg == currentPkg) return
-        currentPkg = pkg
+        when (e.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> onForeground(e.packageName?.toString())
+            // Samsung/One UI doesn't always send a state change when switching apps; the window list change is reliable.
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> onForeground(activePkg())
+        }
+    }
+
+    private fun onForeground(p: String?) {
+        val pkg = p ?: return
+        if (!::engine.isInitialized) return
+        if (pkg == packageName || pkg in IGNORE || pkg.contains("inputmethod") || pkg.contains("keyboard") || pkg.contains("honeyboard")) return
         val show = engine.prefs.overlayOn && (pkg in TARGETS || engine.prefs.overlayEverywhere)
+        if (pkg == currentPkg && (bubble != null) == show) return
+        currentPkg = pkg
         Log.i(TAG, "foreground=$pkg bubble=$show")
+        engine.prefs.overlaySeen = "last app: $pkg (" + (if (show) "bubble shown" else "not a shopping app") + ")"
         if (show) showBubble() else { hideBubble(); closePanel() }
         if (show && engine.prefs.overlayAutotest && !autoTested) {
             autoTested = true
@@ -139,7 +156,10 @@ class OverlayService : AccessibilityService() {
                 else -> false
             }
         }
-        runCatching { wm.addView(v, lp); bubble = v }.onFailure { Log.w(TAG, "bubble failed", it) }
+        runCatching { wm.addView(v, lp); bubble = v }.onFailure {
+            Log.w(TAG, "bubble failed", it)
+            engine.prefs.overlaySeen = "bubble could not be drawn: ${it.javaClass.simpleName} ${it.message}"
+        }
     }
 
     private fun hideBubble() { bubble?.let { runCatching { wm.removeView(it) } }; bubble = null }

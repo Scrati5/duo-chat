@@ -172,6 +172,10 @@ fun SearchScreen(s: AppState, onScan: () -> Unit, onPhoto: () -> Unit) {
             if (s.status.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(s.status, color = Warn, fontSize = 13.sp) }
         }
         if (q == null) {
+            item {
+                if (!remember(s.tab) { overlayEnabled(ctx) }) Text("The floating \$ bubble is off. Settings → Shopping bubble shows how to turn it on.",
+                    color = Warn, fontSize = 13.sp, modifier = Modifier.clickable { s.tab = Tab.SETTINGS })
+            }
             item { HowItWorks() }
             return@LazyColumn
         }
@@ -529,7 +533,9 @@ fun OverlaySettings(s: AppState) {
     val enabled = remember(tick) { overlayEnabled(ctx) }
     Text("Shopping bubble", color = Accent, fontWeight = FontWeight.SemiBold)
     Text("A floating \$ bubble in Amazon, Walmart, Best Buy, Costco, Chrome and Samsung Internet. Tap it on a product page for an instant price check and fake-sale verdict.", color = Dim, fontSize = 13.sp)
-    Text(if (enabled) "Accessibility service: ON" else "Accessibility service: OFF", color = if (enabled) Accent else Warn, fontWeight = FontWeight.SemiBold)
+    Text(if (enabled) "Accessibility service: ON" else "Accessibility service: OFF (the bubble can't appear until it's on)", color = if (enabled) Accent else Warn, fontWeight = FontWeight.SemiBold)
+    val seen = remember(tick) { p.overlaySeen }
+    if (enabled && seen.isNotBlank()) Text("Bubble status: $seen", color = Dim, fontSize = 12.sp)
     if (!enabled) {
         Text("1. Tap \"Accessibility settings\" → Installed apps → Price Scout bubble. The switch is greyed out and Android shows \"Restricted setting\": tap OK.\n" +
             "2. Come back and tap \"App info\" → ⋮ menu (top right) → \"Allow restricted settings\" → confirm with your PIN/fingerprint.\n" +

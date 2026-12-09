@@ -42,6 +42,10 @@ class Prefs(ctx: Context) {
     var overlayAutotest: Boolean
         get() = p.getBoolean("overlay_autotest", false)
         set(v) = p.edit().putBoolean("overlay_autotest", v).apply()
+    /** Diagnostic line shown in Settings: what the bubble service last saw. */
+    var overlaySeen: String
+        get() = p.getString("overlay_seen", "") ?: ""
+        set(v) = p.edit().putString("overlay_seen", v).apply()
     var bubbleX: Int
         get() = p.getInt("bubble_x", -1)
         set(v) = p.edit().putInt("bubble_x", v).apply()
