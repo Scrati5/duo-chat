@@ -92,17 +92,21 @@ class OverlayService : AccessibilityService() {
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
         when (e.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> onForeground(e.packageName?.toString())
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> onForeground(e.packageName?.toString(), fromStateChange = true)
             // Samsung/One UI doesn't always send a state change when switching apps; the window list change is reliable.
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> onForeground(activePkg())
+            // Our own bubble/panel windows also fire this, so it never counts as "Price Scout is open".
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> activePkg()?.takeIf { it != packageName }?.let { onForeground(it) }
         }
     }
 
-    private fun onForeground(p: String?) {
+    private fun onForeground(p: String?, fromStateChange: Boolean = false) {
         val pkg = p ?: return
         if (!::engine.isInitialized) return
         if (pkg in IGNORE || pkg.contains("inputmethod") || pkg.contains("keyboard") || pkg.contains("honeyboard")) return
-        if (pkg == packageName) { if (panel == null) hideBubble(); currentPkg = pkg; return }
+        if (pkg == packageName) {
+            if (fromStateChange && panel == null && bubble != null) { hideBubble(); currentPkg = pkg; Log.i(TAG, "own app: bubble hidden") }
+            return
+        }
         val show = engine.prefs.overlayOn && (pkg in TARGETS || engine.prefs.overlayEverywhere)
         if (pkg == currentPkg && (bubble != null) == show) return
         currentPkg = pkg
