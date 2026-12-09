@@ -195,7 +195,7 @@ object LinkResolver {
         }
         // Fall back to a readable chunk of the shared text (store apps often send "Product name https://…")
         val words = shared.replace(url, "").trim()
-|| words == shared.trim()) return null
+        if (words.isBlank()) return null
         return if (words.length > 3) Query(shortName(words)) else null
     }
 
