@@ -108,10 +108,11 @@ jobs:
             adb shell settings put secure accessibility_enabled 1
             adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
             adb shell am set-debug-app --persistent com.android.chrome || true
+            adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true
             adb shell am start -W -n com.scrat.pricescout/.MainActivity --ez overlay_autotest true
             sleep 4
             adb logcat -c
-            adb shell am start -a android.intent.action.VIEW -d "https://www.bestbuy.ca/en-ca/product/17168991"
+            adb shell am start -a android.intent.action.VIEW -d "https://www.bestbuy.ca/en-ca/product/19703700"
             for i in $(seq 1 50); do adb logcat -d | grep -q "PSOVERLAY.*result" && break; sleep 3; done
             sleep 3
             adb exec-out screencap -p > shot-overlay.png

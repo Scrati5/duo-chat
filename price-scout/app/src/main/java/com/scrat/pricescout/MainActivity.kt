@@ -44,11 +44,7 @@ class MainActivity : ComponentActivity() {
         state = AppState.get(this)
         setContent { PriceScoutTheme { AppRoot(state, onScan = ::scan, onPhoto = ::photo) } }
         WatchWorker.ensureChannel(this)
-        if (intent.hasExtra("overlay_autotest")) {
-            val on = intent.getBooleanExtra("overlay_autotest", false)
-            state.prefs.overlayAutotest = on
-            if (on) state.prefs.overlayEverywhere = true // CI: whatever browser the emulator has
-        }
+        autotestFlag(intent)
         if (savedInstanceState == null) {
             if (intent.getBooleanExtra("selftest", false)) SelfTest.start(applicationContext, state)
             else if (intent.hasExtra("overlay_autotest")) Unit
@@ -59,7 +55,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        autotestFlag(intent)
         handle(intent)
+    }
+
+    /** CI only: makes the bubble auto-tap once and show in whatever browser the emulator has. */
+    private fun autotestFlag(i: Intent) {
+        if (!i.hasExtra("overlay_autotest")) return
+        val on = i.getBooleanExtra("overlay_autotest", false)
+        state.prefs.overlayAutotest = on
+        if (on) state.prefs.overlayEverywhere = true
     }
 
     private fun handle(i: Intent?) {
