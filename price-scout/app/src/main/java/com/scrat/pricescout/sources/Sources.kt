@@ -187,7 +187,7 @@ object LinkResolver {
             val p = html?.let { Parsers.amazonProduct(it, asin) }
             if (p != null) return Query(shortName(p.title), asin = asin, shared = p)
         }
-        val page = html?.let { Parsers.productPage(it, finalUrl) }
+        val page = html?.let { Parsers.productPage(it, finalUrl) }?.takeIf { !isErrorTitle(it.name) }
         if (page != null && page.name.isNotBlank()) {
             val name = shortName(listOf(page.brand.takeIf { b -> b.isNotBlank() && !page.name.contains(b, true) }, page.name).filterNotNull().joinToString(" "))
             val offer = page.price?.let { Offer(storeName(page.store), page.name, it, page.was, finalUrl, page.image, "link", finalUrl) }
@@ -195,8 +195,11 @@ object LinkResolver {
         }
         // Fall back to a readable chunk of the shared text (store apps often send "Product name https://…")
         val words = shared.replace(url, "").trim()
+        if (words.isBlank() || words == shared.trim()) return null
         return if (words.length > 3) Query(shortName(words)) else null
     }
+
+    fun isErrorTitle(t: String) = Regex("""(?i)(page not found|not found|404|access denied|something went wrong|robot|captcha|are you a human|oops|error)""").containsMatchIn(t)
 
     /** Store titles are long ("Apple AirPods Pro 2 Wireless Earbuds, Active Noise Cancellation, …"): keep the identifying part. */
     fun shortName(t: String): String {

@@ -161,6 +161,7 @@ object SelfTest {
                 val first = r.offers.firstOrNull()
                 log("source=${r.source} n=${r.offers.size} match=$good ms=${r.ms} err=${r.error} first=${first?.store}|${first?.title?.take(50)}|${first?.price}|was=${first?.wasPrice}")
             }
+            results.firstOrNull { it.source == "bestbuy" }?.offers?.firstOrNull { it.match >= Matching.SAME && it.url.isNotBlank() }?.let { log("pageurl=${it.url}") }
             // 3. UPC lookup
             val name = try { UpcLookup.lookup(act, state.prefs, "194253397168") } catch (e: Exception) { "ERR ${e.message}" }
             log("upc=$name")
