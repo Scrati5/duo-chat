@@ -93,6 +93,6 @@ object Matching {
         val good = offers.filter { it.match >= SAME }.map { it.price }.sorted()
         if (good.size < 2) return offers
         val median = if (good.size >= 3) good[good.size / 2] else good.last()
-        return offers.map { if (it.match >= SAME && it.price < median * 0.35) it.copy(match = max(MAYBE, it.match * 0.6)) else it }
+        return offers.map { if (it.match >= SAME && it.price < median * 0.5) it.copy(match = max(MAYBE, it.match * 0.6)) else it }
     }
 }
