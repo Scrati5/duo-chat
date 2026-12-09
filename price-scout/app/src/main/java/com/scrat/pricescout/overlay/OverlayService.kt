@@ -90,6 +90,10 @@ class OverlayService : AccessibilityService() {
         runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
             ?: runCatching { windows.firstOrNull { it.isActive && it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }?.root?.packageName?.toString() }.getOrNull()
 
+    private fun activeIsApp(): Boolean = runCatching {
+        windows.any { it.isActive && it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName?.toString() == packageName }
+    }.getOrDefault(false)
+
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
         when (e.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> onForeground(e.packageName?.toString(), fromStateChange = true)
@@ -104,7 +108,8 @@ class OverlayService : AccessibilityService() {
         if (!::engine.isInitialized) return
         if (pkg in IGNORE || pkg.contains("inputmethod") || pkg.contains("keyboard") || pkg.contains("honeyboard")) return
         if (pkg == packageName) {
-            if (fromStateChange && panel == null && bubble != null) { hideBubble(); currentPkg = pkg; Log.i(TAG, "own app: bubble hidden") }
+            // Our own overlay windows also send state changes: only hide when Price Scout's activity is really in front.
+            if (fromStateChange && panel == null && bubble != null && activePkg() == packageName && activeIsApp()) { hideBubble(); currentPkg = pkg; Log.i(TAG, "own app: bubble hidden") }
             return
         }
         val show = engine.prefs.overlayOn && (pkg in TARGETS || engine.prefs.overlayEverywhere)
