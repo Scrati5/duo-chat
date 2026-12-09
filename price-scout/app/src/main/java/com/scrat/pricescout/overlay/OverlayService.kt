@@ -186,7 +186,15 @@ class OverlayService : AccessibilityService() {
         // 1. Browsers: the address bar gives us the product page itself.
         if (url != null && !ScreenReader.isSearchUrl(url)) {
             val q = runCatching { LinkResolver.resolve(this, url) }.getOrNull()
-            if (q != null && q.text.length > 3) return Read(q, "page link")
+            if (q != null && q.text.length > 3) {
+                // Stores that render prices with JavaScript give no price to a plain fetch: take it off the screen.
+                if (q.shared == null) {
+                    val seen = ScreenReader.extract(nodes, resources.displayMetrics.heightPixels)
+                    if (seen?.price != null) return Read(q.copy(shared = Offer(LinkResolver.storeName(java.net.URI(url).host.orEmpty()), q.text, seen.price,
+                        seen.was?.takeIf { it > seen.price }, url, "", "screen", url, "On your screen")), "page link + screen")
+                }
+                return Read(q, "page link")
+            }
         }
         val h = resources.displayMetrics.heightPixels
         val g = Gemini(engine.prefs)

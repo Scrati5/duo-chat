@@ -195,7 +195,7 @@ object LinkResolver {
         }
         // Fall back to a readable chunk of the shared text (store apps often send "Product name https://…")
         val words = shared.replace(url, "").trim()
-        if (words.isBlank() || words == shared.trim()) return null
+|| words == shared.trim()) return null
         return if (words.length > 3) Query(shortName(words)) else null
     }
 
@@ -203,8 +203,10 @@ object LinkResolver {
 
     /** Store titles are long ("Apple AirPods Pro 2 Wireless Earbuds, Active Noise Cancellation, …"): keep the identifying part. */
     fun shortName(t: String): String {
-        val cut = t.split(Regex("""\s[|–—]\s|,\s|\s-\s|\(""")).first().trim()
-        return (if (cut.length >= 12) cut else t).replace(Regex("\\s+"), " ").take(80).trim()
+        // Keep "(2nd generation)", "(256GB)"; drop "(Black)"-style parentheticals and marketing tails.
+        val noFluff = t.replace(Regex("""\(([^)]*)\)""")) { m -> if (m.groupValues[1].any { it.isDigit() }) m.value else "" }
+        val cut = noFluff.split(Regex("""\s[|–—]\s|,\s|\s-\s""")).first().trim()
+        return (if (cut.length >= 12) cut else noFluff).replace(Regex("\\s+"), " ").take(90).trim()
     }
 
     fun storeName(host: String): String = when {

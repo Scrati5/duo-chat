@@ -132,6 +132,8 @@ class LogicTest {
     @Test fun sharedTextParsing() {
         assertEquals("https://a.co/d/abc123", LinkResolver.urlIn("Check this out on Amazon https://a.co/d/abc123"))
         assertEquals("Apple AirPods Pro 2 Wireless Earbuds", LinkResolver.shortName("Apple AirPods Pro 2 Wireless Earbuds, Active Noise Cancellation, Hearing Aid"))
+        assertEquals("Apple AirPods Pro (2nd generation) Wireless Earbuds with MagSafe Charging Case",
+            LinkResolver.shortName("Apple AirPods Pro (2nd generation) Wireless Earbuds with MagSafe Charging Case (White) | Best Buy Canada"))
     }
 
     @Test fun chartStats() {
