@@ -257,7 +257,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
             KeyType.SPACE -> {
                 val step = 11 * dp
                 if (!p.spaceDrag && abs(x - p.downX) > 16 * dp) {
-                    p.spaceDrag = true; p.lastDragX = x; cancelLongPress()
+                    p.spaceDrag = true; p.lastDragX = x; cancelLp()
                 }
                 if (p.spaceDrag) {
                     val steps = ((x - p.lastDragX) / step).toInt()
@@ -267,7 +267,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
             KeyType.CHAR -> {
                 val g = geomAt(x, y) ?: return
                 if (g !== p.g && g.key.type == KeyType.CHAR && !p.longPressed) {
-                    p.g = g; showPreview(p); cancelLongPress(); scheduleLongPress(p); invalidate()
+                    p.g = g; showPreview(p); cancelLp(); scheduleLongPress(p); invalidate()
                 }
             }
             else -> {}
@@ -282,7 +282,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
 
     /** Releases pointer [p], committing whatever it was on. */
     private fun finish(p: Ptr) {
-        cancelLongPress()
+        cancelLp()
         overlay?.hidePreview()
         val popup = p.popup
         when {
@@ -322,7 +322,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
     }
 
     fun cancelAll() {
-        cancelLongPress(); stopRepeat(); ptrs.clear()
+        cancelLp(); stopRepeat(); ptrs.clear()
         overlay?.hidePreview(); overlay?.hidePopup()
         invalidate()
     }
@@ -333,7 +333,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
         h.postDelayed(r, longPressMs)
     }
 
-    private fun cancelLongPress() { longPress?.let { h.removeCallbacks(it) }; longPress = null }
+    private fun cancelLp() { longPress?.let { h.removeCallbacks(it) }; longPress = null }
 
     private fun onLongPress(p: Ptr) {
         if (ptrs[p.id] !== p) return
