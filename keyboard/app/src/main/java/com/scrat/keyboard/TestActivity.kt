@@ -33,5 +33,19 @@ class TestActivity : Activity() {
             addView(et, LinearLayout.LayoutParams(-1, 400))
         })
         et.requestFocus()
+        editText = et
+    }
+
+    private var editText: EditText? = null
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        val et = editText ?: return
+        if (hasFocus) et.post {
+            et.requestFocus()
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                .showSoftInput(et, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            Log.i("TLTEST", "asked for keyboard")
+        }
     }
 }

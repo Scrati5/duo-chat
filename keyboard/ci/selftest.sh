@@ -38,10 +38,23 @@ last_text() { adb logcat -d -s TLTEST:I | grep "text=\[" | tail -1 | sed 's/.*te
 
 adb logcat -c
 adb shell am start -W -n $PKG/.TestActivity
-for i in $(seq 1 30); do adb logcat -d -s TLTEST:I | grep -q "keys done" && adb logcat -d -s TLTEST:I | grep -q "data ready" && break; sleep 1; done
+for i in $(seq 1 30); do
+  adb logcat -d -s TLTEST:I | grep -q "keys done" && adb logcat -d -s TLTEST:I | grep -q "data ready" && break
+  # Tap the text field if the keyboard hasn't come up yet.
+  [ $i = 8 ] && adb shell input tap 540 300
+  sleep 1
+done
 sleep 2
 refresh_keys
-grep -c " key " "$keys_file" || { echo "::error::keyboard never logged its keys"; adb logcat -d | grep -E "FATAL|AndroidRuntime|Tapline" | tail -40; exit 1; }
+grep -c " key " "$keys_file" || {
+  echo "::error::keyboard never logged its keys"
+  adb logcat -d -s TLTEST:I
+  adb logcat -d | grep -iE "FATAL|AndroidRuntime|Tapline|scrat|InputMethodManagerService" | tail -60
+  adb shell dumpsys input_method | grep -iE "mCurMethodId|mInputShown|mShowRequested|mCurClient|mServedView|showSoftInput" | head -20
+  shot fail
+  echo "SHOT-BEGIN shot-fail.png"; base64 -w 0 "$OUT/shot-fail.png"; echo; echo "SHOT-END"
+  exit 1
+}
 shot 1-keyboard
 
 # "tge" + space -> autocorrect + auto-capital -> "The "
