@@ -1,0 +1,101 @@
+name: Build Tapline keyboard APK
+
+on:
+  push:
+    paths:
+      - "keyboard/**"
+      - ".github/workflows/build-keyboard.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: keyboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew testReleaseUnitTest --no-daemon --stacktrace
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Verify signature and versionCode against the previous release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          NEW=app/build/outputs/apk/release/app-release.apk
+          $BT/apksigner verify --verbose --print-certs $NEW | grep -E "Verified|Signer #1 certificate SHA-256"
+          $BT/aapt2 dump badging $NEW | head -1
+          if gh release download keyboard-latest -p Tapline.apk -O /tmp/prev.apk 2>/dev/null; then
+            a=$($BT/apksigner verify --print-certs /tmp/prev.apk | grep "SHA-256 digest" | head -1)
+            b=$($BT/apksigner verify --print-certs $NEW | grep "SHA-256 digest" | head -1)
+            [ "$a" = "$b" ] || { echo "::error::signing key changed, update would not install"; exit 1; }
+            pv=$($BT/aapt2 dump badging /tmp/prev.apk | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+            nv=$($BT/aapt2 dump badging $NEW | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+            [ "$nv" -gt "$pv" ] || { echo "::error::versionCode $nv not above $pv"; exit 1; }
+          fi
+
+      - run: cp app/build/outputs/apk/release/app-release.apk Tapline.apk && ls -la Tapline.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tapline-apk
+          path: keyboard/Tapline.apk
+
+  selftest:
+    # Installs the release APK on an emulator, switches the system keyboard to Tapline and types with real taps.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: keyboard/ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tapline-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emulator self-test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash keyboard/ci/selftest.sh Tapline.apk out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-output
+          path: out/
+
+  publish:
+    needs: [build, selftest]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tapline-apk
+      - name: Publish keyboard-latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete keyboard-latest --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create keyboard-latest Tapline.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Tapline keyboard (latest build)" --notes "Built from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}, emulator typing test passed"

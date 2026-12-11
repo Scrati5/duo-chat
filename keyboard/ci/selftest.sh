@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Emulator self-test: enable Tapline, type into TestActivity with real taps, check the text.
+set -u
+APK=${1:-Tapline.apk}
+OUT=${2:-out}
+mkdir -p "$OUT"
+PKG=com.scrat.keyboard
+IME=$PKG/.TaplineIME
+
+adb install -r "$APK" || exit 1
+adb shell ime enable $IME
+adb shell ime set $IME
+adb shell settings get secure default_input_method
+
+shot() { adb exec-out screencap -p > "$OUT/shot-$1.png"; }
+
+# Keys are logged by the IME (TLTEST key <name> <x> <y>) whenever its layout changes.
+keys_file="$OUT/keys.txt"
+refresh_keys() { adb logcat -d -s TLTEST:I | grep " key " | tail -60 > "$keys_file"; }
+tap() {
+  local k="$1" xy
+  xy=$(grep " key $k " "$keys_file" | tail -1 | awk '{print $(NF-1)" "$NF}')
+  if [ -z "$xy" ]; then echo "::error::no key $k"; cat "$keys_file" | tail -5; return 1; fi
+  adb shell input tap $xy
+  sleep 0.35
+}
+type_word() { local w="$1" i; for ((i=0; i<${#w}; i++)); do tap "${w:$i:1}"; done; }
+longpress() {
+  local xy
+  xy=$(grep " key $1 " "$keys_file" | tail -1 | awk '{print $(NF-1)" "$NF}')
+  adb shell input swipe $xy $xy 900
+  sleep 0.5
+}
+last_text() { adb logcat -d -s TLTEST:I | grep "text=\[" | tail -1 | sed 's/.*text=\[//; s/\]$//'; }
+
+adb logcat -c
+adb shell am start -W -n $PKG/.TestActivity
+for i in $(seq 1 30); do adb logcat -d -s TLTEST:I | grep -q "keys done" && adb logcat -d -s TLTEST:I | grep -q "data ready" && break; sleep 1; done
+sleep 2
+refresh_keys
+grep -c " key " "$keys_file" || { echo "::error::keyboard never logged its keys"; adb logcat -d | grep -E "FATAL|AndroidRuntime|Tapline" | tail -40; exit 1; }
+shot 1-keyboard
+
+# "tge" + space -> autocorrect + auto-capital -> "The "
+type_word tge; tap SPACE
+# "i" + space -> "I "
+type_word i; tap SPACE
+echo "after the i: [$(last_text)]"
+shot 2-typed
+
+# Emoji panel: tap the first smiley, then ABC
+tap EMOJI
+sleep 2
+cell=$(adb logcat -d -s TLTEST:I | grep -o "emojicell [0-9]* [0-9]*" | tail -1 | awk '{print $2" "$3}')
+abc=$(adb logcat -d -s TLTEST:I | grep -o "emojiabc [0-9]* [0-9]*" | tail -1 | awk '{print $2" "$3}')
+echo "emoji cell: $cell abc: $abc"
+shot 3-emoji
+[ -n "$cell" ] && adb shell input tap $cell
+sleep 0.5
+[ -n "$abc" ] && adb shell input tap $abc
+sleep 1.5
+refresh_keys
+tap SPACE
+# "dont" + space -> "don't ", then backspace undoes the autocorrect -> "dont"
+type_word dont; tap SPACE
+echo "after dont: [$(last_text)]"
+tap DELETE
+# long-press e -> "3"
+longpress e
+# symbols layer
+tap TO_SYMBOLS; sleep 1; refresh_keys; shot 4-symbols
+tap TO_ALPHA; sleep 1; refresh_keys
+
+FINAL="$(last_text)"
+echo "FINAL TEXT: [$FINAL]"
+shot 5-final
+adb logcat -d -s TLTEST:I | grep -v " key " > "$OUT/tltest.txt"
+adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 > "$OUT/fatal.txt"
+cat "$OUT/tltest.txt" | tail -40
+cat "$OUT/fatal.txt"
+
+ok=1
+EXPECT="The I 😀 dont3"
+[ "$FINAL" = "$EXPECT" ] || { echo "::error::expected [$EXPECT] got [$FINAL]"; ok=0; }
+grep -q "FATAL EXCEPTION" "$OUT/fatal.txt" && { echo "::error::crash"; ok=0; }
+for f in "$OUT"/shot-*.png; do echo "SHOT-BEGIN $(basename $f)"; base64 -w 0 "$f"; echo; echo "SHOT-END"; done
+[ $ok = 1 ]
