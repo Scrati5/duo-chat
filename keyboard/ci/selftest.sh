@@ -8,6 +8,9 @@ PKG=com.scrat.keyboard
 IME=$PKG/.TaplineIME
 
 adb install -r "$APK" || exit 1
+# The IME list refreshes a moment after install.
+for i in $(seq 1 30); do adb shell ime list -a -s | grep -q "$IME" && break; sleep 1; done
+adb shell ime list -a -s
 adb shell ime enable $IME
 adb shell ime set $IME
 adb shell settings get secure default_input_method
