@@ -176,7 +176,7 @@ class EmojiPanel(ctx: Context, private val prefs: Prefs, private val theme: KbTh
             addSection("Recently used", null, Icons.CLOCK, recents.map { Cell(EmojiData.item(it), it) })
         }
         for (c in EmojiData.categories) {
-            addSection(c.title, c.icon, null, c.items.map { Cell(it, prefs.toneFor(it.emoji) ?: it.emoji) })
+            addSection(c.title, if (c.path == null) c.icon else null, c.path, c.items.map { Cell(it, prefs.toneFor(it.emoji) ?: it.emoji) })
         }
         if (EmojiData.categories.isEmpty()) items += Header("Loading…")
         adapter.notifyDataSetChanged()

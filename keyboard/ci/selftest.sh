@@ -56,9 +56,14 @@ grep -c " key " "$keys_file" || {
   exit 1
 }
 shot 1-keyboard
+# The keyboard must sit at the bottom of the screen.
+screen_h=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f2)
+q_y=$(grep " key q " "$keys_file" | tail -1 | awk '{print $NF}')
+echo "screen height $screen_h, q row at $q_y"
+[ "$q_y" -gt $((screen_h / 2)) ] || { echo "::error::keyboard is not at the bottom (q at y=$q_y)"; BAD_POS=1; }
 
 # "tge" + space -> autocorrect + auto-capital -> "The "
-type_word tge; tap SPACE
+type_word tge; sleep 0.5; shot 1b-suggestions; tap SPACE
 # "i" + space -> "I "
 type_word i; tap SPACE
 echo "after the i: [$(last_text)]"
@@ -99,5 +104,6 @@ ok=1
 EXPECT="The I 😀 dont3"
 [ "$FINAL" = "$EXPECT" ] || { echo "::error::expected [$EXPECT] got [$FINAL]"; ok=0; }
 grep -q "FATAL EXCEPTION" "$OUT/fatal.txt" && { echo "::error::crash"; ok=0; }
+[ -n "${BAD_POS:-}" ] && ok=0
 for f in "$OUT"/shot-*.png; do echo "SHOT-BEGIN $(basename $f)"; base64 -w 0 "$f"; echo; echo "SHOT-END"; done
 [ $ok = 1 ]

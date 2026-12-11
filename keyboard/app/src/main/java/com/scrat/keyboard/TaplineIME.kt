@@ -116,7 +116,7 @@ class TaplineIME : InputMethodService(), KeyboardView.Listener, StripView.Callba
     override fun onCreateInputView(): View {
         theme = KbTheme.from(this, prefs)
         stamp = currentStamp()
-        val root = FrameLayout(this)
+        val root = ImeRoot(this)
         column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(theme.bg) }
         strip = StripView(this, this).also { it.theme = theme }
         column.addView(strip, LinearLayout.LayoutParams(MATCH_PARENT, stripH()))
@@ -139,7 +139,7 @@ class TaplineIME : InputMethodService(), KeyboardView.Listener, StripView.Callba
         kv.overlay = overlay
 
         root.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        root.addView(overlay, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        root.addView(overlay, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         ViewCompat.setOnApplyWindowInsetsListener(column) { v, insets ->
             val b = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
             v.setPadding(0, 0, 0, b)
@@ -612,5 +612,19 @@ class TaplineIME : InputMethodService(), KeyboardView.Listener, StripView.Callba
             val prev = bi.preceding(s.length)
             return if (prev == android.icu.text.BreakIterator.DONE) 1 else s.length - prev
         }
+    }
+}
+
+/** Sizes itself to the keyboard column; the overlay is stretched to exactly that size (never the whole screen). */
+class ImeRoot(ctx: android.content.Context) : FrameLayout(ctx) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val column = getChildAt(0)
+        column.measure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        val w = column.measuredWidth
+        val h = column.measuredHeight
+        for (i in 1 until childCount) {
+            getChildAt(i).measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+        }
+        setMeasuredDimension(w, h)
     }
 }
