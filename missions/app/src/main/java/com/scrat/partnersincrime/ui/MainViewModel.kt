@@ -172,8 +172,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val old = prev!!
                 val doer = c.role == Role.DOER
                 val pn = c.partner.name
+                val fresh = d.missions.values.filter { it.isActive && old.missions[it.id] == null }
+                if (doer && fresh.size > 1) banners.tryEmit(Banner(BannerKind.NEW, "${fresh.size} new missions", "From $pn. Check your map."))
                 for (m in d.missions.values) {
                     val o = old.missions[m.id]
+                    if (o == null && fresh.size > 1) continue
                     val reward = if (m.rewardText.isNotBlank()) "  •  Reward: ${m.rewardText}" else ""
                     when {
                         o == null && m.isActive && doer -> banners.tryEmit(Banner(BannerKind.NEW, "New mission", "${m.title}  •  +${m.love} love"))

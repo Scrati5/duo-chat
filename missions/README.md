@@ -6,27 +6,25 @@ and big cut-scene style banners. One partner posts missions, the other completes
 (affection, time together, chores, treats or anything custom).
 
 ## How it plays
-- **+** posts a mission for your partner: name, briefing, difficulty (100/250/500 hearts), reward (category + preset or your own),
-  optional map pin with an area radius and a "must be there" lock, optional deadline.
-- Missions show as blips on the map and radar (off-radar blips stick to the rim). Tap one for the briefing, **Set waypoint**
-  draws a magenta route (OSRM public router, straight line if it's down).
-- Walk into a locked mission's area and a **TAP Complete** prompt appears. Completion fires the **Mission complete** banner.
-- The reward is then owed: the doer taps **Cash in**, the poster gets a "Payday" banner, then taps **Reward delivered**.
-- Top right: clock, hearts earned, and up to five gold hearts for open missions on you. Under the radar: each partner's completion rate.
-- Menu: Night / Dusk / Day map, share live location with your partner (off by default), copy setup code / Firestore rules, unpair.
-- Demo mode on the first screen runs offline with a fake partner who finishes your missions in ~12 s.
+- First launch: type your name and pick a side, **I do the missions** or **I give the missions**. No accounts.
+- One phone taps **Start a new crew** and sends the 16-character code; the other taps **Join crew** and types it.
+- The giver posts missions: name, briefing, **love reward** (5 to 150), optional extra reward (affection, time together,
+  chores, treats, custom), optional map pin with radius and "must be there" lock, optional deadline.
+- The doer sees blips on the map and radar, sets waypoints (magenta route), and completes missions (inside the area if locked).
+- Each completion adds its love to the **love meter** (holds 150). When it fills, the doer gets the **big reward** the giver
+  picked (meter menu / tap the meter). Doer taps Claim, giver taps Big reward delivered, the meter starts again with any overflow.
+- Extra rewards: doer taps Cash in, giver taps Reward delivered.
+- Demo on the first screen runs offline with a pretend partner.
 
-## Backend
-Firebase Auth (email/password) + Firestore, same pattern as Duo. You can reuse Duo's Firebase project: the `users` docs are
-shared, so Duo accounts sign in here too.
-1. Firestore > Rules: paste the rules from the app (setup screen or Menu > Copy Firestore rules) and Publish. They include Duo's rules.
-2. Give the app the config: paste a Duo setup code (`duo1:`), this app's code (`pic1:`) or a google-services.json on first launch,
-   or set the `GOOGLE_SERVICES_JSON` repo secret so CI bakes it in.
-3. Both sign up, then one enters the other's email to pair.
-
-Background notifications: a WorkManager check every ~15 minutes (no FCM, that needs the Blaze plan). Live updates while open.
+## Sync
+No backend to set up. Phones talk through the free public relay ntfy.sh on a topic derived from the crew code, and every
+message is AES-256-GCM encrypted with a key derived from the code, so the relay only sees noise. State merges
+order-independently (missions only move forward, newest edit wins), each phone keeps its own copy, and phones re-send
+everything every few hours because the relay keeps messages for about 12 hours. A background check every ~15 minutes
+catches up and notifies while the app is closed. If both phones stay closed for over 12 hours, changes still arrive the
+next time the sending phone opens the app or its background check runs.
 
 ## Build
-`.github/workflows/build-missions.yml` builds, verifies signing, runs the demo on an emulator with screenshots, and publishes
-release `missions-latest` (PartnersInCrime.apk). Signed with the repo's shared keystore.
+`.github/workflows/build-missions.yml`: unit tests (including a live two-phone round trip through the relay), release
+build, signing check, emulator demo screenshots, then release `missions-latest` (PartnersInCrime.apk).
 Map data (c) OpenStreetMap contributors. Font: Anton (SIL OFL, see FONT-LICENSE-Anton.txt).

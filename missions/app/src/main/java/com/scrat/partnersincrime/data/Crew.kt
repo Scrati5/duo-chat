@@ -293,7 +293,7 @@ object Crew {
             m("Sunset Recon", "Find us a new spot to watch the sunset.", RewardCategory.TREAT, "Dessert of your choice", 30, off(1600.0, 300.0), 150, false, 9_000_000),
             m("Trash Duty", "Take the bins out before the truck comes.", RewardCategory.AFFECTION, "10 kisses", 70, null, 0, false, 86_400_000, MissionStatus.DONE),
         )
-        val partnerName = if (_role.value == Role.DOER) "Alex" else "Sam"
+        val partnerName = if (_role.value == Role.DOER) "Alex" else "Jordan"
         val s = Shared("Weekend getaway", now, if (_role.value == Role.GIVER) partnerName else myName,
             if (_role.value == Role.DOER) partnerName else myName, now, now)
         scope.launch { apply(CrewData(missions = if (_role.value == Role.DOER) list.associateBy { it.id } else list.filter { it.title == "Trash Duty" }.associateBy { it.id }, shared = s)) }
