@@ -100,7 +100,7 @@ fun HomeScreen(open: (Screen) -> Unit) {
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(LinkCode.pretty(code), fontFamily = FontFamily.Monospace, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = 1.sp)
+                Text(LinkCode.pretty(code), fontFamily = FontFamily.Monospace, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, softWrap = false)
                 if (status.isNotEmpty()) Text(status, color = Warn, fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { share(ctx, code) }) { Icon(Icons.Default.Share, "Share code", tint = Accent) }

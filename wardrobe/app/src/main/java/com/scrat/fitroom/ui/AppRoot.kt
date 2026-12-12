@@ -3,7 +3,9 @@ package com.scrat.fitroom.ui
 import android.content.Context
 import android.util.Log
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,8 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import com.scrat.fitroom.data.Avatar
 import com.scrat.fitroom.data.Outfit
 import com.scrat.fitroom.data.Store
@@ -80,16 +80,22 @@ fun AvatarView(
 ) {
     @Suppress("UNUSED_VARIABLE") val v = rememberImagesVersion()
     val garments = data.garments
-    Canvas(modifier) {
+    // Rendered on the CPU into a bitmap: identical on every phone and immune to GPU driver quirks with meshes.
+    Spacer(modifier.drawWithCache {
+        val w = size.width.toInt().coerceAtLeast(1); val hgt = size.height.toInt().coerceAtLeast(1)
+        val bmp = android.graphics.Bitmap.createBitmap(w, hgt, android.graphics.Bitmap.Config.ARGB_8888)
         val h = avatar.body.heightCm
         val fromCm = if (crop.first <= 0f) -12f else crop.first * h - 10f
         val toCm = if (crop.second >= 1f) h + 3f else crop.second * h + 3f
-        val sc = scaleCmOverride ?: minOf(size.height / (toCm - fromCm), size.width / (if (crop.first <= 0f && crop.second >= 1f) 72f else 60f))
-        val topPx = if (crop.first <= 0f && crop.second >= 1f || scaleCmOverride != null) size.height - (h + 3f) * sc else -fromCm * sc
-        drawIntoCanvas { c ->
-            renderer.draw(c.nativeCanvas, avatar, outfit, garments, { id -> GarmentImages.get(id) }, size.width / 2f, topPx, sc)
-        }
-    }
+        val full = crop.first <= 0f && crop.second >= 1f
+        val sc = scaleCmOverride ?: minOf(size.height / (toCm - fromCm), size.width / (if (full) 72f else 60f))
+        val topPx = if (full || scaleCmOverride != null) size.height - (h + 3f) * sc else -fromCm * sc
+        try {
+            renderer.draw(android.graphics.Canvas(bmp), avatar, outfit, garments, { id -> GarmentImages.get(id) }, size.width / 2f, topPx, sc)
+        } catch (e: Exception) { android.util.Log.w("FITDRAW", "render failed", e) }
+        val img = bmp.asImageBitmap()
+        onDrawBehind { drawImage(img) }
+    })
 }
 
 @Composable

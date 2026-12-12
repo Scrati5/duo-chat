@@ -60,7 +60,7 @@ class AvatarRenderer {
         val skinDark = shade(skin, 0.78f)
 
         // ground shadow
-        p.shader = RadialGradient(X(0f), Y(b.floorY), b.hipW * 0.9f * s, Color.argb(70, 0, 0, 0), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        p.color = Color.BLACK; p.shader = RadialGradient(X(0f), Y(b.floorY), b.hipW * 0.9f * s, Color.argb(70, 0, 0, 0), Color.TRANSPARENT, Shader.TileMode.CLAMP)
         c.save(); c.scale(1f, 0.18f, X(0f), Y(b.floorY))
         c.drawCircle(X(0f), Y(b.floorY), b.hipW * 0.9f * s, p)
         c.restore(); p.shader = null
@@ -106,13 +106,27 @@ class AvatarRenderer {
             ys.reversed().forEach { y -> path.lineTo(X(side * b.legCenterAt(y) + side * b.legWidthAt(y) / 2f), Y(y)) }
             path.close()
             val cx = side * b.legCenterAt(b.kneeY)
-            p.shader = limbShader(X(cx - b.thighW / 2), 0f, X(cx + b.thighW / 2), 0f, skin, dark)
+            p.color = Color.BLACK; p.shader = limbShader(X(cx - b.thighW / 2), 0f, X(cx + b.thighW / 2), 0f, skin, dark)
             c.drawPath(path, p)
             // foot
             val fx = side * b.legCenterAt(b.floorY) + side * 1.2f
             p.shader = null; p.color = shade(skin, 0.95f)
             c.drawOval(RectF(X(fx - b.ankleW * 0.75f), Y(b.ankleY - 1f), X(fx + b.ankleW * 0.75f), Y(b.floorY + 0.4f)), p)
         }
+        // torso + neck
+        val path = Path()
+        val ys = sample(b.chinY - 2f, b.crotchY + 1.5f, 40)
+        ys.forEachIndexed { i, y ->
+            val w = b.tube(min(y, b.crotchY)).width / 2f
+            if (i == 0) path.moveTo(X(-w), Y(y)) else path.lineTo(X(-w), Y(y))
+        }
+        // crotch curve
+        path.lineTo(X(0f), Y(b.crotchY + 2f))
+        ys.reversed().forEach { y -> path.lineTo(X(b.tube(min(y, b.crotchY)).width / 2f), Y(y)) }
+        path.close()
+        p.color = Color.BLACK; p.shader = LinearGradient(X(-b.hipW / 2), 0f, X(b.hipW / 2), 0f, intArrayOf(dark, skin, skin, shade(skin, 0.88f)), floatArrayOf(0f, 0.28f, 0.7f, 1f), Shader.TileMode.CLAMP)
+        c.drawPath(path, p)
+        p.shader = null
         // arms
         for (side in intArrayOf(-1, 1)) {
             val path = Path()
@@ -132,7 +146,7 @@ class AvatarRenderer {
             right.reversed().forEach { path.lineTo(X(it.first), Y(it.second)) }
             path.close()
             val (sx, sy) = b.armPoint(side, 0f)
-            p.shader = limbShader(X(sx - side * b.upperArmW() / 2), Y(sy), X(sx + side * b.upperArmW() / 2), Y(sy), skin, dark)
+            p.color = Color.BLACK; p.shader = limbShader(X(sx - side * b.upperArmW() / 2), Y(sy), X(sx + side * b.upperArmW() / 2), Y(sy), skin, dark)
             c.drawPath(path, p)
             c.drawCircle(X(sx), Y(sy), b.upperArmW() / 2f * s, p)
             // hand
@@ -142,20 +156,6 @@ class AvatarRenderer {
             c.drawRoundRect(RectF(X(hx - b.armWidthAt(b.body.armCm) * 0.62f), Y(hy - b.handLen * 0.55f), X(hx + b.armWidthAt(b.body.armCm) * 0.62f), Y(hy + b.handLen * 0.5f)), 3f * s, 3f * s, p)
             c.restore()
         }
-        // torso + neck
-        val path = Path()
-        val ys = sample(b.chinY - 2f, b.crotchY + 1.5f, 40)
-        ys.forEachIndexed { i, y ->
-            val w = b.tube(min(y, b.crotchY)).width / 2f
-            if (i == 0) path.moveTo(X(-w), Y(y)) else path.lineTo(X(-w), Y(y))
-        }
-        // crotch curve
-        path.lineTo(X(0f), Y(b.crotchY + 2f))
-        ys.reversed().forEach { y -> path.lineTo(X(b.tube(min(y, b.crotchY)).width / 2f), Y(y)) }
-        path.close()
-        p.shader = LinearGradient(X(-b.hipW / 2), 0f, X(b.hipW / 2), 0f, intArrayOf(dark, skin, skin, shade(skin, 0.88f)), floatArrayOf(0f, 0.28f, 0.7f, 1f), Shader.TileMode.CLAMP)
-        c.drawPath(path, p)
-        p.shader = null
         // collarbones & navel hints
         p.style = Paint.Style.STROKE; p.strokeWidth = 0.25f * s; p.color = shade(skin, 0.86f); p.strokeCap = Paint.Cap.ROUND
         c.drawLine(X(-b.neckW * 0.4f), Y(b.shoulderY + 1f), X(-b.shoulderOuterW * 0.3f), Y(b.shoulderY + 0.2f), p)
@@ -202,7 +202,7 @@ class AvatarRenderer {
     private fun drawHead(c: Canvas, b: BodyModel, look: com.scrat.fitroom.data.Look, skin: Int, dark: Int) {
         val hw = b.headW / 2f; val hh = b.headH
         // neck (over collars)
-        p.shader = LinearGradient(X(-b.neckW / 2), 0f, X(b.neckW / 2), 0f, intArrayOf(dark, skin, shade(skin, 0.92f)), null, Shader.TileMode.CLAMP)
+        p.color = Color.BLACK; p.shader = LinearGradient(X(-b.neckW / 2), 0f, X(b.neckW / 2), 0f, intArrayOf(dark, skin, shade(skin, 0.92f)), null, Shader.TileMode.CLAMP)
         c.drawRect(RectF(X(-b.neckW / 2), Y(hh * 0.8f), X(b.neckW / 2), Y(b.chinY + 2.5f)), p)
         p.shader = null; p.color = shade(skin, 0.82f)
         c.drawOval(RectF(X(-b.neckW / 2), Y(b.chinY - 0.4f), X(b.neckW / 2), Y(b.chinY + 2.2f)), p) // chin shadow
@@ -218,7 +218,7 @@ class AvatarRenderer {
         head.cubicTo(X(hw), Y(hh * 0.78f), X(hw * jaw), Y(hh * 0.95f), X(0f), Y(hh))
         head.cubicTo(X(-hw * jaw), Y(hh * 0.95f), X(-hw), Y(hh * 0.78f), X(-hw), Y(hh * 0.45f))
         head.close()
-        p.shader = LinearGradient(X(-hw), 0f, X(hw), 0f, intArrayOf(shade(skin, 0.86f), skin, skin, shade(skin, 0.9f)), floatArrayOf(0f, 0.3f, 0.7f, 1f), Shader.TileMode.CLAMP)
+        p.color = Color.BLACK; p.shader = LinearGradient(X(-hw), 0f, X(hw), 0f, intArrayOf(shade(skin, 0.86f), skin, skin, shade(skin, 0.9f)), floatArrayOf(0f, 0.3f, 0.7f, 1f), Shader.TileMode.CLAMP)
         c.drawPath(head, p); p.shader = null
 
         // eyes
@@ -312,7 +312,7 @@ class AvatarRenderer {
 
     private fun hairPaint(color: Int, x0: Float, x1: Float): Paint {
         p.style = Paint.Style.FILL
-        p.shader = LinearGradient(X(x0), 0f, X(x1), 0f, intArrayOf(shade(color, 0.75f), color, shade(color, 1.18f), color, shade(color, 0.8f)), null, Shader.TileMode.CLAMP)
+        p.color = Color.BLACK; p.shader = LinearGradient(X(x0), 0f, X(x1), 0f, intArrayOf(shade(color, 0.75f), color, shade(color, 1.18f), color, shade(color, 0.8f)), null, Shader.TileMode.CLAMP)
         return p
     }
 
@@ -491,7 +491,7 @@ class AvatarRenderer {
             val n = m.dst.size
             val v = vertsBuf.getOrPut(n) { FloatArray(n) }
             var i = 0
-            while (i < n) { v[i] = X(m.dst[i]); v[i + 1] = Y(m.dst[i + 1]); i += 2 }
+            while (i < n) { v[i] = X(safe(m.dst[i])); v[i + 1] = Y(safe(m.dst[i + 1])); i += 2 }
             // drawBitmapMesh maps a regular grid over the whole bitmap: build that grid from our source points
             val bw = lg.bitmap.width.toFloat(); val bh = lg.bitmap.height.toFloat()
             // our src grid spans the garment's bounding box; crop via a shader-free trick: draw the sub-rect bitmap
@@ -521,6 +521,8 @@ class AvatarRenderer {
             p.style = Paint.Style.FILL
         }
     }
+
+    private fun safe(f: Float) = if (f.isFinite()) f.coerceIn(-400f, 400f) else 0f
 
     private val subCache = HashMap<String, Bitmap>()
 
