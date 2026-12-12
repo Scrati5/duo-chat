@@ -106,8 +106,10 @@ fun HomeScreen(open: (Screen) -> Unit) {
                     IconButton(onClick = { share(ctx, code) }) { Icon(Icons.Default.Share, "Share code", tint = Accent) }
                     IconButton(onClick = { copy(ctx, code) }) { Icon(Icons.Default.ContentCopy, "Copy code", tint = Accent) }
                     Spacer(Modifier.weight(1f))
-                    if (partner) TextButton(onClick = { confirmUnlink = true }) { Icon(Icons.Default.LinkOff, null); Spacer(Modifier.width(4.dp)); Text("Unlink") }
                     Button(onClick = { joining = true }) { Icon(Icons.Default.Link, null); Spacer(Modifier.width(6.dp)); Text("Enter code") }
+                }
+                if (partner && !Store.isDemo) TextButton(onClick = { confirmUnlink = true }) {
+                    Icon(Icons.Default.LinkOff, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Unlink this phone", fontSize = 12.sp)
                 }
             }
         }

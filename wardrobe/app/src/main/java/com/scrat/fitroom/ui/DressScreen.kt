@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -95,7 +97,7 @@ fun DressScreen(avatarId: String, back: () -> Unit, open: (Screen) -> Unit) {
             val notes = outfit.slots.values.mapNotNull { id -> data.garments[id]?.takeIf { !it.deleted } }.mapNotNull { g ->
                 GarmentImages.get(g.image)?.let { g to renderer.fitFor(avatar, g, it).notes }
             }
-            if (notes.isNotEmpty()) FitPanel(notes, Modifier.align(Alignment.TopStart).padding(8.dp).width(170.dp))
+            if (notes.isNotEmpty()) FitPanel(notes, Modifier.align(Alignment.TopStart).padding(8.dp).widthIn(max = 200.dp), startOpen = Demo.screen == "fit")
             Column(Modifier.align(Alignment.BottomEnd).padding(8.dp), horizontalAlignment = Alignment.End) {
                 if (outfit.slots.containsKey(Slot.TOP) && outfit.slots.containsKey(Slot.BOTTOM)) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Tuck in", color = TextDim, fontSize = 12.sp); Spacer(Modifier.width(4.dp))
@@ -190,13 +192,30 @@ fun DressScreen(avatarId: String, back: () -> Unit, open: (Screen) -> Unit) {
 }
 
 @Composable
-fun FitPanel(notes: List<Pair<Garment, List<FitNote>>>, modifier: Modifier = Modifier) {
+fun FitPanel(notes: List<Pair<Garment, List<FitNote>>>, modifier: Modifier = Modifier, startOpen: Boolean = false) {
+    var open by remember { mutableStateOf(startOpen) }
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xCC1A1520)).padding(8.dp)
-            .heightIn(max = 340.dp).verticalScroll(rememberScrollState()),
+        modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xE61A1520)).clickable { open = !open }.padding(8.dp)
+            .heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
     ) {
+        if (!open) {
+            Text("Fit ▸", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
+            notes.forEach { (g, ns) ->
+                val worst = ns.minByOrNull { it.level }?.level ?: 0
+                val shown = ns.firstOrNull { it.level == worst } ?: return@forEach
+                val lvl = if (ns.any { it.level == -2 }) -2 else ns.maxByOrNull { kotlin.math.abs(it.level) }?.level ?: worst
+                Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Canvas(Modifier.size(8.dp)) { drawCircle(noteColor(lvl)) }
+                    Spacer(Modifier.width(5.dp))
+                    Text(g.name.ifBlank { g.type.label }, fontSize = 11.sp, color = TextDim, maxLines = 1)
+                }
+                if (shown.level == -2) Text(shown.zone + ": too small", fontSize = 10.sp, color = Bad)
+            }
+            return@Column
+        }
+        Text("Fit ▾", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
         notes.forEach { (g, ns) ->
-            Text("${g.name.ifBlank { g.type.label }} · ${g.size}", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
+            Text("${g.name.ifBlank { g.type.label }} · ${g.size}", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White, modifier = Modifier.padding(top = 4.dp))
             ns.forEach { n ->
                 Row(Modifier.padding(top = 2.dp)) {
                     Canvas(Modifier.padding(top = 4.dp).size(7.dp)) { drawCircle(noteColor(n.level)) }
@@ -204,7 +223,6 @@ fun FitPanel(notes: List<Pair<Garment, List<FitNote>>>, modifier: Modifier = Mod
                     Text("${n.zone}: ${n.text}", fontSize = 11.sp, color = TextDim, lineHeight = 13.sp)
                 }
             }
-            Spacer(Modifier.height(6.dp))
         }
     }
 }

@@ -260,7 +260,7 @@ private fun DetailsStep(avatarId: String, img: String, iw: Int, ih: Int, data: W
         Box(Modifier.weight(0.9f).fillMaxSize()) {
             AvatarView(avatar, previewOutfit, previewData, Modifier.fillMaxSize(), renderer = renderer)
             GarmentImages.get(img)?.let { lg ->
-                FitPanel(listOf(g to renderer.fitFor(avatar, g, lg).notes), Modifier.align(Alignment.BottomStart).padding(6.dp))
+                FitPanel(listOf(g to renderer.fitFor(avatar, g, lg).notes), Modifier.align(Alignment.BottomStart).padding(6.dp), startOpen = true)
             }
         }
         Column(Modifier.weight(1.1f).fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

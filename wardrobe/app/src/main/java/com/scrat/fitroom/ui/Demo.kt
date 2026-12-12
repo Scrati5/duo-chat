@@ -173,7 +173,7 @@ object Demo {
         }
         val her = listOf(
             g("starter-f", "Coral tee", GarmentType.TSHIRT, "S", tee(0xFFFF7A6B.toInt()), 1, 1),
-            g("starter-f", "Skinny jeans", GarmentType.PANTS, "6", jeans(0xFF5B7FB5.toInt(), women = true), 1, 2),
+            g("starter-f", "Skinny jeans", GarmentType.PANTS, "10", jeans(0xFF5B7FB5.toInt(), women = true), 1, 2),
             g("starter-f", "Floral dress", GarmentType.DRESS, "M", dress(0xFF7E4DD8.toInt()), 1, 3),
             g("starter-f", "Pleated skirt", GarmentType.SKIRT, "S", skirt(0xFF2E2E3A.toInt()), 0, 4),
             g("starter-f", "Sneakers", GarmentType.SHOES, "8", sneaker(0xFFEDEDED.toInt()), 0, 5),
@@ -181,7 +181,7 @@ object Demo {
         val him = listOf(
             g("starter-m", "Grey hoodie", GarmentType.SWEATER, "XL", hoodie(0xFF8A8F99.toInt()), 1, 1),
             g("starter-m", "Navy tee", GarmentType.TSHIRT, "M", tee(0xFF22324F.toInt()), 1, 2),
-            g("starter-m", "Raw denim", GarmentType.PANTS, "32x34", jeans(0xFF1F3354.toInt()), 0, 3),
+            g("starter-m", "Raw denim", GarmentType.PANTS, "34x32", jeans(0xFF1F3354.toInt()), 0, 3),
             g("starter-m", "Runners", GarmentType.SHOES, "10", sneaker(0xFFE0564A.toInt()), 0, 4),
             g("starter-m", "Cap", GarmentType.HAT, "M", cap(0xFF1FA79B.toInt()), 0, 5),
         )

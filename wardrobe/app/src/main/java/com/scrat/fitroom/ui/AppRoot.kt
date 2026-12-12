@@ -80,6 +80,8 @@ fun AvatarView(
 ) {
     @Suppress("UNUSED_VARIABLE") val v = rememberImagesVersion()
     val garments = data.garments
+    // Read worn photos here (not only inside the draw cache) so the view refreshes when they finish loading.
+    val worn = outfit?.slots?.values?.mapNotNull { garments[it]?.image }?.associateWith { GarmentImages.get(it) } ?: emptyMap()
     // Rendered on the CPU into a bitmap: identical on every phone and immune to GPU driver quirks with meshes.
     Spacer(modifier.drawWithCache {
         val w = size.width.toInt().coerceAtLeast(1); val hgt = size.height.toInt().coerceAtLeast(1)
@@ -91,7 +93,7 @@ fun AvatarView(
         val sc = scaleCmOverride ?: minOf(size.height / (toCm - fromCm), size.width / (if (full) 72f else 60f))
         val topPx = if (full || scaleCmOverride != null) size.height - (h + 3f) * sc else -fromCm * sc
         try {
-            renderer.draw(android.graphics.Canvas(bmp), avatar, outfit, garments, { id -> GarmentImages.get(id) }, size.width / 2f, topPx, sc)
+            renderer.draw(android.graphics.Canvas(bmp), avatar, outfit, garments, { id -> worn[id] ?: GarmentImages.get(id) }, size.width / 2f, topPx, sc)
         } catch (e: Exception) { android.util.Log.w("FITDRAW", "render failed", e) }
         val img = bmp.asImageBitmap()
         onDrawBehind { drawImage(img) }
