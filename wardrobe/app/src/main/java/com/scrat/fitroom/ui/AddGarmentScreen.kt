@@ -95,6 +95,18 @@ fun AddGarmentScreen(avatarId: String, demoPhoto: Boolean, done: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf<Triple<String, Int, Int>?>(null) }
 
+    fun next(w: CutoutWork) {
+        scope.launch {
+            val fin = Cutout.finish(w)
+            if (fin == null) { error = "Nothing left after the cut-out. Restore some of it."; return@launch }
+            val id = Store.putImage(fin.bytes)
+            GarmentImages.put(id, LoadedGarment(fin.bitmap, Cutout.shapeOf(fin.bitmap)))
+            Log.i("FITTEST", "cutout kept ${fin.w}x${fin.h}")
+            saved = Triple(id, fin.w, fin.h)
+            step = 3
+        }
+    }
+
     fun process(bmp: Bitmap?) {
         if (bmp == null) { error = "Couldn't open that photo"; step = 0; return }
         step = 1
@@ -102,6 +114,7 @@ fun AddGarmentScreen(avatarId: String, demoPhoto: Boolean, done: () -> Unit) {
             work = Cutout.auto(Cutout.fit(bmp))
             Log.i("FITTEST", "cutout method=${work?.method}")
             step = 2
+            if (Demo.screen == "add2") work?.let { next(it) }
         }
     }
 
@@ -148,16 +161,7 @@ fun AddGarmentScreen(avatarId: String, demoPhoto: Boolean, done: () -> Unit) {
                         scope.launch { work = Cutout.auto(w.photo, allowMlKit = w.method != "ML Kit"); previewTick++; step = 2 }
                     }) { Icon(Icons.Default.AutoFixHigh, null); Spacer(Modifier.width(4.dp)); Text(if (w.method == "ML Kit") "Try colour fill" else "Auto again") }
                     Spacer(Modifier.weight(1f))
-                    Button(onClick = {
-                        scope.launch {
-                            val fin = Cutout.finish(w)
-                            if (fin == null) { error = "Nothing left after the cut-out. Restore some of it."; return@launch }
-                            val id = Store.putImage(fin.bytes)
-                            GarmentImages.put(id, LoadedGarment(fin.bitmap, Cutout.shapeOf(fin.bitmap)))
-                            saved = Triple(id, fin.w, fin.h)
-                            step = 3
-                        }
-                    }) { Text("Next") }
+                    Button(onClick = { next(w) }) { Text("Next") }
                 }
                 error?.let { Text(it, color = Bad, modifier = Modifier.padding(horizontal = 12.dp)) }
             }

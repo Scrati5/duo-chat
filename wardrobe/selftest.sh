@@ -24,6 +24,7 @@ run 4-edit 8 --ez demo true --es screen edit
 run 5-hair 8 --ez demo true --es screen hair
 run 6-cutout 25 --ez demo true --es screen add
 run 7-fit 9 --ez demo true --es screen fit
+run 8-addfit 25 --ez demo true --es screen add2
 grep -E "FITTEST|FITCUT|FITSYNC" logcat.txt | tee selftest.txt
 grep -E "FATAL|AndroidRuntime|SIGSEGV|libc" logcat.txt | tail -60 | tee fatal.txt
 for f in shot-*.png; do [ -f "$f" ] && { echo "SHOT-BEGIN $f"; base64 -w 0 "$f"; echo; echo "SHOT-END $f"; }; done

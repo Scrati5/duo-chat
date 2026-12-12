@@ -46,7 +46,7 @@ fun AppRoot() {
             "dressm" -> Screen.Dress("starter-m")
             "edit" -> Screen.Edit("starter-f", 0)
             "hair" -> Screen.Edit("starter-m", 1)
-            "add" -> Screen.Add("starter-m", demoPhoto = true)
+            "add", "add2" -> Screen.Add("starter-m", demoPhoto = true)
             else -> Screen.Home
         })
     }

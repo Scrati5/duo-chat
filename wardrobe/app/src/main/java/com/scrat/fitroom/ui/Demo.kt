@@ -37,6 +37,7 @@ object Demo {
         val path = Path().apply { moveTo(pts[0].first, pts[0].second); pts.drop(1).forEach { lineTo(it.first, it.second) }; close() }
         val c = Canvas(b)
         p.style = Paint.Style.FILL
+        p.color = Color.BLACK // opaque: paint alpha would otherwise fade the gradient
         p.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), color, AvatarShade(color, 0.8f), Shader.TileMode.CLAMP)
         c.drawPath(path, p); p.shader = null
         return b to path
