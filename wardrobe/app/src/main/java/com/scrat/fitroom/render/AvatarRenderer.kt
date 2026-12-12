@@ -67,7 +67,7 @@ class AvatarRenderer {
         fun has(slot: Slot) = worn0[slot]?.let { id -> wardrobe[id]?.takeIf { !it.deleted } } != null
         val art = HumanArt(c, b, s, ox, oy)
         art.hairBack(style, look.hairColor)
-        art.body(skin)
+        art.body(look.skin)
         art.underwear(showBottom = !has(Slot.BOTTOM) && !has(Slot.DRESS), showTop = !has(Slot.TOP) && !has(Slot.DRESS) && !has(Slot.OUTER))
 
         // clothes
@@ -88,6 +88,8 @@ class AvatarRenderer {
         art.hairFront(style, look.hairColor)
         garment(Slot.HAT)?.let { g -> garments(g.image)?.let { drawGarment(c, a, g, it, showStrain) } }
     }
+
+    private val vertsBuf = HashMap<Int, FloatArray>()
 
     private fun drawGarment(c: Canvas, a: Avatar, g: Garment, lg: LoadedGarment, showStrain: Boolean) {
         val fit = fitFor(a, g, lg)
