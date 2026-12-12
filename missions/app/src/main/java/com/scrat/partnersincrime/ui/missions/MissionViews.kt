@@ -101,6 +101,7 @@ fun MissionSheet(
     val forMe = m.assigneeUid == me
     val creatorName = if (m.creatorUid == me) "You" else couple.partner.name
     val assigneeName = if (forMe) "you" else couple.partner.name
+    val hasReward = m.rewardText.isNotBlank()
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Hud.PanelSolid) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -108,7 +109,7 @@ fun MissionSheet(
                 Spacer(Modifier.width(8.dp))
                 Text(statusLabel(m, forMe), style = Hud.label(12, Color(m.rewardCategory.color)))
                 Spacer(Modifier.weight(1f))
-                DifficultyStars(m.difficulty)
+                Text("+${m.love} LOVE", style = Hud.label(12, Hud.Pink))
             }
             Text(m.title.uppercase(), style = Hud.display(36, Hud.Gold), modifier = Modifier.padding(top = 6.dp))
             Text("Posted by $creatorName for $assigneeName • ${fmtDate(m.createdMs)}", style = Hud.label(11))
@@ -116,8 +117,8 @@ fun MissionSheet(
                 Text(m.briefing, color = Hud.Text, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 14.dp))
             }
             Spacer(Modifier.height(16.dp))
-            InfoRow("Reward", "${m.rewardCategory.emoji}  ${m.rewardText}", Color(m.rewardCategory.color))
-            InfoRow("Payout", "+${m.points} ♥", Hud.Pink)
+            InfoRow("Love", "+${m.love} toward the love meter", Hud.Pink)
+            if (hasReward) InfoRow("Reward", "${m.rewardCategory.emoji}  ${m.rewardText}", Color(m.rewardCategory.color))
             if (m.hasLocation) {
                 InfoRow(
                     "Location",
@@ -140,6 +141,7 @@ fun MissionSheet(
                         if (m.hasLocation) HudSecondaryButton(if (isWaypoint) "Clear waypoint" else "Show on map", onClick = onWaypoint)
                         HudSecondaryButton("Call it off", onClick = onCancel)
                     }
+                    m.status == MissionStatus.DONE && !hasReward -> {}
                     m.status == MissionStatus.DONE && forMe -> {
                         if (m.cashInMs == null) HudPrimaryButton("Cash in reward", Hud.Pink, onClick = onCashIn)
                         else Text("Cashed in. Waiting for ${couple.partner.name} to deliver.", style = Hud.label(13, Hud.Pink))
@@ -175,19 +177,19 @@ fun MissionLog(
     couple: Couple,
     distance: (Mission) -> Double?,
     onOpen: (Mission) -> Unit,
-    onNew: () -> Unit,
+    onNew: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
     val me = couple.me.uid
     var tab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Mine", "Posted", "Rewards", "Done")
+    val tabs = listOf("Active", "Rewards", "Done")
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Hud.Bg).statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Hud.Text) }
                 Text("MISSION LOG", style = Hud.display(28, Hud.Text))
                 Spacer(Modifier.weight(1f))
-                Button(onNew, shape = RoundedCornerShape(4.dp), colors = ButtonDefaults.buttonColors(containerColor = Hud.Gold, contentColor = androidx.compose.ui.graphics.Color.Black)) {
+                if (onNew != null) Button(onNew, shape = RoundedCornerShape(4.dp), colors = ButtonDefaults.buttonColors(containerColor = Hud.Gold, contentColor = androidx.compose.ui.graphics.Color.Black)) {
                     Text("+ NEW", fontWeight = FontWeight.Black)
                 }
             }
@@ -200,18 +202,16 @@ fun MissionLog(
                 }
             }
             val list = when (tab) {
-                0 -> missions.filter { it.assigneeUid == me && it.isActive }
-                1 -> missions.filter { it.creatorUid == me && it.isActive }
-                2 -> missions.filter { it.status == MissionStatus.DONE }
+                0 -> missions.filter { it.isActive }
+                1 -> missions.filter { it.status == MissionStatus.DONE && it.rewardText.isNotBlank() }
                 else -> missions.filter { it.status == MissionStatus.REDEEMED || it.status == MissionStatus.CANCELLED }
             }
             if (list.isEmpty()) {
                 Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                     Text(
                         when (tab) {
-                            0 -> "No missions for you right now. Enjoy the quiet."
-                            1 -> "You haven't posted anything. Give ${couple.partner.name} a job."
-                            2 -> "No rewards waiting. Complete missions to earn some."
+                            0 -> if (onNew != null) "No active missions. Give ${couple.partner.name} a job." else "No missions right now. Enjoy the quiet."
+                            1 -> "No rewards waiting."
                             else -> "Nothing here yet."
                         },
                         style = Hud.label(14), modifier = Modifier.padding(16.dp),
@@ -242,14 +242,14 @@ private fun MissionRow(m: Mission, me: String, partnerName: String, dist: Double
             Text(m.title.uppercase(), style = Hud.display(18, Hud.Text), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 when (m.status) {
-                    MissionStatus.DONE -> if (forMe) "$partnerName owes you: ${m.rewardText}" else "You owe $partnerName: ${m.rewardText}"
-                    else -> "Reward: ${m.rewardText}"
+                    MissionStatus.DONE -> if (m.rewardText.isBlank()) "Complete" else if (forMe) "$partnerName owes you: ${m.rewardText}" else "You owe $partnerName: ${m.rewardText}"
+                    else -> if (m.rewardText.isBlank()) "+${m.love} love" else "Reward: ${m.rewardText}"
                 },
                 color = Hud.Dim, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }
         Column(horizontalAlignment = Alignment.End) {
-            DifficultyStars(m.difficulty, 12)
+            Text("+${m.love}", style = Hud.label(12, Hud.Pink))
             if (dist != null && m.isActive) Text(Geo.formatDistance(dist), style = Hud.label(11, Hud.Text))
             if (m.status == MissionStatus.DONE && m.cashInMs != null) Text("CASHED IN", style = Hud.label(10, Hud.Pink))
         }

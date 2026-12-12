@@ -15,51 +15,40 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.google.firebase.Timestamp
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import com.scrat.partnersincrime.MainActivity
 import com.scrat.partnersincrime.PicApp
 import com.scrat.partnersincrime.R
-import com.scrat.partnersincrime.data.FirebaseSetup
+import com.scrat.partnersincrime.data.Crew
 import com.scrat.partnersincrime.data.MissionStatus
-import com.scrat.partnersincrime.data.toMission
-import kotlinx.coroutines.tasks.await
-import java.util.Date
+import com.scrat.partnersincrime.data.Role
 import java.util.concurrent.TimeUnit
 
 /**
- * No push server (that needs the paid Firebase plan), so this checks every ~15 minutes while the app is closed
- * and posts a local notification for new missions, completions and cash-ins.
+ * Every ~15 minutes while the app is closed: catch up with the relay, keep our copy fresh there,
+ * and notify about anything new from the partner.
  */
 class MissionCheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
-        if (!FirebaseSetup.initIfPossible(ctx)) return Result.success()
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return Result.success()
-        val prefs = ctx.getSharedPreferences("worker", Context.MODE_PRIVATE)
-        val now = System.currentTimeMillis()
-        val since = prefs.getLong("lastCheck", now - TimeUnit.MINUTES.toMillis(20))
-        if (MainActivity.inForeground) { prefs.edit().putLong("lastCheck", now).apply(); return Result.success() }
+        Crew.init(ctx)
+        if (Crew.isDemo || Crew.code.value == null || MainActivity.inForeground) return Result.success()
+        val role = Crew.role.value ?: return Result.success()
+        val before = Crew.data.value
         return try {
-            val db = FirebaseFirestore.getInstance()
-            val couple = db.collection("couples").whereArrayContains("participants", uid).limit(1).get().await()
-                .documents.firstOrNull() ?: return Result.success()
-            val col = couple.reference.collection("missions")
-            val ts = Timestamp(Date(since))
-            val created = col.whereGreaterThan("createdAt", ts).get().await().documents.mapNotNull { it.toMission() }
-            val done = col.whereGreaterThan("completedAt", ts).get().await().documents.mapNotNull { it.toMission() }
-            val cashed = col.whereGreaterThan("cashInAt", ts).get().await().documents.mapNotNull { it.toMission() }
-            created.filter { it.assigneeUid == uid && it.isActive }.forEach {
-                notify(ctx, it.id.hashCode(), "New mission: ${it.title}", "Reward: ${it.rewardText}")
+            Crew.pollOnce()
+            val after = Crew.data.value
+            val doer = role == Role.DOER
+            for (m in after.missions.values) {
+                val o = before.missions[m.id]
+                when {
+                    o == null && m.isActive && doer -> notify(ctx, m.id.hashCode(), "New mission: ${m.title}", "+${m.love} love" + if (m.rewardText.isNotBlank()) " • ${m.rewardText}" else "")
+                    o != null && o.isActive && m.status == MissionStatus.DONE && !doer -> notify(ctx, m.id.hashCode() + 1, "Mission complete: ${m.title}", "+${m.love} love on the meter")
+                    o != null && o.cashInMs == null && m.cashInMs != null && !doer -> notify(ctx, m.id.hashCode() + 2, "Reward cashed in", "Time to pay up: ${m.rewardText}")
+                    o != null && o.status == MissionStatus.DONE && m.status == MissionStatus.REDEEMED && doer -> notify(ctx, m.id.hashCode() + 3, "Reward delivered", m.rewardText)
+                }
             }
-            done.filter { it.creatorUid == uid && it.status == MissionStatus.DONE }.forEach {
-                notify(ctx, it.id.hashCode() + 1, "Mission complete: ${it.title}", "You owe: ${it.rewardText}")
-            }
-            cashed.filter { it.creatorUid == uid && it.status == MissionStatus.DONE }.forEach {
-                notify(ctx, it.id.hashCode() + 2, "Reward cashed in", "Time to pay up: ${it.rewardText}")
-            }
-            prefs.edit().putLong("lastCheck", now).apply()
+            if (after.pendingJackpots > before.pendingJackpots) notify(ctx, 77, "Love meter full!", "Big reward: ${after.shared.jackpotReward}")
+            if (after.delivered > before.delivered && doer) notify(ctx, 78, "Big reward delivered", after.shared.jackpotReward)
             Result.success()
         } catch (e: Exception) {
             Result.retry()
@@ -71,12 +60,12 @@ class MissionCheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
             val req = PeriodicWorkRequestBuilder<MissionCheckWorker>(15, TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("mission-check", ExistingPeriodicWorkPolicy.KEEP, req)
+            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("mission-check", ExistingPeriodicWorkPolicy.UPDATE, req)
         }
 
         fun notify(ctx: Context, id: Int, title: String, text: String) {
-            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-                android.os.Build.VERSION.SDK_INT >= 33
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) return
             val pi = PendingIntent.getActivity(
                 ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -85,7 +74,7 @@ class MissionCheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
             val n = NotificationCompat.Builder(ctx, PicApp.CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_mission)
                 .setContentTitle(title).setContentText(text)
-                .setColor(0xFFFFC93C.toInt())
+                .setColor(0xFFFF4F8B.toInt())
                 .setAutoCancel(true).setContentIntent(pi)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .build()

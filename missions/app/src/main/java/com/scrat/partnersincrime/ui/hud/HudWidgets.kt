@@ -146,30 +146,27 @@ fun Radar(
 }
 
 
+/** Health-bar style love meter under the radar. Gold when full. */
 @Composable
-fun StatBars(width: Dp, left: Float, right: Float, leftLabel: String, rightLabel: String) {
-    Row(Modifier.width(width).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Bar(Modifier.weight(1f), left, Hud.Green, leftLabel)
-        Bar(Modifier.weight(1f), right, Hud.Blue, rightLabel)
-    }
-}
-
-@Composable
-private fun Bar(modifier: Modifier, value: Float, color: Color, label: String) {
-    Column(modifier) {
-        Box(Modifier.fillMaxWidth().height(8.dp).background(Color.Black).padding(1.5.dp)) {
-            Box(Modifier.fillMaxSize().background(color.copy(alpha = 0.3f)))
-            Box(Modifier.fillMaxHeight().fillMaxWidth(value.coerceIn(0f, 1f)).background(color))
+fun LoveBar(width: Dp, value: Int, max: Int, full: Boolean, onTap: () -> Unit) {
+    Column(Modifier.width(width).padding(top = 6.dp).clickable(onClick = onTap)) {
+        Box(Modifier.fillMaxWidth().height(12.dp).background(Color.Black).padding(2.dp)) {
+            Box(Modifier.fillMaxSize().background(Hud.Pink.copy(alpha = 0.25f)))
+            Box(Modifier.fillMaxHeight().fillMaxWidth((value.toFloat() / max).coerceIn(0f, 1f)).background(if (full) Hud.Gold else Hud.Pink))
         }
-        Text(label.uppercase(), style = Hud.label(9, Color.White.copy(alpha = 0.8f)), maxLines = 1)
+        Row(Modifier.fillMaxWidth()) {
+            Text(if (full) "LOVE METER FULL!" else "LOVE", style = Hud.label(10, if (full) Hud.Gold else Color.White))
+            Spacer(Modifier.weight(1f))
+            Text("$value/$max", style = Hud.label(10, Color.White))
+        }
     }
 }
 
 @Composable
-fun TopRightStats(clock: String, rep: Int, heat: Int) {
+fun TopRightStats(clock: String, love: Int, max: Int, heat: Int, onLoveTap: () -> Unit) {
     Column(horizontalAlignment = Alignment.End) {
         Text(clock, style = Hud.display(22, Color.White))
-        Text("♥ " + "%,d".format(rep), style = Hud.display(30, Hud.Pink))
+        Text("\u2665 $love/$max", style = Hud.display(28, if (love >= max) Hud.Gold else Hud.Pink), modifier = Modifier.clickable(onClick = onLoveTap))
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             repeat(5) { i ->
                 Canvas(Modifier.size(20.dp)) {
@@ -222,9 +219,9 @@ fun BannerView(banner: Banner?, visible: Boolean) {
         ) {
             val b = banner ?: return@AnimatedVisibility
             val color = when (b.kind) {
-                BannerKind.PASSED, BannerKind.NEW -> Hud.Gold
-                BannerKind.PARTNER_DONE, BannerKind.CASH_IN -> Hud.Pink
-                BannerKind.DELIVERED -> Hud.Green
+                BannerKind.PASSED, BannerKind.NEW, BannerKind.METER_FULL -> Hud.Gold
+                BannerKind.PARTNER_DONE, BannerKind.CASH_IN, BannerKind.JACKPOT_CLAIM -> Hud.Pink
+                BannerKind.DELIVERED, BannerKind.JACKPOT_DELIVERED -> Hud.Green
                 BannerKind.FAILED -> Hud.Red
             }
             Column(
@@ -236,7 +233,7 @@ fun BannerView(banner: Banner?, visible: Boolean) {
                 Text(b.title.uppercase(), style = Hud.display(46, color), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp))
                 Spacer(Modifier.height(4.dp))
                 Text(b.subtitle, color = Color.White, fontSize = 17.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
-                if (b.points > 0) Text("+${b.points} ♥", style = Hud.display(26, Hud.Pink))
+                if (b.points > 0) Text("+${b.points} LOVE", style = Hud.display(26, Hud.Pink))
             }
         }
     }

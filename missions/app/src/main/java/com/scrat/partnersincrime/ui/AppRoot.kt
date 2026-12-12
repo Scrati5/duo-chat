@@ -1,15 +1,15 @@
 package com.scrat.partnersincrime.ui
 
 import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +21,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,43 +33,33 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.scrat.partnersincrime.data.FirebaseSetup
-import com.scrat.partnersincrime.data.PairState
-import com.scrat.partnersincrime.data.Usernames
+import com.scrat.partnersincrime.data.CrewCode
+import com.scrat.partnersincrime.data.Role
 import com.scrat.partnersincrime.ui.hud.HudScreen
 import com.scrat.partnersincrime.ui.missions.HudPrimaryButton
 import com.scrat.partnersincrime.ui.missions.HudSecondaryButton
-import kotlinx.coroutines.launch
 
 @Composable
 fun AppRoot(vm: MainViewModel) {
-    val repo by vm.repo.collectAsState()
-    val uid by vm.uid.collectAsState()
-    val pair by vm.pair.collectAsState()
+    val role by vm.role.collectAsState()
+    val code by vm.code.collectAsState()
+    val couple by vm.couple.collectAsState()
     Box(Modifier.fillMaxSize().background(Hud.Bg)) {
         when {
-            repo == null -> SetupScreen(vm)
-            uid == null -> AuthScreen(vm)
-            pair is PairState.Loading -> Loading()
-            pair is PairState.Unpaired -> PairScreen(vm, (pair as PairState.Unpaired))
-            pair is PairState.Paired -> WithPermissions(vm) { HudScreen(vm, (pair as PairState.Paired).couple) }
+            role == null -> RoleScreen(vm)
+            code == null -> CrewScreen(vm, role!!)
+            couple != null -> WithPermissions(vm) { HudScreen(vm, couple!!) }
         }
     }
 }
-
-@Composable
-private fun Loading() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Hud.Gold) }
 
 @Composable
 private fun WithPermissions(vm: MainViewModel, content: @Composable () -> Unit) {
@@ -90,7 +80,7 @@ private fun WithPermissions(vm: MainViewModel, content: @Composable () -> Unit) 
 private fun Title(sub: String) {
     Text("PARTNERS", style = Hud.display(52, Hud.Gold))
     Text("IN CRIME", style = Hud.display(52, Hud.Pink))
-    Text(sub, color = Hud.Dim, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
+    Text(sub, color = Hud.Dim, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
 }
 
 @Composable
@@ -102,103 +92,63 @@ private fun Screen(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SetupScreen(vm: MainViewModel) {
-    val ctx = LocalContext.current
+private fun RoleScreen(vm: MainViewModel) {
+    var name by remember { mutableStateOf("") }
+    var demo by remember { mutableStateOf(false) }
+    Screen {
+        Spacer(Modifier.height(16.dp))
+        Title("Missions for two. Love for doing them.")
+        OutlinedTextField(
+            name, { name = it.take(20) }, Modifier.fillMaxWidth(), label = { Text("Your name") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+        )
+        Text(if (demo) "PICK A SIDE TO TRY IN THE DEMO" else "PICK YOUR SIDE", style = Hud.label(12, Hud.Text), modifier = Modifier.padding(top = 8.dp))
+        RoleCard("I DO THE MISSIONS", "Get missions on your map, complete them, fill the love meter and collect rewards.", Hud.Gold) {
+            if (demo) vm.startDemo(Role.DOER, name) else vm.choose(Role.DOER, name)
+        }
+        RoleCard("I GIVE THE MISSIONS", "Post missions for your partner, choose how much love each is worth and pick the big reward.", Hud.Pink) {
+            if (demo) vm.startDemo(Role.GIVER, name) else vm.choose(Role.GIVER, name)
+        }
+        TextButton({ demo = !demo }) {
+            Text(if (demo) "Cancel demo" else "Just looking? Try the demo with a pretend partner", color = Hud.Blue)
+        }
+    }
+}
+
+@Composable
+private fun RoleCard(title: String, body: String, color: Color, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(Hud.PanelSolid, RoundedCornerShape(8.dp))
+            .border(2.dp, color.copy(alpha = 0.7f), RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(18.dp),
+    ) {
+        Text(title, style = Hud.display(26, color))
+        Text(body, color = Hud.Text, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun CrewScreen(vm: MainViewModel, role: Role) {
     var code by remember { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
     Screen {
-        Spacer(Modifier.height(24.dp))
-        Title("Missions for two. Rewards worth doing them for.")
-        Text("CONNECT YOUR BACKEND", style = Hud.label(12, Hud.Text))
-        Text(
-            "Both phones sync through a free Firebase project. Paste a setup code from your partner, or the contents of a " +
-                "google-services.json. A Duo setup code works too.",
-            color = Hud.Dim, fontSize = 14.sp,
-        )
-        OutlinedTextField(code, { code = it; err = null }, Modifier.fillMaxWidth(), label = { Text("Setup code or google-services.json") }, minLines = 3, maxLines = 6)
-        err?.let { Text(it, color = Hud.Red, fontSize = 13.sp) }
-        HudPrimaryButton("Connect", enabled = code.isNotBlank()) { err = vm.applySetup(code) }
-        TextButton({ copyText(ctx, "Firestore rules", FirebaseSetup.RULES) }) { Text("Copy the Firestore rules to publish", color = Hud.Blue) }
-        Spacer(Modifier.height(8.dp))
-        HudSecondaryButton("Try the demo first") { vm.startDemo() }
-        Text("Demo runs offline with a pretend partner, so you can see the map and missions right away.", color = Hud.Dim, fontSize = 12.sp)
-    }
-}
-
-@Composable
-private fun AuthScreen(vm: MainViewModel) {
-    val repo by vm.repo.collectAsState()
-    val scope = rememberCoroutineScope()
-    var signUp by remember { mutableStateOf(false) }
-    var user by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var pass2 by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var msg by remember { mutableStateOf<String?>(null) }
-    Screen {
-        Spacer(Modifier.height(24.dp))
-        Title(if (signUp) "Create your player" else "Log in")
+        Spacer(Modifier.height(16.dp))
+        Title(if (role == Role.DOER) "You do the missions." else "You give the missions.")
+        Text("LINK THE TWO PHONES", style = Hud.label(12, Hud.Text))
+        Text("One of you starts a crew and sends the code. The other types it in. No accounts, no sign-in.", color = Hud.Dim, fontSize = 14.sp)
+        HudPrimaryButton("Start a new crew") { vm.createCrew() }
+        Text("OR JOIN YOUR PARTNER", style = Hud.label(12, Hud.Text), modifier = Modifier.padding(top = 12.dp))
         OutlinedTextField(
-            user, { user = it.replace(" ", "").take(20); msg = null }, Modifier.fillMaxWidth(),
-            label = { Text("Username") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+            code, { code = it.uppercase().take(24); err = null }, Modifier.fillMaxWidth(),
+            label = { Text("Partner's crew code") }, placeholder = { Text("XXXX-XXXX-XXXX-XXXX") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
         )
-        OutlinedTextField(pass, { pass = it; msg = null }, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-        if (signUp) OutlinedTextField(pass2, { pass2 = it; msg = null }, Modifier.fillMaxWidth(), label = { Text("Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-        msg?.let { Text(it, color = Hud.Red, fontSize = 13.sp) }
-        HudPrimaryButton(if (busy) "..." else if (signUp) "Create account" else "Log in", enabled = !busy && user.length >= 3 && pass.isNotEmpty()) {
-            if (signUp) {
-                Usernames.problem(Usernames.clean(user))?.let { msg = it; return@HudPrimaryButton }
-                if (pass.length < 6) { msg = "Password needs at least 6 characters."; return@HudPrimaryButton }
-                if (pass != pass2) { msg = "Passwords don't match."; return@HudPrimaryButton }
-            }
-            busy = true; msg = null
-            scope.launch {
-                try { if (signUp) repo?.signUp(user, pass) else repo?.signIn(user, pass) } catch (e: Exception) { msg = e.message }
-                busy = false
-            }
-        }
-        TextButton({ signUp = !signUp; msg = null }) { Text(if (signUp) "Have an account? Log in" else "New here? Create an account", color = Hud.Blue) }
-        if (signUp) Text("There's no email, so write your password down: it can't be reset from the app.", color = Hud.Dim, fontSize = 12.sp)
-        if (!FirebaseSetup.baked) TextButton({ vm.resetSetup() }) { Text("Change backend", color = Hud.Dim) }
+        err?.let { Text(it, color = Hud.Red, fontSize = 13.sp) }
+        HudSecondaryButton("Join crew") { if (!vm.join(code)) err = "That code isn't right. It's 16 letters and numbers." }
+        TextButton({ vm.leave() }) { Text("Switch side", color = Hud.Dim) }
     }
 }
 
-@Composable
-private fun PairScreen(vm: MainViewModel, st: PairState.Unpaired) {
-    val repo by vm.repo.collectAsState()
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var email by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var msg by remember { mutableStateOf<String?>(null) }
-    Screen {
-        Spacer(Modifier.height(24.dp))
-        Title("Recruit your partner")
-        Text("Logged in as ${st.me.name}.", color = Hud.Dim, fontSize = 14.sp)
-        Text(
-            "Have your partner install the app and create their account, then enter their username here. " +
-                "Only one of you needs to do this.",
-            color = Hud.Text, fontSize = 15.sp,
-        )
-        OutlinedTextField(email, { email = it.replace(" ", ""); msg = null }, Modifier.fillMaxWidth(), label = { Text("Partner's username") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false))
-        msg?.let { Text(it, color = Hud.Red, fontSize = 13.sp) }
-        HudPrimaryButton(if (busy) "..." else "Pair up", enabled = !busy && email.length >= 3) {
-            busy = true
-            scope.launch {
-                try { repo?.pairWith(st.me, email) } catch (e: Exception) {
-                    msg = if (e.message?.contains("PERMISSION_DENIED") == true) "Firestore refused. Publish the rules (button below) first." else e.message
-                }
-                busy = false
-            }
-        }
-        if (!FirebaseSetup.baked) HudSecondaryButton("Copy setup code for partner") { FirebaseSetup.currentShareCode(ctx)?.let { copyText(ctx, "Setup code", it) } }
-        TextButton({ copyText(ctx, "Firestore rules", FirebaseSetup.RULES) }) { Text("Copy Firestore rules", color = Hud.Blue) }
-        TextButton({ repo?.signOut() }) { Text("Log out", color = Hud.Dim) }
-    }
-}
-
-fun copyText(ctx: Context, label: String, text: String) {
-    (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(label, text))
-    Toast.makeText(ctx, "$label copied", Toast.LENGTH_SHORT).show()
+fun shareCode(ctx: Context, code: String) {
+    val text = "Join my Partners in Crime crew with this code: ${CrewCode.pretty(code)}"
+    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send crew code"))
 }

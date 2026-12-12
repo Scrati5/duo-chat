@@ -24,17 +24,13 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
 
-      # Optional: same secret as Duo. Bakes the Firebase config in so nobody pastes a setup code.
-      - name: Add google-services.json
+      - name: Unit tests (incl. live two-phone relay round trip)
         env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          RELAY_LIVE: "1"
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            echo "Using google-services.json from secrets"
-          else
-            echo "No GOOGLE_SERVICES_JSON secret: the app asks for a setup code on first launch"
-          fi
+          chmod +x gradlew
+          ./gradlew testReleaseUnitTest --no-daemon --stacktrace -i | grep -E "RELAYTEST|SyncTest|FAILED|tests completed" || true
+          ./gradlew testReleaseUnitTest --no-daemon
 
       - name: Build release APK
         run: |
@@ -88,6 +84,10 @@ jobs:
             adb shell pm grant com.scrat.partnersincrime android.permission.POST_NOTIFICATIONS
             adb emu geo fix -79.3832 43.6532
             adb logcat -c
+            adb shell am start -W -n com.scrat.partnersincrime/.MainActivity
+            sleep 6
+            adb exec-out screencap -p > shot-0-start.png
+            adb shell am force-stop com.scrat.partnersincrime
             adb shell am start -W -n com.scrat.partnersincrime/.MainActivity --ez demo true
             sleep 25
             adb emu geo fix -79.3833 43.6533
@@ -98,7 +98,7 @@ jobs:
             sleep 20
             adb exec-out screencap -p > shot-2-sheet.png
             adb shell am force-stop com.scrat.partnersincrime
-            adb shell am start -W -n com.scrat.partnersincrime/.MainActivity --ez demo true --es screen banner
+            adb shell am start -W -n com.scrat.partnersincrime/.MainActivity --ez demo true --es role giver --es screen banner
             sleep 11
             adb exec-out screencap -p > shot-3-banner.png
             adb shell am force-stop com.scrat.partnersincrime
@@ -106,9 +106,13 @@ jobs:
             sleep 10
             adb exec-out screencap -p > shot-4-log.png
             adb shell am force-stop com.scrat.partnersincrime
-            adb shell am start -W -n com.scrat.partnersincrime/.MainActivity --ez demo true --es screen new
+            adb shell am start -W -n com.scrat.partnersincrime/.MainActivity --ez demo true --es role giver --es screen new
             sleep 10
             adb exec-out screencap -p > shot-5-new.png
+            adb shell am force-stop com.scrat.partnersincrime
+            adb shell am start -W -n com.scrat.partnersincrime/.MainActivity --ez demo true --es role giver --es screen jackpot
+            sleep 14
+            adb exec-out screencap -p > shot-6-jackpot.png
             adb logcat -d | grep -E "PICTEST" | tee selftest.txt
             adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 | tee fatal.txt
             for f in shot-*.png; do echo "SHOT-BEGIN $f"; base64 -w 0 $f; echo; echo "SHOT-END $f"; done

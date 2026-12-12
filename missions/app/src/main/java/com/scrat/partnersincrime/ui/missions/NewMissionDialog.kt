@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.scrat.partnersincrime.data.Mission
+import com.scrat.partnersincrime.data.LOVE_METER_MAX
 import com.scrat.partnersincrime.data.NewMission
 import com.scrat.partnersincrime.data.RewardCategory
 import com.scrat.partnersincrime.ui.Hud
@@ -48,14 +48,14 @@ data class Draft(
     val briefing: String = "",
     val category: RewardCategory = RewardCategory.AFFECTION,
     val reward: String = "",
-    val difficulty: Int = 1,
+    val love: Int = 25,
     val lat: Double? = null,
     val lng: Double? = null,
     val radiusM: Int = 75,
     val mustBeThere: Boolean = true,
     val deadline: Deadline = Deadline.NONE,
 ) {
-    val valid get() = title.isNotBlank() && reward.isNotBlank()
+    val valid get() = title.isNotBlank()
 
     fun toNew(): NewMission {
         val cal = Calendar.getInstance()
@@ -65,7 +65,7 @@ data class Draft(
             Deadline.TOMORROW -> cal.apply { add(Calendar.DAY_OF_YEAR, 1); set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59) }.timeInMillis
             Deadline.WEEK -> cal.apply { add(Calendar.DAY_OF_YEAR, 7) }.timeInMillis
         }
-        return NewMission(title.trim(), briefing.trim(), category, reward.trim(), difficulty, lat, lng, radiusM, mustBeThere && lat != null, deadlineMs)
+        return NewMission(title.trim(), briefing.trim(), category, reward.trim(), love, lat, lng, radiusM, mustBeThere && lat != null, deadlineMs)
     }
 }
 
@@ -104,14 +104,14 @@ fun NewMissionDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
 
-                Section("Difficulty")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (1..3).forEach { d ->
-                        HudChip(draft.difficulty == d, "${"★".repeat(d)}  +${Mission.pointsFor(d)}") { onDraft(draft.copy(difficulty = d)) }
-                    }
+                Section("Love reward")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("+${draft.love}", style = Hud.display(30, Hud.Pink))
+                    Text("  of $LOVE_METER_MAX on the love meter", style = Hud.label(12))
                 }
+                Slider(draft.love.toFloat(), { onDraft(draft.copy(love = (it / 5).toInt() * 5)) }, valueRange = 5f..150f, steps = 28)
 
-                Section("Reward")
+                Section("Extra reward (optional)")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     RewardCategory.entries.forEach { c ->
                         HudChip(draft.category == c, "${c.emoji} ${c.label}", Color(c.color)) {
@@ -128,7 +128,7 @@ fun NewMissionDialog(
                 }
                 OutlinedTextField(
                     draft.reward, { onDraft(draft.copy(reward = it.take(80))) }, Modifier.fillMaxWidth(),
-                    label = { Text("Reward (pick above or write your own)") }, singleLine = true,
+                    label = { Text("Reward (optional: pick above or write your own)") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
 

@@ -3,23 +3,20 @@ package com.scrat.partnersincrime.ui
 import android.app.Application
 import android.content.Context
 import android.location.Location
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scrat.partnersincrime.data.Couple
-import com.scrat.partnersincrime.data.DemoRepo
-import com.scrat.partnersincrime.data.FirebaseSetup
-import com.scrat.partnersincrime.data.FirestoreRepo
+import com.scrat.partnersincrime.data.Crew
+import com.scrat.partnersincrime.data.CrewData
 import com.scrat.partnersincrime.data.Mission
 import com.scrat.partnersincrime.data.MissionStatus
 import com.scrat.partnersincrime.data.NewMission
-import com.scrat.partnersincrime.data.PairState
 import com.scrat.partnersincrime.data.Presence
-import com.scrat.partnersincrime.data.Repo
+import com.scrat.partnersincrime.data.Profile
+import com.scrat.partnersincrime.data.Role
 import com.scrat.partnersincrime.location.Geo
 import com.scrat.partnersincrime.location.LocationTracker
 import com.scrat.partnersincrime.location.Routing
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -28,47 +25,41 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class BannerKind { NEW, PASSED, PARTNER_DONE, CASH_IN, DELIVERED, FAILED }
+enum class BannerKind { NEW, PASSED, PARTNER_DONE, CASH_IN, DELIVERED, FAILED, METER_FULL, JACKPOT_CLAIM, JACKPOT_DELIVERED }
 data class Banner(val kind: BannerKind, val title: String, val subtitle: String, val points: Int = 0)
 
 data class Waypoint(val missionId: String, val points: List<Pair<Double, Double>>)
 
 enum class MapStyle(val label: String) { NIGHT("Night"), DUSK("Dusk"), DAY("Day") }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("pic", Context.MODE_PRIVATE)
 
-    private val _repo = MutableStateFlow<Repo?>(null)
-    val repo: StateFlow<Repo?> = _repo.asStateFlow()
+    init { Crew.init(app) }
 
-    val uid: StateFlow<String?> = _repo.flatMapLatest { it?.authState ?: flowOf(null) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val role: StateFlow<Role?> = Crew.role
+    val code: StateFlow<String?> = Crew.code
+    val data: StateFlow<CrewData> = Crew.data
+    val online: StateFlow<Boolean> = Crew.online
+    val partnerSeen: StateFlow<Boolean> = Crew.partnerSeen
 
-    val pair: StateFlow<PairState> = combineLatest(_repo, uid) { r, u -> if (r == null || u == null) null else r to u }
-        .flatMapLatest { p ->
-            p?.let { (r, u) -> r.pairState(u).catch { e -> setError(e); emit(PairState.Loading) } } ?: flowOf(PairState.Loading)
+    val couple: StateFlow<Couple?> = combine(Crew.role, Crew.code, Crew.data) { r, c, d ->
+        if (r == null || c == null) null else {
+            val myName = Crew.myName.ifBlank { if (r == Role.DOER) "Agent" else "Boss" }
+            val pn = (if (r == Role.DOER) d.shared.giverName else d.shared.doerName).ifBlank { "Partner" }
+            Couple(c, Profile(r.key, myName), Profile(r.other.key, pn), r)
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, PairState.Loading)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val couple: StateFlow<Couple?> = pair.map { (it as? PairState.Paired)?.couple }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    val missions: StateFlow<List<Mission>> = combineLatest(_repo, couple) { r, c -> if (r == null || c == null) null else r to c }
-        .flatMapLatest { p ->
-            p?.let { (r, c) -> r.missions(c.id).catch { e -> setError(e); emit(emptyList()) } } ?: flowOf(emptyList())
-        }
+    val missions: StateFlow<List<Mission>> = Crew.data.map { d -> d.missions.values.sortedByDescending { it.createdMs } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val partnerPresence: StateFlow<Presence?> = combineLatest(_repo, couple) { r, c -> if (r == null || c == null) null else r to c }
-        .flatMapLatest { p -> p?.let { (r, c) -> r.presence(c.id, c.partner.uid).catch { emit(null) } } ?: flowOf(null) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val partnerPresence: StateFlow<Presence?> = MutableStateFlow(null)
 
     private val _location = MutableStateFlow<Location?>(null)
     val location: StateFlow<Location?> = _location.asStateFlow()
@@ -84,130 +75,64 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _mapStyle = MutableStateFlow(MapStyle.entries[prefs.getInt("mapStyle", 0).coerceIn(0, 2)])
     val mapStyle: StateFlow<MapStyle> = _mapStyle.asStateFlow()
-    private val _sharing = MutableStateFlow(prefs.getBoolean("sharing", false))
-    val sharing: StateFlow<Boolean> = _sharing.asStateFlow()
 
     private var locJob: Job? = null
     private var headJob: Job? = null
+    private var headingFromSensor = false
 
-    init {
-        when {
-            prefs.getBoolean("demo", false) -> _repo.value = DemoRepo()
-            FirebaseSetup.isReady(app) -> _repo.value = FirestoreRepo()
-        }
-        watchTransitions()
-        viewModelScope.launch {
-            // Live location for the partner, every ~20 s while the app is open and sharing is on.
-            while (true) {
-                val r = _repo.value; val c = couple.value; val l = _location.value
-                if (r != null && c != null && l != null && _sharing.value && !r.isDemo) {
-                    runCatching { r.publishPresence(c.id, c.me.uid, l.latitude, l.longitude, _heading.value) }
-                }
-                delay(20_000)
-            }
-        }
-    }
+    init { watchTransitions() }
 
-    fun startDemo() {
-        prefs.edit().putBoolean("demo", true).apply()
-        _repo.value = DemoRepo()
-    }
-
-    fun exitDemo() {
-        prefs.edit().putBoolean("demo", false).apply()
-        _repo.value = if (FirebaseSetup.isReady(getApplication())) FirestoreRepo() else null
-    }
-
-    /** Back to the setup screen (only reachable when no config is baked into the build). */
-    fun resetSetup() {
-        prefs.edit().putBoolean("demo", false).apply()
-        getApplication<Application>().getSharedPreferences("firebase_setup", Context.MODE_PRIVATE).edit().clear().apply()
-        _repo.value = null
-    }
-
-    fun applySetup(code: String): String? {
-        val err = FirebaseSetup.apply(getApplication(), code)
-        if (err == null) { prefs.edit().putBoolean("demo", false).apply(); _repo.value = FirestoreRepo() }
-        return err
-    }
+    val isDemo get() = Crew.isDemo
+    fun choose(role: Role, name: String) = Crew.choose(role, name)
+    fun createCrew() = Crew.createCrew()
+    fun join(code: String) = Crew.join(code)
+    fun startDemo(role: Role, name: String) = Crew.startDemo(role, name)
+    fun leave() { _waypoint.value = null; Crew.leave() }
 
     fun startLocation() {
         val ctx = getApplication<Application>()
         if (locJob == null) locJob = viewModelScope.launch {
             LocationTracker.updates(ctx).catch { }.collect { l ->
                 _location.value = l
-                (_repo.value as? DemoRepo)?.seedAround(l.latitude, l.longitude)
-                if (!_headingFromSensor && l.hasBearing() && l.speed > 1f) _heading.value = l.bearing
+                Crew.demoSeed(l.latitude, l.longitude)
+                if (!headingFromSensor && l.hasBearing() && l.speed > 1f) _heading.value = l.bearing
             }
         }
         if (headJob == null) headJob = viewModelScope.launch {
-            LocationTracker.heading(ctx).catch { }.collect { _headingFromSensor = true; _heading.value = it }
+            LocationTracker.heading(ctx).catch { }.collect { headingFromSensor = true; _heading.value = it }
         }
-        // No fix after a while (emulator, indoors): demo mode still needs a spot to put blips around.
         viewModelScope.launch {
             delay(6000)
-            if (_location.value == null && _repo.value is DemoRepo) {
+            if (_location.value == null && Crew.isDemo) {
                 _location.value = Location("demo").apply { latitude = 43.6532; longitude = -79.3832; accuracy = 10f }
-                (_repo.value as DemoRepo).seedAround(43.6532, -79.3832)
+                Crew.demoSeed(43.6532, -79.3832)
             }
         }
     }
-    private var _headingFromSensor = false
 
     fun setMapStyle(s: MapStyle) { _mapStyle.value = s; prefs.edit().putInt("mapStyle", s.ordinal).apply() }
-
-    fun setSharing(on: Boolean) {
-        _sharing.value = on
-        prefs.edit().putBoolean("sharing", on).apply()
-        val r = _repo.value; val c = couple.value ?: return
-        if (r == null || r.isDemo) return
-        viewModelScope.launch {
-            runCatching {
-                if (on) _location.value?.let { r.publishPresence(c.id, c.me.uid, it.latitude, it.longitude, _heading.value) }
-                else r.clearPresence(c.id, c.me.uid)
-            }
-        }
-    }
-
     fun clearError() { _error.value = null }
 
-    fun setError(e: Throwable) {
-        Log.w("PIC", "error", e)
-        val msg = e.message ?: e.toString()
-        _error.value = if (msg.contains("PERMISSION_DENIED", true) || msg.contains("insufficient permissions", true))
-            "Firestore refused the request. Publish the rules from Menu > Copy Firestore rules in the Firebase console."
-        else msg
-    }
-
-    fun run(block: suspend Repo.() -> Unit, onDone: () -> Unit = {}) {
-        val r = _repo.value ?: return
-        viewModelScope.launch {
-            try { r.block(); onDone() } catch (e: Exception) { setError(e) }
-        }
-    }
-
-    fun createMission(m: NewMission, onDone: () -> Unit) {
-        val c = couple.value ?: return
-        run({ createMission(c, m) }, onDone)
-    }
+    fun createMission(m: NewMission, onDone: () -> Unit) { Crew.createMission(m); onDone() }
 
     fun complete(m: Mission) {
-        val c = couple.value ?: return
-        val l = _location.value
-        run({ complete(c.id, m.id, l?.latitude, l?.longitude) })
+        Crew.complete(m.id)
         if (_waypoint.value?.missionId == m.id) _waypoint.value = null
     }
-
-    fun cashIn(m: Mission) { val c = couple.value ?: return; run({ cashIn(c.id, m.id) }) }
-    fun redeem(m: Mission) { val c = couple.value ?: return; run({ redeem(c.id, m.id) }) }
-    fun cancel(m: Mission) { val c = couple.value ?: return; run({ cancel(c.id, m.id) }) }
+    fun cashIn(m: Mission) { Crew.cashIn(m.id) }
+    fun redeem(m: Mission) { Crew.redeem(m.id) }
+    fun cancel(m: Mission) { Crew.cancel(m.id) }
+    fun setJackpotReward(t: String) { Crew.setJackpotReward(t) }
+    fun claimJackpot() { Crew.claimJackpot() }
+    fun deliverJackpot() { Crew.deliverJackpot() }
 
     fun setWaypoint(m: Mission?) {
         if (m == null || !m.hasLocation) { _waypoint.value = null; return }
         val l = _location.value
-        _waypoint.value = Waypoint(m.id, listOfNotNull(l?.let { it.latitude to it.longitude }, m.lat!! to m.lng!!))
+        val lat = m.lat!!; val lng = m.lng!!
+        _waypoint.value = Waypoint(m.id, listOfNotNull(l?.let { it.latitude to it.longitude }, lat to lng))
         if (l != null) viewModelScope.launch {
-            val pts = Routing.route(l.latitude, l.longitude, m.lat, m.lng!!)
+            val pts = Routing.route(l.latitude, l.longitude, lat, lng)
             if (_waypoint.value?.missionId == m.id) _waypoint.value = Waypoint(m.id, pts)
         }
     }
@@ -218,7 +143,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return Geo.distanceM(l.latitude, l.longitude, m.lat!!, m.lng!!)
     }
 
-    /** Within the mission radius, with some slack for GPS accuracy. */
     fun canComplete(m: Mission): Boolean {
         if (!m.hasLocation || !m.mustBeThere) return true
         val d = distanceTo(m) ?: return false
@@ -228,46 +152,52 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun demoBanner(kind: BannerKind) {
         banners.tryEmit(
             when (kind) {
-                BannerKind.PASSED -> Banner(kind, "Mission complete", "Reward: Back massage (15 min)", 250)
+                BannerKind.PASSED -> Banner(kind, "Mission complete", "Reward: Back massage (15 min)", 25)
+                BannerKind.METER_FULL -> Banner(kind, "Love meter full", "Big reward: Weekend getaway")
                 else -> Banner(kind, "New mission", "Coffee Run")
             },
         )
     }
 
-    /** Turns list changes into banners: new mission for me, I/partner completed, cash-in, delivered. */
+    /** Turns state changes (local or from the partner's phone) into banners. */
     private fun watchTransitions() {
         viewModelScope.launch {
-            var prev: Map<String, Mission>? = null
-            var prevCouple: String? = null
-            missions.collect { list ->
+            var prev: CrewData? = null
+            var prevCode: String? = null
+            Crew.data.collect { d ->
                 val c = couple.value
-                val me = c?.me?.uid
-                if (c == null || me == null) { prev = null; return@collect }
-                if (prevCouple != c.id) { prevCouple = c.id; prev = list.associateBy { it.id }; return@collect }
-                val old = prev ?: emptyMap()
-                for (m in list) {
-                    val o = old[m.id]
+                val code = Crew.code.value
+                if (c == null || code == null) { prev = null; return@collect }
+                if (code != prevCode || prev == null) { prevCode = code; prev = d; return@collect }
+                val old = prev!!
+                val doer = c.role == Role.DOER
+                val pn = c.partner.name
+                for (m in d.missions.values) {
+                    val o = old.missions[m.id]
+                    val reward = if (m.rewardText.isNotBlank()) "  •  Reward: ${m.rewardText}" else ""
                     when {
-                        o == null && m.isActive && m.assigneeUid == me ->
-                            banners.tryEmit(Banner(BannerKind.NEW, "New mission", m.title))
-                        o != null && o.isActive && m.status == MissionStatus.DONE && m.assigneeUid == me ->
-                            banners.tryEmit(Banner(BannerKind.PASSED, "Mission complete", "Reward: ${m.rewardText}", m.points))
-                        o != null && o.isActive && m.status == MissionStatus.DONE && m.creatorUid == me ->
-                            banners.tryEmit(Banner(BannerKind.PARTNER_DONE, "${c.partner.name} pulled it off", "${m.title}  •  You owe: ${m.rewardText}"))
-                        o != null && o.cashInMs == null && m.cashInMs != null && m.creatorUid == me ->
-                            banners.tryEmit(Banner(BannerKind.CASH_IN, "Payday", "${c.partner.name} is cashing in: ${m.rewardText}"))
-                        o != null && o.status == MissionStatus.DONE && m.status == MissionStatus.REDEEMED && m.assigneeUid == me ->
+                        o == null && m.isActive && doer -> banners.tryEmit(Banner(BannerKind.NEW, "New mission", "${m.title}  •  +${m.love} love"))
+                        o != null && o.isActive && m.status == MissionStatus.DONE && doer ->
+                            banners.tryEmit(Banner(BannerKind.PASSED, "Mission complete", m.title + reward, m.love))
+                        o != null && o.isActive && m.status == MissionStatus.DONE ->
+                            banners.tryEmit(Banner(BannerKind.PARTNER_DONE, "$pn pulled it off", m.title + (if (m.rewardText.isNotBlank()) "  •  You owe: ${m.rewardText}" else ""), m.love))
+                        o != null && o.cashInMs == null && m.cashInMs != null && !doer ->
+                            banners.tryEmit(Banner(BannerKind.CASH_IN, "Payday", "$pn is cashing in: ${m.rewardText}"))
+                        o != null && o.status == MissionStatus.DONE && m.status == MissionStatus.REDEEMED && doer ->
                             banners.tryEmit(Banner(BannerKind.DELIVERED, "Reward delivered", m.rewardText))
-                        o != null && o.isActive && m.status == MissionStatus.CANCELLED && m.assigneeUid == me ->
+                        o != null && o.isActive && m.status == MissionStatus.CANCELLED && doer ->
                             banners.tryEmit(Banner(BannerKind.FAILED, "Mission called off", m.title))
                     }
                 }
-                prev = list.associateBy { it.id }
+                val big = d.shared.jackpotReward.ifBlank { "Ask ${if (doer) pn else "yourself"} to pick one!" }
+                if (d.pendingJackpots > old.pendingJackpots) {
+                    banners.tryEmit(Banner(BannerKind.METER_FULL, "Love meter full", if (doer) "Big reward: $big" else "You owe the big reward: $big"))
+                }
+                val oj = old.currentJackpot; val nj = d.jackpots[old.delivered]
+                if (oj?.claimedMs == null && nj?.claimedMs != null && !doer) banners.tryEmit(Banner(BannerKind.JACKPOT_CLAIM, "Big payday", "$pn is claiming: $big"))
+                if (d.delivered > old.delivered && doer) banners.tryEmit(Banner(BannerKind.JACKPOT_DELIVERED, "Big reward delivered", nj?.reward ?: big))
+                prev = d
             }
         }
     }
 }
-
-private fun <A, B, R> combineLatest(a: StateFlow<A>, b: StateFlow<B>, f: (A, B) -> R) =
-    kotlinx.coroutines.flow.combine(a, b, f)
-

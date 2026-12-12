@@ -52,7 +52,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.scrat.partnersincrime.data.Couple
-import com.scrat.partnersincrime.data.FirebaseSetup
+import com.scrat.partnersincrime.data.CrewCode
+import com.scrat.partnersincrime.data.LOVE_METER_MAX
+import com.scrat.partnersincrime.data.Role
+import com.scrat.partnersincrime.ui.shareCode
 import com.scrat.partnersincrime.data.Mission
 import com.scrat.partnersincrime.data.MissionStatus
 import com.scrat.partnersincrime.location.Geo
@@ -64,6 +67,7 @@ import com.scrat.partnersincrime.ui.MapStyle
 import com.scrat.partnersincrime.ui.missions.Draft
 import com.scrat.partnersincrime.ui.missions.HudPrimaryButton
 import com.scrat.partnersincrime.ui.missions.HudSecondaryButton
+import com.scrat.partnersincrime.ui.missions.JackpotDialog
 import com.scrat.partnersincrime.ui.missions.MissionLog
 import com.scrat.partnersincrime.ui.missions.MissionSheet
 import com.scrat.partnersincrime.ui.missions.NewMissionDialog
@@ -85,9 +89,12 @@ fun HudScreen(vm: MainViewModel, couple: Couple) {
     val partner by vm.partnerPresence.collectAsState()
     val waypoint by vm.waypoint.collectAsState()
     val style by vm.mapStyle.collectAsState()
-    val sharing by vm.sharing.collectAsState()
+    val data by vm.data.collectAsState()
+    val partnerSeen by vm.partnerSeen.collectAsState()
+    val online by vm.online.collectAsState()
     val error by vm.error.collectAsState()
-    val repo by vm.repo.collectAsState()
+    val giver = couple.role == Role.GIVER
+    var showJackpot by remember { mutableStateOf(false) }
     val me = couple.me.uid
 
     var follow by remember { mutableStateOf(true) }
@@ -107,12 +114,17 @@ fun HudScreen(vm: MainViewModel, couple: Couple) {
     val arrived = remember { mutableSetOf<String>() }
 
     LaunchedEffect(Unit) {
-        help = if (repo?.isDemo == true) "Demo mode: ${couple.partner.name} is fake and will finish any mission you send in about 12 seconds."
-        else "Tap a blip to see the mission. Tap + to give ${couple.partner.name} a job."
+        help = when {
+            vm.isDemo && giver -> "Demo mode: ${couple.partner.name} is pretend and finishes any mission you send in about 12 seconds."
+            vm.isDemo -> "Demo mode: these missions are from a pretend partner. Tap a blip to read one."
+            giver -> "Tap + to give ${couple.partner.name} a mission. Tap the love meter to set the big reward."
+            else -> "Missions from ${couple.partner.name} show up as blips. Fill the love meter to earn the big reward."
+        }
         when (HudTest.screen) {
             "log" -> showLog = true
-            "new" -> { draft = Draft(title = "The Grocery Heist", reward = "Back massage (15 min)", difficulty = 2); showNew = true }
+            "new" -> { draft = Draft(title = "The Grocery Heist", reward = "Back massage (15 min)", love = 40); showNew = true }
             "banner" -> { delay(9000); vm.demoBanner(BannerKind.PASSED) }
+            "jackpot" -> { delay(7000); showJackpot = true }
             "sheet" -> { delay(8000); selected = vm.missions.value.firstOrNull { it.isActive && it.hasLocation }?.id }
         }
         Log.i("PICTEST", "hud shown screen=${HudTest.screen}")
@@ -133,7 +145,7 @@ fun HudScreen(vm: MainViewModel, couple: Couple) {
 
     val active = missions.filter { it.isActive }
     val forMe = active.filter { it.assigneeUid == me }
-    val rep = missions.filter { it.assigneeUid == me && (it.status == MissionStatus.DONE || it.status == MissionStatus.REDEEMED) }.sumOf { it.points }
+    val myActive = if (giver) active else forMe
     fun rate(uid: String): Float {
         val done = missions.count { it.assigneeUid == uid && (it.status == MissionStatus.DONE || it.status == MissionStatus.REDEEMED) }
         val open = missions.count { it.assigneeUid == uid && it.isActive }
@@ -186,34 +198,38 @@ fun HudScreen(vm: MainViewModel, couple: Couple) {
                     HudSecondaryButton("Back") { picking = false; showNew = true }
                 }
             } else {
-                HelpBox(help, Modifier.align(Alignment.TopStart))
-                Box(Modifier.align(Alignment.TopEnd)) { TopRightStats(clock, rep, forMe.size) }
+                if (partnerSeen || vm.isDemo) HelpBox(help, Modifier.align(Alignment.TopStart))
+                Box(Modifier.align(Alignment.TopEnd)) { TopRightStats(clock, data.meter, LOVE_METER_MAX, myActive.size) { showJackpot = true } }
+                if (!partnerSeen && !vm.isDemo) {
+                    WaitingPanel(couple.id, Modifier.align(Alignment.TopStart).padding(top = 4.dp)) { shareCode(ctx, couple.id) }
+                } else if (!online && !vm.isDemo) {
+                    Text("OFFLINE • changes will sync", style = Hud.label(10, Hud.Red), modifier = Modifier.align(Alignment.TopCenter))
+                }
 
                 Column(Modifier.align(Alignment.BottomStart)) {
                     Radar(150.dp, style, location, heading, radarZoom, missions, me, partner, waypoint) {
                         radarZoom = when (radarZoom) { 14.5 -> 13.0; 13.0 -> 16.0; else -> 14.5 }
                     }
-                    StatBars(150.dp, rate(me), rate(couple.partner.uid), "You", couple.partner.name)
+                    LoveBar(150.dp, data.meter, LOVE_METER_MAX, data.pendingJackpots > 0) { showJackpot = true }
                 }
 
                 Column(Modifier.align(Alignment.BottomEnd), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.End) {
                     Box {
                         HudButton(Icons.Filled.Menu, "Menu") { menu = true }
                         HudMenu(
-                            menu, { menu = false }, style, sharing, repo?.isDemo == true,
-                            onStyle = vm::setMapStyle, onSharing = vm::setSharing,
-                            onCopyRules = { copy(ctx, "Firestore rules", FirebaseSetup.RULES) },
-                            onCopyCode = { FirebaseSetup.currentShareCode(ctx)?.let { copy(ctx, "Setup code", it) } },
-                            onUnpair = { confirmUnpair = true },
-                            onSignOut = { if (repo?.isDemo == true) vm.exitDemo() else repo?.signOut() },
+                            menu, { menu = false }, style, vm.isDemo, giver,
+                            onStyle = vm::setMapStyle,
+                            onShareCode = { shareCode(ctx, couple.id) },
+                            onJackpot = { showJackpot = true },
+                            onLeave = { confirmUnpair = true },
                         )
                     }
                     HudButton(Icons.Filled.MyLocation, "Recenter", tint = if (follow) Hud.Blue else Color.White) {
                         follow = true
                         location?.let { mainMap?.controller?.animateTo(org.osmdroid.util.GeoPoint(it.latitude, it.longitude), 15.5, 600L) }
                     }
-                    HudButton(Icons.AutoMirrored.Filled.List, "Mission log", badge = forMe.size + missions.count { it.status == MissionStatus.DONE && it.creatorUid == me && it.cashInMs != null }) { showLog = true }
-                    HudButton(Icons.Filled.Add, "New mission", tint = Hud.Gold) { draft = Draft(); showNew = true }
+                    HudButton(Icons.AutoMirrored.Filled.List, "Mission log", badge = if (giver) missions.count { it.status == MissionStatus.DONE && it.cashInMs != null } else forMe.size) { showLog = true }
+                    if (giver) HudButton(Icons.Filled.Add, "New mission", tint = Hud.Gold) { draft = Draft(); showNew = true }
                 }
 
                 here?.let { m ->
@@ -265,7 +281,12 @@ fun HudScreen(vm: MainViewModel, couple: Couple) {
         )
     }
 
-    if (showLog) MissionLog(missions, couple, vm::distanceTo, onOpen = { selected = it.id; showLog = false }, onNew = { showLog = false; draft = Draft(); showNew = true }, onClose = { showLog = false })
+    if (showLog) MissionLog(missions, couple, vm::distanceTo, onOpen = { selected = it.id; showLog = false }, onNew = if (giver) ({ showLog = false; draft = Draft(); showNew = true }) else null, onClose = { showLog = false })
+
+    if (showJackpot) JackpotDialog(
+        data, couple, onDismiss = { showJackpot = false },
+        onSetReward = vm::setJackpotReward, onClaim = vm::claimJackpot, onDeliver = vm::deliverJackpot,
+    )
 
     if (showNew) NewMissionDialog(
         draft, couple.partner.name, onDraft = { draft = it },
@@ -280,9 +301,9 @@ fun HudScreen(vm: MainViewModel, couple: Couple) {
 
     if (confirmUnpair) AlertDialog(
         onDismissRequest = { confirmUnpair = false },
-        title = { Text("Unpair from ${couple.partner.name}?") },
-        text = { Text("This deletes your shared link. Missions stay in Firestore but you won't see them until you pair again.") },
-        confirmButton = { TextButton({ confirmUnpair = false; vm.run({ unpair(couple.id) }) }) { Text("Unpair") } },
+        title = { Text(if (vm.isDemo) "Exit the demo?" else "Leave this crew?") },
+        text = { Text(if (vm.isDemo) "Back to the start screen." else "This phone forgets the crew and its missions. Rejoin later with the same code to get them back from ${couple.partner.name}'s phone.") },
+        confirmButton = { TextButton({ confirmUnpair = false; vm.leave() }) { Text(if (vm.isDemo) "Exit" else "Leave") } },
         dismissButton = { TextButton({ confirmUnpair = false }) { Text("Cancel") } },
     )
 
@@ -292,32 +313,36 @@ fun HudScreen(vm: MainViewModel, couple: Couple) {
             title = { Text("Something went wrong") },
             text = { Text(e) },
             confirmButton = { TextButton(vm::clearError) { Text("OK") } },
-            dismissButton = {
-                if (e.contains("rules")) TextButton({ copy(ctx, "Firestore rules", FirebaseSetup.RULES); vm.clearError() }) { Text("Copy rules") }
-            },
         )
     }
 }
 
 @Composable
 private fun HudMenu(
-    open: Boolean, onClose: () -> Unit, style: MapStyle, sharing: Boolean, demo: Boolean,
-    onStyle: (MapStyle) -> Unit, onSharing: (Boolean) -> Unit, onCopyRules: () -> Unit, onCopyCode: () -> Unit,
-    onUnpair: () -> Unit, onSignOut: () -> Unit,
+    open: Boolean, onClose: () -> Unit, style: MapStyle, demo: Boolean, giver: Boolean,
+    onStyle: (MapStyle) -> Unit, onShareCode: () -> Unit, onJackpot: () -> Unit, onLeave: () -> Unit,
 ) {
     DropdownMenu(open, onClose) {
         Text("MAP STYLE", style = Hud.label(11), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         MapStyle.entries.forEach { s ->
-            DropdownMenuItem({ Text((if (s == style) "● " else "○ ") + s.label) }, { onStyle(s); onClose() })
+            DropdownMenuItem({ Text((if (s == style) "\u25CF " else "\u25CB ") + s.label) }, { onStyle(s); onClose() })
         }
         HorizontalDivider()
-        DropdownMenuItem({ Text((if (sharing) "☑ " else "☐ ") + "Share my location with partner") }, { onSharing(!sharing); onClose() })
-        if (!demo) {
-            DropdownMenuItem({ Text("Copy Firestore rules") }, { onCopyRules(); onClose() })
-            if (!FirebaseSetup.baked) DropdownMenuItem({ Text("Copy setup code for partner") }, { onCopyCode(); onClose() })
-            DropdownMenuItem({ Text("Unpair") }, { onUnpair(); onClose() })
-        }
-        DropdownMenuItem({ Text(if (demo) "Exit demo" else "Log out") }, { onSignOut(); onClose() })
+        DropdownMenuItem({ Text(if (giver) "Love meter & big reward" else "Love meter") }, { onJackpot(); onClose() })
+        if (!demo) DropdownMenuItem({ Text("Share crew code") }, { onShareCode(); onClose() })
+        DropdownMenuItem({ Text(if (demo) "Exit demo" else "Leave crew") }, { onLeave(); onClose() })
+    }
+}
+
+@Composable
+private fun WaitingPanel(code: String, modifier: Modifier, onShare: () -> Unit) {
+    Column(
+        modifier.background(Color(0xE6000000), RoundedCornerShape(4.dp)).padding(12.dp),
+    ) {
+        Text("WAITING FOR YOUR PARTNER", style = Hud.label(11, Hud.Gold))
+        Text(CrewCode.pretty(code), style = Hud.display(22, Color.White), modifier = Modifier.padding(vertical = 4.dp))
+        Text("They pick their side, tap Join crew\nand type this code.", color = Hud.Dim, fontSize = 12.sp)
+        Text("SEND CODE", style = Hud.display(15, Color.Black), modifier = Modifier.padding(top = 8.dp).background(Hud.Gold, RoundedCornerShape(3.dp)).clickable(onClick = onShare).padding(horizontal = 10.dp, vertical = 4.dp))
     }
 }
 
