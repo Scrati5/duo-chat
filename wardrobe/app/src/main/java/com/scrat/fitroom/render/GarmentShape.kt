@@ -72,14 +72,15 @@ class GarmentShape(val w: Int, val h: Int, mask: BooleanArray) {
 
     /** Body (torso) half width in pixels at a row of a top: sleeves are excluded above the armpit. */
     fun torsoHalf(y: Int): Float {
-        val armpitHalf = max(torsoWidthBelow(armpitRow + 2), bodyWidthPx) / 2f
+        // with sleeves, rows near the underarm can still have the sleeve fused on: trust the body width below
+        val armpitHalf = (if (hasSleeves) min(torsoWidthBelow(armpitRow + 2), bodyWidthPx * 1.04f) else max(torsoWidthBelow(armpitRow + 2), bodyWidthPx)) / 2f
         if (y <= armpitRow) return armpitHalf
         return max(torsoWidthBelow(y) / 2f, 1f)
     }
 
     private fun torsoWidthBelow(y: Int): Float {
         val r = runs.getOrNull(y)?.maxByOrNull { it.w } ?: return bodyWidthPx
-        return r.w.toFloat()
+        return if (hasSleeves && y < sleeveBottomRow) min(r.w.toFloat(), bodyWidthPx * 1.15f) else r.w.toFloat()
     }
 
     /** The row pit-to-pit is measured on (an inch below the armpit). */
@@ -113,18 +114,29 @@ class GarmentShape(val w: Int, val h: Int, mask: BooleanArray) {
         }
     }
 
-    /** Angle of each sleeve from vertical (degrees): pivot to the centre of its outer end. 0 when sleeveless. */
-    private fun sleeveAngle0(side: Int): Float {
-        if (!hasSleeves) return 0f
+    /** Centre of the sleeve's root (middle of the armhole), as (distance from centre line, row). */
+    val sleeveRoot: Pair<Float, Float> get() = ((seamHalf + torsoHalf(armpitRow)) / 2f) to ((shoulderRow + armpitRow) / 2f)
+
+    /** Width of the armhole (seam to underarm), pixels. */
+    val armholePx: Float get() = kotlin.math.hypot(torsoHalf(armpitRow) - seamHalf, (armpitRow - shoulderRow).toFloat())
+
+    private val endCache = HashMap<Int, Pair<Float, Float>>()
+    /** Centre of the outer end (cuff) of a sleeve, as (distance from centre line, row). */
+    fun sleeveEnd(side: Int): Pair<Float, Float> = endCache.getOrPut(side) {
         var far = 0f
         forSleevePixels(side) { x, _ -> far = max(far, abs(x - centerX)) }
         val near = torsoHalf(armpitRow)
         val cut = near + (far - near) * 0.65f
-        val px = centerX + side * seamHalf
         var sx = 0.0; var sy = 0.0; var n = 0
-        forSleevePixels(side) { x, y -> if (abs(x - centerX) >= cut) { sx += (x - px) * side; sy += (y - shoulderRow); n++ } }
-        if (n == 0) return 0f
-        return Math.toDegrees(atan2(sx / n, max(1.0, sy / n))).toFloat().coerceIn(12f, 85f)
+        forSleevePixels(side) { x, y -> if (abs(x - centerX) >= cut) { sx += abs(x - centerX); sy += y; n++ } }
+        if (n == 0) sleeveRoot else (sx / n).toFloat() to (sy / n).toFloat()
+    }
+
+    /** Angle of each sleeve's axis from vertical (degrees): armhole centre to cuff centre. 0 when sleeveless. */
+    private fun sleeveAngle0(side: Int): Float {
+        if (!hasSleeves) return 0f
+        val rx = seamHalf; val ry = shoulderRow.toFloat(); val (ex, ey) = sleeveEnd(side)
+        return Math.toDegrees(atan2((ex - rx).toDouble(), max(1.0, (ey - ry).toDouble()))).toFloat().coerceIn(8f, 85f)
     }
 
     /** Longest sleeve reach from the pivot, in pixels. */

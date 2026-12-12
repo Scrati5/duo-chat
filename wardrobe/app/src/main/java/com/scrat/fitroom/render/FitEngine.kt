@@ -126,16 +126,19 @@ object FitEngine {
             }
         }
 
-        // sleeves: rotate from the flat-lay angle down to the avatar's arm angle
-        val pivotRow = s.shoulderRow.toFloat()
-        val sleeveRot = DoubleArray(2)
+        // sleeves: each sleeve's own axis (armhole centre -> cuff) is laid along the avatar's arm, starting at the
+        // shoulder joint; across the axis the fabric keeps its width unless that's narrower than the arm.
+        val rootX = s.seamHalf; val rootY = s.shoulderRow.toFloat() // shoulder seam = top outer edge of the arm
+        val armA = Math.toRadians(b.armAngleDeg.toDouble())
+        val dX = sin(armA).toFloat(); val dY = cos(armA).toFloat()
+        val mX = cos(armA).toFloat(); val mY = -sin(armA).toFloat()
+        val sleeveAx = FloatArray(2); val sleeveAy = FloatArray(2)
         for ((k, side) in intArrayOf(-1, 1).withIndex()) {
-            val a = s.sleeveAngle(side)
-            sleeveRot[k] = Math.toRadians((a - b.armAngleDeg).toDouble())
+            val phi = Math.toRadians(s.sleeveAngle(side).toDouble())
+            sleeveAx[k] = sin(phi).toFloat(); sleeveAy[k] = cos(phi).toFloat()
         }
-        val pivotDstY = dy(pivotRow)
-        val pivotJ = ((pivotRow - s.top) / s.height * ROWS).coerceIn(0f, ROWS.toFloat())
-        val pivotHalfVis = rowVis[pivotJ.toInt()] / 2f * (s.seamHalf / s.torsoHalf(s.armpitRow))
+        val armholeCm = s.armholePx * cmPx
+        val wrap = (b.upperArmW() * 1.12f / max(1f, armholeCm)).coerceIn(1f, 1.7f)
 
         val src = FloatArray((COLS + 1) * (ROWS + 1) * 2)
         val dst = FloatArray(src.size)
@@ -154,14 +157,15 @@ object FitEngine {
                 var y = dy(v)
                 if (s.hasSleeves && abs(off) > half * 0.9f && v < s.sleeveBottomRow + s.height * 0.05f) {
                     val k = if (side < 0) 0 else 1
-                    val rot = sleeveRot[k]
-                    val px = (abs(off) - s.seamHalf) * cmPx
-                    val py = (v - pivotRow) * cmPy
-                    val rx = (px * cos(rot) - py * sin(rot)).toFloat()
-                    val ry = (py * cos(rot) + px * sin(rot)).toFloat()
-                    val sx = side * (pivotHalfVis + max(rx, -pivotHalfVis * 0.6f))
-                    val sy = pivotDstY + ry
-                    val beyond = (abs(off) - half * 0.9f) / (half * 0.35f)
+                    val ax = sleeveAx[k]; val ay = sleeveAy[k]
+                    val qx = (abs(off) - rootX) * cmPx; val qy = (v - rootY) * cmPy
+                    val along = qx * ax + qy * ay
+                    val across = (qx * ay - qy * ax) * wrap   // + = upper/outer edge of the sleeve
+                    val ox0 = b.shoulderJointX + mX * b.upperArmW() * 0.4f - dX * 1.5f
+                    val oy0 = b.shoulderJointY + mY * b.upperArmW() * 0.4f - dY * 1.5f
+                    val sx = side * (ox0 + dX * along + mX * across)
+                    val sy = oy0 + dY * along + mY * across
+                    val beyond = (abs(off) - half * 0.9f) / (half * 0.3f)
                     val below = ((v - s.sleeveBottomRow) / (s.height * 0.05f)).coerceIn(0f, 1f)
                     val wgt = (beyond.coerceIn(0f, 1f) * (1f - below)).let { it * it * (3 - 2 * it) }
                     x = x + (sx - x) * wgt
