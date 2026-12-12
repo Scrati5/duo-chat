@@ -15,6 +15,12 @@ data class Run(val l: Int, val r: Int) { val w get() = r - l + 1; val c get() = 
 class GarmentShape(val w: Int, val h: Int, mask: BooleanArray) {
     val runs: Array<List<Run>> = Array(h) { y -> rowRuns(mask, y) }
     val top: Int = runs.indexOfFirst { it.isNotEmpty() }.coerceAtLeast(0)
+
+    private val topCol: IntArray by lazy {
+        IntArray(w) { x -> runs.indexOfFirst { rs -> rs.any { x in it.l..it.r } } }
+    }
+    /** First garment row at column [u], or null when the column is empty. */
+    fun topAt(u: Float): Int? = topCol.getOrNull(u.toInt().coerceIn(0, w - 1))?.takeIf { it >= 0 }
     val bottom: Int = runs.indexOfLast { it.isNotEmpty() }.coerceAtLeast(top)
     val left: Int = runs.filter { it.isNotEmpty() }.minOfOrNull { it.first().l } ?: 0
     val right: Int = runs.filter { it.isNotEmpty() }.maxOfOrNull { it.last().r } ?: (w - 1)

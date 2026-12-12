@@ -3,6 +3,7 @@ package com.scrat.fitroom.render
 import com.scrat.fitroom.data.Body
 import com.scrat.fitroom.data.Gender
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -142,6 +143,26 @@ class BodyModel(val body: Body, val gender: Gender) {
     fun armPoint(side: Int, along: Float): Pair<Float, Float> {
         val a = Math.toRadians(armAngleDeg.toDouble())
         return (side * (shoulderJointX + kotlin.math.sin(a).toFloat() * along)) to (shoulderJointY + kotlin.math.cos(a).toFloat() * along)
+    }
+
+    /** Height (y, cm) of the top of the skin silhouette at distance [x] from the centre line: neck slope,
+     *  shoulder, then the deltoid cap. Matches the outline HumanArt paints. Large when nothing is there. */
+    fun shoulderTopAt(x: Float): Float {
+        val ax = abs(x)
+        val p0x = neckW / 2f * 1.04f; val p0y = shoulderY - 4.2f
+        val p1x = neckW / 2f + (shoulderOuterW / 2f - neckW / 2f) * 0.5f; val p1y = shoulderY - 1.8f
+        val p2x = shoulderOuterW / 2f - 2.2f; val p2y = shoulderY - 0.4f
+        var y = when {
+            ax <= p0x -> p0y
+            ax <= p1x -> p0y + (p1y - p0y) * (ax - p0x) / max(0.01f, p1x - p0x)
+            ax <= p2x -> p1y + (p2y - p1y) * (ax - p1x) / max(0.01f, p2x - p1x)
+            else -> 1e4f
+        }
+        val u = upperArmW(); val jx = shoulderJointX; val jy = shoulderJointY
+        val rx = u * 0.56f; val ry = min(u * 0.62f, jy - shoulderY + 0.6f)
+        val dx = (ax - jx) / rx
+        if (dx > -1f && dx < 1f) y = min(y, jy - ry * kotlin.math.sqrt(1f - dx * dx))
+        return y
     }
 
     fun armWidthAt(along: Float): Float {

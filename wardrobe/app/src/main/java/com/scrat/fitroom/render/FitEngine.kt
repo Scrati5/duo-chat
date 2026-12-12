@@ -143,12 +143,8 @@ object FitEngine {
         val src = FloatArray((COLS + 1) * (ROWS + 1) * 2)
         val dst = FloatArray(src.size)
         val l = s.left.toFloat(); val r = s.right.toFloat()
-        var i = 0
-        for (j in 0..ROWS) {
-            val v = s.top + s.height * j / ROWS.toFloat()
-            for (c in 0..COLS) {
-                val u = l + (r - l) * c / COLS.toFloat()
-                src[i] = u; src[i + 1] = v
+        fun rowOf(v: Float) = ((v - s.top) / s.height * ROWS).roundToInt().coerceIn(0, ROWS)
+        fun place(u: Float, v: Float, j: Int): Pair<Float, Float> {
                 val off = u - s.centerX
                 val side = if (off < 0) -1 else 1
                 val half = rowHalfPx[j]
@@ -170,6 +166,34 @@ object FitEngine {
                     val wgt = (beyond.coerceIn(0f, 1f) * (1f - below)).let { it * it * (3 - 2 * it) }
                     x = x + (sx - x) * wgt
                     y = y + (sy - y) * wgt
+                }
+                return x to y
+        }
+        // The shoulder line: the garment's top edge is laid on the avatar's shoulders (neck slope + deltoid), so
+        // fabric neither floats above them nor lets skin show through; the correction fades out by the armpit.
+        val armpitV = s.armpitRow.toFloat()
+        val lift = FloatArray(COLS + 1)
+        for (c in 0..COLS) {
+            val u = l + (r - l) * c / COLS.toFloat()
+            val te = s.topAt(u) ?: continue
+            if (te >= armpitV) continue
+            val (xe, ye) = place(u, te.toFloat(), rowOf(te.toFloat()))
+            val target = b.shoulderTopAt(xe) - 0.4f
+            if (target > b.armpitY) continue
+            val neckW = ((abs(xe) - b.neckW * 0.45f) / (b.neckW * 0.25f)).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+            lift[c] = (target - ye).coerceIn(-6f, 3f) * neckW
+        }
+        var i = 0
+        for (j in 0..ROWS) {
+            val v = s.top + s.height * j / ROWS.toFloat()
+            for (c in 0..COLS) {
+                val u = l + (r - l) * c / COLS.toFloat()
+                src[i] = u; src[i + 1] = v
+                var (x, y) = place(u, v, j)
+                if (lift[c] != 0f && v < armpitV) {
+                    val te = s.topAt(u)?.toFloat() ?: s.top.toFloat()
+                    val tt = ((v - te) / max(1f, armpitV - te)).coerceIn(0f, 1f)
+                    y += lift[c] * (1f - tt * tt * (3 - 2 * tt))
                 }
                 // fabric hanging below the floor would pile up instead
                 if (y > b.ankleY) y = settle(y, b)

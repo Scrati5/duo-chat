@@ -113,7 +113,7 @@ fun liveData(): WardrobeData { val d by Store.data.collectAsState(); return d }
 @Composable
 fun LineupScreen(avatarId: String, face: Boolean) {
     val data = liveData()
-    val a = data.avatars[avatarId] ?: return
+    val a = data.avatar(avatarId) ?: return
     val outfit = data.outfit(avatarId)
     if (face) {
         AvatarView(a, outfit, data, Modifier.fillMaxSize(), crop = 0f to 0.3f)
