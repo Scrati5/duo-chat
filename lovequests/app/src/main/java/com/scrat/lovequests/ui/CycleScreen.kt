@@ -86,7 +86,7 @@ fun CycleScreen() {
                     Button(
                         onClick = { Repo.logPeriod(today) }, modifier = Modifier.weight(1f),
                         enabled = info.lastStart != today, shape = RoundedCornerShape(14.dp),
-                    ) { Text(if (info.lastStart == today) "Logged today" else "Period started today") }
+                    ) { Text(if (info.lastStart == today) "Logged today" else "Started today") }
                     OutlinedButton(
                         onClick = { pickDate(ctx) { Repo.logPeriod(it.toEpochDay()) } },
                         shape = RoundedCornerShape(14.dp),

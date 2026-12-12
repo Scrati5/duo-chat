@@ -10,7 +10,7 @@ shot 1-today-bloom today high 7
 shot 2-today-wilt today low 7
 shot 3-today-mid today mid 7
 shot 4-cycle cycle high 7
-adb shell input swipe 540 1800 540 700 400; sleep 2; adb exec-out screencap -p > shot-5-cycle-guide.png
+read W H < <(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1 | tr x " "); adb shell input swipe $((W/2)) $((H*85/100)) $((W/2)) $((H*20/100)) 500; sleep 2; adb exec-out screencap -p > shot-5-cycle-guide.png
 shot 6-library library high 7
 shot 7-her her high 7
 shot 8-settings settings high 7
