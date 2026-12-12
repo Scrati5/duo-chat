@@ -180,7 +180,7 @@ fun MissionLog(
 ) {
     val me = couple.me.uid
     var tab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("For me", "Posted", "Rewards", "History")
+    val tabs = listOf("Mine", "Posted", "Rewards", "Done")
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Hud.Bg).statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -196,7 +196,7 @@ fun MissionLog(
                 indicator = { pos -> TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(pos[tab]), color = Hud.Gold) },
             ) {
                 tabs.forEachIndexed { i, t ->
-                    Tab(tab == i, { tab = i }, text = { Text(t.uppercase(), fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1) })
+                    Tab(tab == i, { tab = i }, text = { Text(t.uppercase(), fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, softWrap = false) })
                 }
             }
             val list = when (tab) {

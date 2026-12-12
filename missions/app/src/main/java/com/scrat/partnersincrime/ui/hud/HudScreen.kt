@@ -210,7 +210,7 @@ fun HudScreen(vm: MainViewModel, couple: Couple) {
                     }
                     HudButton(Icons.Filled.MyLocation, "Recenter", tint = if (follow) Hud.Blue else Color.White) {
                         follow = true
-                        location?.let { mainMap?.controller?.animateTo(org.osmdroid.util.GeoPoint(it.latitude, it.longitude), 17.0, 600L) }
+                        location?.let { mainMap?.controller?.animateTo(org.osmdroid.util.GeoPoint(it.latitude, it.longitude), 15.5, 600L) }
                     }
                     HudButton(Icons.AutoMirrored.Filled.List, "Mission log", badge = forMe.size + missions.count { it.status == MissionStatus.DONE && it.creatorUid == me && it.cashInMs != null }) { showLog = true }
                     HudButton(Icons.Filled.Add, "New mission", tint = Hud.Gold) { draft = Draft(); showNew = true }

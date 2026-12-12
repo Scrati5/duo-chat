@@ -117,7 +117,7 @@ fun MainMap(
         MapView(ctx).apply {
             basics(style)
             setMultiTouchControls(true)
-            controller.setZoom(16.5)
+            controller.setZoom(15.5)
             controller.setCenter(GeoPoint(43.6532, -79.3832))
         }
     }
