@@ -29,6 +29,7 @@ sealed class Screen {
     data class Dress(val avatarId: String) : Screen()
     data class Edit(val avatarId: String, val tab: Int = 0) : Screen()
     data class Add(val avatarId: String, val demoPhoto: Boolean = false) : Screen()
+    data class Lineup(val avatarId: String, val face: Boolean = false) : Screen()
 }
 
 /** Units for showing measurements; stored per phone. */
@@ -47,6 +48,10 @@ fun AppRoot() {
             "edit" -> Screen.Edit("starter-f", 0)
             "hair" -> Screen.Edit("starter-m", 1)
             "add", "add2" -> Screen.Add("starter-m", demoPhoto = true)
+            "lineup" -> Screen.Lineup("starter-f")
+            "lineupm" -> Screen.Lineup("starter-m")
+            "face" -> Screen.Lineup("starter-f", face = true)
+            "facem" -> Screen.Lineup("starter-m", face = true)
             else -> Screen.Home
         })
     }
@@ -64,6 +69,7 @@ fun AppRoot() {
                 BackHandler { screen = Screen.Dress(s.avatarId) }
                 EditAvatarScreen(s.avatarId, s.tab, done = { screen = if (it) Screen.Home else Screen.Dress(s.avatarId) })
             }
+            is Screen.Lineup -> LineupScreen(s.avatarId, s.face)
             is Screen.Add -> {
                 BackHandler { screen = Screen.Dress(s.avatarId) }
                 AddGarmentScreen(s.avatarId, s.demoPhoto, done = { screen = Screen.Dress(s.avatarId) })
@@ -102,3 +108,23 @@ fun AvatarView(
 
 @Composable
 fun liveData(): WardrobeData { val d by Store.data.collectAsState(); return d }
+
+/** Demo/self-test: the same outfit on three body sizes side by side, or a close-up of the face. */
+@Composable
+fun LineupScreen(avatarId: String, face: Boolean) {
+    val data = liveData()
+    val a = data.avatars[avatarId] ?: return
+    val outfit = data.outfit(avatarId)
+    if (face) {
+        AvatarView(a, outfit, data, Modifier.fillMaxSize(), crop = 0f to 0.3f)
+        return
+    }
+    val g = a.gender
+    val sizes = listOf("XS" to a.body.heightCm - 10f, "M" to a.body.heightCm, "XXL" to a.body.heightCm + 12f)
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+        for ((letter, h) in sizes) {
+            val body = com.scrat.fitroom.data.SizeCharts.bodyFromLetter(letter, g, h)
+            AvatarView(a.copy(body = body, id = a.id + letter), outfit, data, Modifier.weight(1f).fillMaxSize(), scaleCmOverride = null)
+        }
+    }
+}

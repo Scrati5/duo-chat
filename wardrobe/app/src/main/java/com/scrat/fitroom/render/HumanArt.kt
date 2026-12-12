@@ -172,7 +172,7 @@ class HumanArt(private val c: Canvas, private val b: BodyModel, private val s: F
             val (jx, jy) = b.armPoint(side, 0f)
             val cap = (0..4).map { k ->
                 val t = Math.PI * (k / 4.0)
-                (jx - side * cos(t).toFloat() * u * 0.56f) to (jy - sin(t).toFloat() * u * 0.62f)
+                (jx - side * cos(t).toFloat() * u * 0.56f) to (jy - sin(t).toFloat() * min(u * 0.62f, jy - b.shoulderY + 0.6f))
             }
             val pts = cap + outer.drop(1) + inner.drop(1).reversed()
             val path = smooth(pts)
@@ -191,13 +191,13 @@ class HumanArt(private val c: Canvas, private val b: BodyModel, private val s: F
     private fun hand(side: Int, skin: Int) {
         val arm = b.body.armCm
         val hl = b.handLen
-        val ww = b.armWidthAt(arm) * 0.6f
+        val ww = b.armWidthAt(arm) * 0.5f
         val (wx, wy) = b.armPoint(side, arm - 0.5f)
         c.save(); c.rotate(-side * b.armAngleDeg * 0.7f, X(wx), Y(wy))
         val pts = listOf(
             wx - ww to wy, wx + ww to wy,
-            wx + ww * 1.15f to wy + hl * 0.45f, wx + ww * 0.95f to wy + hl * 0.85f, wx + ww * 0.4f to wy + hl,
-            wx - ww * 0.3f to wy + hl * 0.98f, wx - ww * 0.95f to wy + hl * 0.8f, wx - ww * 1.2f to wy + hl * 0.4f,
+            wx + ww * 1.12f to wy + hl * 0.4f, wx + ww * 0.85f to wy + hl * 0.8f, wx + ww * 0.35f to wy + hl,
+            wx - ww * 0.25f to wy + hl * 0.97f, wx - ww * 0.8f to wy + hl * 0.78f, wx - ww * 1.15f to wy + hl * 0.38f,
         )
         val path = smooth(pts)
         skinShape(path, shade(skin, 0.98f), rim = 1.0f, lightLeft = wx - ww, lightRight = wx + ww)

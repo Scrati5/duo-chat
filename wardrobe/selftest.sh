@@ -25,9 +25,13 @@ run 5-hair 8 --ez demo true --es screen hair
 run 6-cutout 25 --ez demo true --es screen add
 run 7-fit 9 --ez demo true --es screen fit
 run 8-addfit 25 --ez demo true --es screen add2
+run 9-lineup 9 --ez demo true --es screen lineup
+run 10-lineupm 9 --ez demo true --es screen lineupm
+run 11-face 8 --ez demo true --es screen face
+run 12-facem 8 --ez demo true --es screen facem
 grep -E "FITTEST|FITCUT|FITSYNC" logcat.txt | tee selftest.txt
 grep -E "FATAL|AndroidRuntime|SIGSEGV|libc" logcat.txt | tail -60 | tee fatal.txt
-for f in shot-*.png; do [ -f "$f" ] && { echo "SHOT-BEGIN $f"; base64 -w 0 "$f"; echo; echo "SHOT-END $f"; }; done
+for f in shot-*.png; do [ -f "$f" ] && { echo "SHOT-BEGIN $f"; base64 -w 4000 "$f"; echo; echo "SHOT-END $f"; }; done
 adb shell pidof $PKG || { echo "::error::app died"; tail -80 logcat.txt; exit 1; }
 grep -q "screen add PASSED" selftest.txt || { tail -80 logcat.txt; exit 1; }
 ! grep -q "FATAL EXCEPTION" fatal.txt
