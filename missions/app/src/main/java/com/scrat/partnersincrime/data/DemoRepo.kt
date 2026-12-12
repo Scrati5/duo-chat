@@ -67,6 +67,7 @@ class DemoRepo : Repo {
     )
 
     override suspend fun signIn(email: String, password: String) {}
+    override suspend fun signInWithGoogle(idToken: String) {}
     override suspend fun signUp(name: String, email: String, password: String) {}
     override suspend fun sendPasswordReset(email: String) {}
     override fun signOut() {}

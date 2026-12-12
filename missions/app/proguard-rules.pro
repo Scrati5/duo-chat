@@ -1,2 +1,4 @@
 -dontwarn org.osmdroid.**
 -keep class org.osmdroid.** { *; }
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }

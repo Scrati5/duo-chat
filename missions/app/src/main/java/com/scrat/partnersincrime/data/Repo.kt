@@ -18,6 +18,7 @@ interface Repo {
     fun presence(coupleId: String, uid: String): Flow<Presence?>
 
     suspend fun signIn(email: String, password: String)
+    suspend fun signInWithGoogle(idToken: String)
     suspend fun signUp(name: String, email: String, password: String)
     suspend fun sendPasswordReset(email: String)
     fun signOut()

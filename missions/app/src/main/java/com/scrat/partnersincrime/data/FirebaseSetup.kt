@@ -7,12 +7,12 @@ import com.google.firebase.FirebaseOptions
 import com.scrat.partnersincrime.BuildConfig
 import org.json.JSONObject
 
-data class FirebaseConfig(val apiKey: String, val appId: String, val projectId: String) {
+data class FirebaseConfig(val apiKey: String, val appId: String, val projectId: String, val webClientId: String = "") {
     fun toOptions(): FirebaseOptions = FirebaseOptions.Builder()
         .setApiKey(apiKey).setApplicationId(appId).setProjectId(projectId).build()
 
     fun toShareCode(): String {
-        val json = JSONObject().put("k", apiKey).put("a", appId).put("p", projectId).toString()
+        val json = JSONObject().put("k", apiKey).put("a", appId).put("p", projectId).put("w", webClientId).toString()
         return PREFIX + Base64.encodeToString(json.toByteArray(), Base64.NO_WRAP or Base64.URL_SAFE)
     }
 
@@ -31,7 +31,7 @@ object FirebaseSetup {
     fun initIfPossible(ctx: Context): Boolean {
         if (isReady(ctx)) return true
         val cfg = if (BuildConfig.FB_API_KEY.isNotEmpty()) {
-            FirebaseConfig(BuildConfig.FB_API_KEY, BuildConfig.FB_APP_ID, BuildConfig.FB_PROJECT_ID)
+            FirebaseConfig(BuildConfig.FB_API_KEY, BuildConfig.FB_APP_ID, BuildConfig.FB_PROJECT_ID, BuildConfig.FB_WEB_CLIENT_ID)
         } else {
             val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             FirebaseConfig(
@@ -51,6 +51,7 @@ object FirebaseSetup {
             if (!isReady(ctx)) FirebaseApp.initializeApp(ctx.applicationContext, cfg.toOptions())
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("apiKey", cfg.apiKey).putString("appId", cfg.appId).putString("projectId", cfg.projectId)
+                .putString("webClientId", cfg.webClientId)
                 .apply()
             null
         } catch (e: Exception) { e.message ?: "Couldn't start Firebase with that config." }
@@ -59,15 +60,27 @@ object FirebaseSetup {
     fun currentShareCode(ctx: Context): String? {
         if (!isReady(ctx)) return null
         val o = FirebaseApp.getInstance().options
-        return FirebaseConfig(o.apiKey, o.applicationId, o.projectId ?: return null).toShareCode()
+        return FirebaseConfig(o.apiKey, o.applicationId, o.projectId ?: return null, webClientId(ctx)).toShareCode()
     }
+
+    /** OAuth web client id for Google Sign-In: baked in, or from the pasted code/json. Empty if unknown. */
+    fun webClientId(ctx: Context): String = BuildConfig.FB_WEB_CLIENT_ID.ifEmpty {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("webClientId", "") ?: ""
+    }
+
+    fun setWebClientId(ctx: Context, id: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("webClientId", id.trim()).apply()
+    }
+
+    /** True when the build has a Firebase config inside it, so no setup screen is needed. */
+    val baked get() = BuildConfig.FB_API_KEY.isNotEmpty()
 
     fun parse(input: String): FirebaseConfig? = try {
         val prefix = listOf("pic1:", "duo1:").firstOrNull { input.startsWith(it) }
         if (prefix != null) {
             val raw = String(Base64.decode(input.removePrefix(prefix), Base64.NO_WRAP or Base64.URL_SAFE))
             val j = JSONObject(raw)
-            FirebaseConfig(j.getString("k"), j.getString("a"), j.getString("p"))
+            FirebaseConfig(j.getString("k"), j.getString("a"), j.getString("p"), j.optString("w", ""))
         } else {
             val j = JSONObject(input)
             val projectId = j.getJSONObject("project_info").getString("project_id")
@@ -78,10 +91,18 @@ object FirebaseSetup {
                 val pkg = c.getJSONObject("client_info").optJSONObject("android_client_info")?.optString("package_name")
                 if (pkg == "com.scrat.partnersincrime") chosen = c
             }
+            var web = ""
+            for (i in 0 until clients.length()) {
+                val oc = clients.getJSONObject(i).optJSONArray("oauth_client") ?: continue
+                for (k in 0 until oc.length()) {
+                    val o = oc.getJSONObject(k)
+                    if (o.optInt("client_type") == 3 && web.isEmpty()) web = o.getString("client_id")
+                }
+            }
             FirebaseConfig(
                 chosen.getJSONArray("api_key").getJSONObject(0).getString("current_key"),
                 chosen.getJSONObject("client_info").getString("mobilesdk_app_id"),
-                projectId,
+                projectId, web,
             )
         }
     } catch (e: Exception) { null }

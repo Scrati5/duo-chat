@@ -11,6 +11,7 @@ plugins {
 var fbApiKey = ""
 var fbAppId = ""
 var fbProjectId = ""
+var fbWebClientId = ""
 val gs = file("google-services.json")
 if (gs.exists()) {
     @Suppress("UNCHECKED_CAST")
@@ -23,6 +24,9 @@ if (gs.exists()) {
     } ?: clients.first()
     fbAppId = ((chosen["client_info"] as Map<String, Any?>)["mobilesdk_app_id"] as String)
     fbApiKey = (((chosen["api_key"] as List<Map<String, Any?>>).first())["current_key"] as String)
+    // Web OAuth client (type 3) is what Google Sign-In needs; it appears once the Google provider is enabled.
+    fbWebClientId = clients.flatMap { (it["oauth_client"] as List<Map<String, Any?>>?) ?: emptyList() }
+        .firstOrNull { (it["client_type"] as Number?)?.toInt() == 3 }?.get("client_id") as String? ?: ""
     println("Firebase config baked in for project $fbProjectId")
 }
 
@@ -39,6 +43,7 @@ android {
         buildConfigField("String", "FB_API_KEY", "\"$fbApiKey\"")
         buildConfigField("String", "FB_APP_ID", "\"$fbAppId\"")
         buildConfigField("String", "FB_PROJECT_ID", "\"$fbProjectId\"")
+        buildConfigField("String", "FB_WEB_CLIENT_ID", "\"$fbWebClientId\"")
     }
 
     signingConfigs {
@@ -100,6 +105,9 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     testImplementation("junit:junit:4.13.2")
 }

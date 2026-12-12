@@ -2,6 +2,7 @@ package com.scrat.partnersincrime.data
 
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -75,6 +76,13 @@ class FirestoreRepo : Repo {
         val user = auth.signInWithEmailAndPassword(email.trim(), password).await().user ?: error("Sign in failed")
         val doc = db.collection("users").document(user.uid).get().await()
         if (!doc.exists()) writeProfile(user.uid, user.displayName ?: email.substringBefore('@'), email.trim())
+    }
+
+    override suspend fun signInWithGoogle(idToken: String) {
+        val user = auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await().user
+            ?: error("Google sign-in failed")
+        val doc = db.collection("users").document(user.uid).get().await()
+        if (!doc.exists()) writeProfile(user.uid, user.displayName ?: (user.email ?: "Me").substringBefore('@'), user.email ?: "")
     }
 
     override suspend fun signUp(name: String, email: String, password: String) {

@@ -118,6 +118,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _repo.value = if (FirebaseSetup.isReady(getApplication())) FirestoreRepo() else null
     }
 
+    /** Back to the setup screen (only reachable when no config is baked into the build). */
+    fun resetSetup() {
+        prefs.edit().putBoolean("demo", false).apply()
+        getApplication<Application>().getSharedPreferences("firebase_setup", Context.MODE_PRIVATE).edit().clear().apply()
+        _repo.value = null
+    }
+
     fun applySetup(code: String): String? {
         val err = FirebaseSetup.apply(getApplication(), code)
         if (err == null) { prefs.edit().putBoolean("demo", false).apply(); _repo.value = FirestoreRepo() }
