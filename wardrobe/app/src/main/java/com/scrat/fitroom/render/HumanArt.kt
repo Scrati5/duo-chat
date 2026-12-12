@@ -82,7 +82,8 @@ class HumanArt(private val c: Canvas, private val b: BodyModel, private val s: F
         val sh = shadowOf(skin)
         // torso + legs as one silhouette
         val right = ArrayList<Pair<Float, Float>>()
-        right += b.neckW / 2f to b.chinY - 1.5f
+        right += b.neckW / 2f * 0.84f to b.chinY - 1.5f
+        right += b.neckW / 2f * 0.88f to (b.chinY + b.shoulderY) / 2f - 1.5f
         right += b.neckW / 2f * 1.04f to b.shoulderY - 4.2f
         right += b.neckW / 2f + (b.shoulderOuterW / 2f - b.neckW / 2f) * 0.5f to b.shoulderY - 1.8f
         right += b.shoulderOuterW / 2f - 2.2f to b.shoulderY - 0.4f

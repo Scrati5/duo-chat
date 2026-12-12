@@ -157,8 +157,8 @@ object FitEngine {
                     val qx = (abs(off) - rootX) * cmPx; val qy = (v - rootY) * cmPy
                     val along = qx * ax + qy * ay
                     val across = (qx * ay - qy * ax) * wrap   // + = upper/outer edge of the sleeve
-                    val ox0 = b.shoulderJointX + mX * b.upperArmW() * 0.4f - dX * 1.5f
-                    val oy0 = b.shoulderJointY + mY * b.upperArmW() * 0.4f - dY * 1.5f
+                    val ox0 = b.shoulderJointX + mX * b.upperArmW() * 0.6f - dX * 1.5f
+                    val oy0 = b.shoulderJointY + mY * b.upperArmW() * 0.6f - dY * 1.5f
                     val sx = side * (ox0 + dX * along + mX * across)
                     val sy = oy0 + dY * along + mY * across
                     val beyond = (abs(off) - half * 0.9f) / (half * 0.3f)

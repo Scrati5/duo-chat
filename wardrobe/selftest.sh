@@ -7,6 +7,7 @@ adb install -r "$APK" || exit 1
 adb logcat -c
 (adb logcat -v time > logcat.txt 2>&1 &)
 shot() {
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
   adb shell screencap -p /sdcard/shot.png && adb pull /sdcard/shot.png "$1" >/dev/null 2>&1 || echo "screenshot $1 failed"
 }
 run() { # name extras... wait
