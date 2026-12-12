@@ -39,13 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.scrat.partnersincrime.data.FirebaseSetup
 import com.scrat.partnersincrime.data.PairState
-import com.scrat.partnersincrime.data.GoogleSignIn
+import com.scrat.partnersincrime.data.Usernames
 import com.scrat.partnersincrime.ui.hud.HudScreen
 import com.scrat.partnersincrime.ui.missions.HudPrimaryButton
 import com.scrat.partnersincrime.ui.missions.HudSecondaryButton
@@ -127,56 +128,38 @@ private fun SetupScreen(vm: MainViewModel) {
 @Composable
 private fun AuthScreen(vm: MainViewModel) {
     val repo by vm.repo.collectAsState()
-    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var useEmail by remember { mutableStateOf(false) }
     var signUp by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
+    var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
+    var pass2 by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
-    val webClientId = FirebaseSetup.webClientId(ctx)
     Screen {
         Spacer(Modifier.height(24.dp))
-        Title("Sign in to link up with your partner.")
-        HudPrimaryButton(if (busy) "..." else "Sign in with Google", enabled = !busy && webClientId.isNotEmpty()) {
+        Title(if (signUp) "Create your player" else "Log in")
+        OutlinedTextField(
+            user, { user = it.replace(" ", "").take(20); msg = null }, Modifier.fillMaxWidth(),
+            label = { Text("Username") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+        )
+        OutlinedTextField(pass, { pass = it; msg = null }, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        if (signUp) OutlinedTextField(pass2, { pass2 = it; msg = null }, Modifier.fillMaxWidth(), label = { Text("Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        msg?.let { Text(it, color = Hud.Red, fontSize = 13.sp) }
+        HudPrimaryButton(if (busy) "..." else if (signUp) "Create account" else "Log in", enabled = !busy && user.length >= 3 && pass.isNotEmpty()) {
+            if (signUp) {
+                Usernames.problem(Usernames.clean(user))?.let { msg = it; return@HudPrimaryButton }
+                if (pass.length < 6) { msg = "Password needs at least 6 characters."; return@HudPrimaryButton }
+                if (pass != pass2) { msg = "Passwords don't match."; return@HudPrimaryButton }
+            }
             busy = true; msg = null
             scope.launch {
-                msg = try {
-                    val token = GoogleSignIn.idToken(ctx, webClientId)
-                    if (token != null) repo?.signInWithGoogle(token)
-                    null
-                } catch (e: Exception) { GoogleSignIn.explain(e) }
+                try { if (signUp) repo?.signUp(user, pass) else repo?.signIn(user, pass) } catch (e: Exception) { msg = e.message }
                 busy = false
             }
         }
-        if (webClientId.isEmpty()) {
-            Text(
-                "Google sign-in isn't set up in this Firebase project yet. Enable the Google provider, add the app's SHA-1, " +
-                    "then paste the new google-services.json on the setup screen (or rebuild with it).",
-                color = Hud.Dim, fontSize = 13.sp,
-            )
-        }
-        msg?.let { Text(it, color = Hud.Red, fontSize = 13.sp) }
-        TextButton({ useEmail = !useEmail; msg = null }) { Text(if (useEmail) "Hide email sign-in" else "Use email instead", color = Hud.Blue) }
-        if (useEmail) {
-            if (signUp) OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Your name") }, singleLine = true)
-            OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
-            OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth(), label = { Text("Password (6+ characters)") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-            HudSecondaryButton(if (signUp) "Sign up" else "Sign in with email") {
-                if (busy || email.isBlank() || pass.length < 6 || (signUp && name.isBlank())) { msg = "Fill in all fields (password 6+ characters)."; return@HudSecondaryButton }
-                busy = true; msg = null
-                scope.launch {
-                    try { if (signUp) repo?.signUp(name, email, pass) else repo?.signIn(email, pass) } catch (e: Exception) { msg = e.message }
-                    busy = false
-                }
-            }
-            TextButton({ signUp = !signUp; msg = null }) { Text(if (signUp) "Have an account? Sign in" else "New here? Create an account", color = Hud.Blue) }
-            if (!signUp) TextButton({
-                scope.launch { msg = try { repo?.sendPasswordReset(email); "Reset email sent." } catch (e: Exception) { e.message } }
-            }) { Text("Forgot password", color = Hud.Dim) }
-        }
+        TextButton({ signUp = !signUp; msg = null }) { Text(if (signUp) "Have an account? Log in" else "New here? Create an account", color = Hud.Blue) }
+        if (signUp) Text("There's no email, so write your password down: it can't be reset from the app.", color = Hud.Dim, fontSize = 12.sp)
         if (!FirebaseSetup.baked) TextButton({ vm.resetSetup() }) { Text("Change backend", color = Hud.Dim) }
     }
 }
@@ -192,15 +175,15 @@ private fun PairScreen(vm: MainViewModel, st: PairState.Unpaired) {
     Screen {
         Spacer(Modifier.height(24.dp))
         Title("Recruit your partner")
-        Text("Signed in as ${st.me.name} (${st.me.email}).", color = Hud.Dim, fontSize = 14.sp)
+        Text("Logged in as ${st.me.name}.", color = Hud.Dim, fontSize = 14.sp)
         Text(
-            "Have your partner install the app and sign in once (Google or email), then enter the email they used. " +
+            "Have your partner install the app and create their account, then enter their username here. " +
                 "Only one of you needs to do this.",
             color = Hud.Text, fontSize = 15.sp,
         )
-        OutlinedTextField(email, { email = it; msg = null }, Modifier.fillMaxWidth(), label = { Text("Partner's email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+        OutlinedTextField(email, { email = it.replace(" ", ""); msg = null }, Modifier.fillMaxWidth(), label = { Text("Partner's username") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false))
         msg?.let { Text(it, color = Hud.Red, fontSize = 13.sp) }
-        HudPrimaryButton(if (busy) "..." else "Pair up", enabled = !busy && email.contains('@')) {
+        HudPrimaryButton(if (busy) "..." else "Pair up", enabled = !busy && email.length >= 3) {
             busy = true
             scope.launch {
                 try { repo?.pairWith(st.me, email) } catch (e: Exception) {
@@ -209,9 +192,9 @@ private fun PairScreen(vm: MainViewModel, st: PairState.Unpaired) {
                 busy = false
             }
         }
-        HudSecondaryButton("Copy setup code for partner") { FirebaseSetup.currentShareCode(ctx)?.let { copyText(ctx, "Setup code", it) } }
+        if (!FirebaseSetup.baked) HudSecondaryButton("Copy setup code for partner") { FirebaseSetup.currentShareCode(ctx)?.let { copyText(ctx, "Setup code", it) } }
         TextButton({ copyText(ctx, "Firestore rules", FirebaseSetup.RULES) }) { Text("Copy Firestore rules", color = Hud.Blue) }
-        TextButton({ repo?.signOut() }) { Text("Sign out", color = Hud.Dim) }
+        TextButton({ repo?.signOut() }) { Text("Log out", color = Hud.Dim) }
     }
 }
 

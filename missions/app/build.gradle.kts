@@ -12,7 +12,7 @@ var fbApiKey = ""
 var fbAppId = ""
 var fbProjectId = ""
 var fbWebClientId = ""
-val gs = file("google-services.json")
+val gs = listOf(file("google-services.json"), file("../firebase/google-services.json")).firstOrNull { it.exists() } ?: file("google-services.json")
 if (gs.exists()) {
     @Suppress("UNCHECKED_CAST")
     val j = JsonSlurper().parseText(gs.readText()) as Map<String, Any?>
@@ -105,9 +105,6 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
-    implementation("androidx.credentials:credentials:1.3.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     testImplementation("junit:junit:4.13.2")
 }

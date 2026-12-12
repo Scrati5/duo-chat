@@ -2,7 +2,6 @@ package com.scrat.partnersincrime.data
 
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -27,7 +26,7 @@ class FirestoreRepo : Repo {
 
     private fun myProfile(): Profile {
         val u = auth.currentUser!!
-        return Profile(u.uid, u.displayName?.takeIf { it.isNotBlank() } ?: (u.email ?: "Me").substringBefore('@'), u.email ?: "")
+        return Profile(u.uid, u.displayName?.takeIf { it.isNotBlank() } ?: (u.email ?: "me").substringBefore('@'), u.email ?: "")
     }
 
     override fun pairState(uid: String): Flow<PairState> = callbackFlow {
@@ -72,50 +71,49 @@ class FirestoreRepo : Repo {
         awaitClose { reg.remove() }
     }
 
-    override suspend fun signIn(email: String, password: String) {
-        val user = auth.signInWithEmailAndPassword(email.trim(), password).await().user ?: error("Sign in failed")
+    override suspend fun signIn(username: String, password: String) {
+        val u = Usernames.clean(username)
+        val user = try {
+            auth.signInWithEmailAndPassword(Usernames.toEmail(u), password).await().user ?: error("Sign in failed")
+        } catch (e: Exception) { throw Exception(Usernames.explain(e)) }
         val doc = db.collection("users").document(user.uid).get().await()
-        if (!doc.exists()) writeProfile(user.uid, user.displayName ?: email.substringBefore('@'), email.trim())
+        if (!doc.exists()) writeProfile(user.uid, u)
     }
 
-    override suspend fun signInWithGoogle(idToken: String) {
-        val user = auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await().user
-            ?: error("Google sign-in failed")
-        val doc = db.collection("users").document(user.uid).get().await()
-        if (!doc.exists()) writeProfile(user.uid, user.displayName ?: (user.email ?: "Me").substringBefore('@'), user.email ?: "")
+    override suspend fun signUp(username: String, password: String) {
+        val u = Usernames.clean(username)
+        Usernames.problem(u)?.let { error(it) }
+        val user = try {
+            auth.createUserWithEmailAndPassword(Usernames.toEmail(u), password).await().user ?: error("Sign up failed")
+        } catch (e: Exception) { throw Exception(Usernames.explain(e)) }
+        user.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(u).build()).await()
+        writeProfile(user.uid, u)
     }
 
-    override suspend fun signUp(name: String, email: String, password: String) {
-        val user = auth.createUserWithEmailAndPassword(email.trim(), password).await().user ?: error("Sign up failed")
-        user.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name.trim()).build()).await()
-        writeProfile(user.uid, name.trim(), email.trim())
-    }
-
-    override suspend fun sendPasswordReset(email: String) { auth.sendPasswordResetEmail(email.trim()).await() }
     override fun signOut() = auth.signOut()
 
-    // Same users/{uid} shape as the Duo app, so accounts are shared between the two.
-    private suspend fun writeProfile(uid: String, name: String, email: String) {
+    private suspend fun writeProfile(uid: String, username: String) {
         db.collection("users").document(uid).set(
             mapOf(
-                "uid" to uid, "displayName" to name, "email" to email, "emailLower" to email.lowercase(),
+                "uid" to uid, "displayName" to username, "username" to username,
+                "email" to Usernames.toEmail(username), "emailLower" to Usernames.toEmail(username),
                 "createdAt" to FieldValue.serverTimestamp(),
             ),
             SetOptions.merge(),
         ).await()
     }
 
-    override suspend fun pairWith(me: Profile, partnerEmail: String) {
-        val q = db.collection("users").whereEqualTo("emailLower", partnerEmail.trim().lowercase()).limit(1).get().await()
-        val p = q.documents.firstOrNull() ?: error("No account with that email yet. Ask them to install the app and sign up first.")
-        if (p.id == me.uid) error("That's your own email.")
-        val partnerName = p.getString("displayName") ?: partnerEmail.substringBefore('@')
+    override suspend fun pairWith(me: Profile, partnerUsername: String) {
+        val u = Usernames.clean(partnerUsername)
+        val q = db.collection("users").whereEqualTo("username", u).limit(1).get().await()
+        val p = q.documents.firstOrNull() ?: error("No player called \"$u\" yet. Ask them to create their account first.")
+        if (p.id == me.uid) error("That's your own username.")
         val id = pairId(me.uid, p.id)
         db.collection("couples").document(id).set(
             mapOf(
                 "participants" to listOf(me.uid, p.id),
-                "names" to mapOf(me.uid to me.name, p.id to partnerName),
-                "emails" to mapOf(me.uid to me.email, p.id to (p.getString("email") ?: partnerEmail.trim())),
+                "names" to mapOf(me.uid to me.name, p.id to (p.getString("displayName") ?: u)),
+                "emails" to mapOf(me.uid to me.email, p.id to (p.getString("email") ?: "")),
                 "createdAt" to FieldValue.serverTimestamp(),
             ),
             SetOptions.merge(),

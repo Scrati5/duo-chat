@@ -17,13 +17,11 @@ interface Repo {
     fun missions(coupleId: String): Flow<List<Mission>>
     fun presence(coupleId: String, uid: String): Flow<Presence?>
 
-    suspend fun signIn(email: String, password: String)
-    suspend fun signInWithGoogle(idToken: String)
-    suspend fun signUp(name: String, email: String, password: String)
-    suspend fun sendPasswordReset(email: String)
+    suspend fun signIn(username: String, password: String)
+    suspend fun signUp(username: String, password: String)
     fun signOut()
 
-    suspend fun pairWith(me: Profile, partnerEmail: String)
+    suspend fun pairWith(me: Profile, partnerUsername: String)
     suspend fun unpair(coupleId: String)
 
     suspend fun createMission(couple: Couple, m: NewMission)

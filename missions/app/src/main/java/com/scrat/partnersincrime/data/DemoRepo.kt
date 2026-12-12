@@ -66,12 +66,10 @@ class DemoRepo : Repo {
         null, MissionStatus.ACTIVE, created, null, null, null,
     )
 
-    override suspend fun signIn(email: String, password: String) {}
-    override suspend fun signInWithGoogle(idToken: String) {}
-    override suspend fun signUp(name: String, email: String, password: String) {}
-    override suspend fun sendPasswordReset(email: String) {}
+    override suspend fun signIn(username: String, password: String) {}
+    override suspend fun signUp(username: String, password: String) {}
     override fun signOut() {}
-    override suspend fun pairWith(me: Profile, partnerEmail: String) {}
+    override suspend fun pairWith(me: Profile, partnerUsername: String) {}
     override suspend fun unpair(coupleId: String) {}
 
     override suspend fun createMission(couple: Couple, m: NewMission) {

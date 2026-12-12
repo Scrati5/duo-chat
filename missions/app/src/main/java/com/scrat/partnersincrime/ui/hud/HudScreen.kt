@@ -314,10 +314,10 @@ private fun HudMenu(
         DropdownMenuItem({ Text((if (sharing) "☑ " else "☐ ") + "Share my location with partner") }, { onSharing(!sharing); onClose() })
         if (!demo) {
             DropdownMenuItem({ Text("Copy Firestore rules") }, { onCopyRules(); onClose() })
-            DropdownMenuItem({ Text("Copy setup code for partner") }, { onCopyCode(); onClose() })
+            if (!FirebaseSetup.baked) DropdownMenuItem({ Text("Copy setup code for partner") }, { onCopyCode(); onClose() })
             DropdownMenuItem({ Text("Unpair") }, { onUnpair(); onClose() })
         }
-        DropdownMenuItem({ Text(if (demo) "Exit demo" else "Sign out") }, { onSignOut(); onClose() })
+        DropdownMenuItem({ Text(if (demo) "Exit demo" else "Log out") }, { onSignOut(); onClose() })
     }
 }
 
