@@ -52,9 +52,11 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: BountyBoard-apk
+      - run: cp taskstore/selftest.sh .
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -66,28 +68,7 @@ jobs:
           arch: x86_64
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            P=com.scrat.bountyboard
-            adb install -r BountyBoard.apk
-            adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-            adb logcat -c
-            adb shell am start -W -n $P/.MainActivity ; sleep 6 ; adb exec-out screencap -p > shot-0-start.png
-            shot() { adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --ez demo true --es role $2 --es screen $3; sleep $4; adb exec-out screencap -p > shot-$1.png; }
-            shot 1-earner-tasks earner tasks 8
-            shot 2-earner-store earner store 8
-            shot 3-earner-buy earner buy 8
-            shot 4-earner-wallet earner wallet 8
-            shot 5-boss-tasks boss tasks 8
-            shot 6-boss-store boss store 8
-            shot 7-boss-newtask boss newtask 8
-            shot 8-boss-newitem boss newitem 8
-            shot 9-settings boss settings 8
-            adb logcat -d | grep -E "BNTYTEST" | tee selftest.txt
-            adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 | tee fatal.txt
-            for f in shot-*.png; do echo "SHOT-BEGIN $f"; base64 -w 0 $f; echo; echo "SHOT-END $f"; done
-            adb shell pidof $P || { echo "::error::app died"; exit 1; }
-            grep -q "screen settings shown" selftest.txt
-            ! grep -q "FATAL EXCEPTION" fatal.txt
+          script: bash selftest.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
