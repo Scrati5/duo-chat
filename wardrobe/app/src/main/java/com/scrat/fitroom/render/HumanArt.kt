@@ -271,7 +271,7 @@ class HumanArt(private val c: Canvas, private val b: BodyModel, private val s: F
         )
         val face = smooth(headPts)
         // shadow the head casts on the neck
-        c.save(); softBlob(0f, hh + 1.2f, b.neckW * 0.55f, 1.6f, withA(sh, 150), 0.9f); c.restore()
+        c.save(); softBlob(0f, hh + 1.0f, b.neckW * 0.36f, 1.4f, withA(sh, 150), 0.9f); c.restore()
         skinShape(face, skin, rim = 1.8f, lightLeft = -hw, lightRight = hw)
         c.save(); c.clipPath(face)
         val ey = hh * 0.52f; val ex = hw * 0.4f
