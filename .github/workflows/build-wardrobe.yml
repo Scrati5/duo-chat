@@ -60,6 +60,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: FitRoom-apk
@@ -73,44 +74,12 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          disable-animations: true
+          disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            adb install -r FitRoom.apk
-            adb logcat -c
-            adb shell am start -W -n com.scrat.fitroom/.MainActivity
-            sleep 6
-            adb exec-out screencap -p > shot-0-start.png
-            adb shell am force-stop com.scrat.fitroom
-            adb shell am start -W -n com.scrat.fitroom/.MainActivity --ez demo true --es screen home
-            sleep 9
-            adb exec-out screencap -p > shot-1-home.png
-            adb shell am force-stop com.scrat.fitroom
-            adb shell am start -W -n com.scrat.fitroom/.MainActivity --ez demo true --es screen dress
-            sleep 9
-            adb exec-out screencap -p > shot-2-dress-her.png
-            adb shell am force-stop com.scrat.fitroom
-            adb shell am start -W -n com.scrat.fitroom/.MainActivity --ez demo true --es screen dressm
-            sleep 9
-            adb exec-out screencap -p > shot-3-dress-him.png
-            adb shell am force-stop com.scrat.fitroom
-            adb shell am start -W -n com.scrat.fitroom/.MainActivity --ez demo true --es screen edit
-            sleep 8
-            adb exec-out screencap -p > shot-4-edit.png
-            adb shell am force-stop com.scrat.fitroom
-            adb shell am start -W -n com.scrat.fitroom/.MainActivity --ez demo true --es screen hair
-            sleep 8
-            adb exec-out screencap -p > shot-5-hair.png
-            adb shell am force-stop com.scrat.fitroom
-            adb shell am start -W -n com.scrat.fitroom/.MainActivity --ez demo true --es screen add
-            sleep 25
-            adb exec-out screencap -p > shot-6-cutout.png
-            adb logcat -d | grep -E "FITTEST|FITCUT" | tee selftest.txt
-            adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 | tee fatal.txt
-            for f in shot-*.png; do echo "SHOT-BEGIN $f"; base64 -w 0 $f; echo; echo "SHOT-END $f"; done
-            adb shell pidof com.scrat.fitroom || { echo "::error::app died"; exit 1; }
-            grep -q "screen add PASSED" selftest.txt
-            ! grep -q "FATAL EXCEPTION" fatal.txt
+          script: bash wardrobe/selftest.sh FitRoom.apk
+      - name: Emulator log tail
+        if: always()
+        run: tail -150 logcat.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -118,6 +87,7 @@ jobs:
           path: |
             selftest.txt
             fatal.txt
+            logcat.txt
             shot-*.png
 
   publish:
