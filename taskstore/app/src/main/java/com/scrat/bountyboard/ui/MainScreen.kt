@@ -74,6 +74,7 @@ sealed interface Dlg {
     data class Reject(val claimId: String) : Dlg
     data class Refund(val purchaseId: String) : Dlg
     data object Settings : Dlg
+    data class Gift(val purchaseId: String, val autoOpen: Boolean = false) : Dlg
 }
 
 @Composable
@@ -96,6 +97,7 @@ fun MainScreen(role: Role) {
             "newitem" -> { tab = 1; dlg = Dlg.EditItem(null) }
             "buy" -> { tab = 1; board.liveItems.firstOrNull { board.canAfford(it) }?.let { dlg = Dlg.Buy(it) } }
             "settings" -> dlg = Dlg.Settings
+            "gift", "reveal" -> { tab = 1; board.gifts.firstOrNull { it.openedMs == null }?.let { dlg = Dlg.Gift(it.id, DemoHooks.screen == "reveal") } }
         }
         if (DemoHooks.screen != null) Log.i("BNTYTEST", "screen ${DemoHooks.screen} shown balance=${board.balance}")
         DemoHooks.screen = null
@@ -145,6 +147,7 @@ fun MainScreen(role: Role) {
         is Dlg.Reject -> board.claims[d.claimId]?.let { RejectDialog(it) { dlg = null } }
         is Dlg.Refund -> board.purchases[d.purchaseId]?.let { RefundDialog(it, board.shared) { dlg = null } }
         Dlg.Settings -> SettingsDialog(board, role, code ?: "") { dlg = null }
+        is Dlg.Gift -> board.purchases[d.purchaseId]?.let { GiftDialog(it, board, d.autoOpen) { dlg = null } }
     }
 }
 

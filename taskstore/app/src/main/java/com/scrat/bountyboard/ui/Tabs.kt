@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -177,6 +179,11 @@ fun StoreTab(board: Board, role: Role, open: (Dlg) -> Unit) {
             }
             items(pending, key = { "p" + it.id }, span = { GridItemSpan(2) }) { p -> PurchaseRow(board, p, role, open) }
         }
+        if (role == Role.EARNER && board.gifts.isNotEmpty()) {
+            val unopened = board.gifts.count { it.openedMs == null }
+            item(span = { GridItemSpan(2) }) { Section("Your secret gifts", unopened, C.Purple) }
+            items(board.gifts, key = { "g" + it.id }) { g -> GiftTile(board, g) { open(Dlg.Gift(g.id)) } }
+        }
         item(span = { GridItemSpan(2) }) { Section("Store") }
         val items = board.liveItems
         if (items.isEmpty()) item(span = { GridItemSpan(2) }) {
@@ -187,10 +194,17 @@ fun StoreTab(board: Board, role: Role, open: (Dlg) -> Unit) {
             val inStock = board.inStock(i)
             val afford = board.canAfford(i)
             Panel(Modifier.alpha(if (inStock) 1f else 0.5f), onClick = if (role == Role.BOSS) ({ open(Dlg.EditItem(i)) }) else null) {
-                Box(Modifier.fillMaxWidth().height(70.dp).background(C.Panel2, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                    Text(i.emoji, fontSize = 38.sp)
+                Box(Modifier.fillMaxWidth().height(70.dp).background(C.Panel2, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                    when {
+                        i.secret && role == Role.BOSS -> {
+                            PhotoImage(i.photoId, Modifier.fillMaxWidth().height(70.dp)) { Text("🎁", fontSize = 38.sp) }
+                            Box(Modifier.align(Alignment.TopStart).padding(4.dp)) { Tag("🔒 Secret", C.Purple) }
+                        }
+                        i.secret -> GiftBox(62.dp)
+                        else -> Text(i.emoji, fontSize = 38.sp)
+                    }
                 }
-                Text(i.name, color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                Text(if (i.secret && role == Role.EARNER) "Secret reward" else i.name, color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 8.dp))
                 if (i.desc.isNotBlank()) Text(i.desc, color = C.Dim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -212,7 +226,7 @@ fun StoreTab(board: Board, role: Role, open: (Dlg) -> Unit) {
                 }
             }
         }
-        val history = board.purchases.values.filter { it.status != BuyStatus.PENDING }.sortedByDescending { it.doneMs ?: it.createdMs }.take(15)
+        val history = board.purchases.values.filter { it.status != BuyStatus.PENDING && !(it.secret && role == Role.EARNER) }.sortedByDescending { it.doneMs ?: it.createdMs }.take(15)
         if (history.isNotEmpty()) {
             item(span = { GridItemSpan(2) }) { Section("Past orders") }
             items(history, key = { "h" + it.id }, span = { GridItemSpan(2) }) { p -> PurchaseRow(board, p, role, open) }
@@ -231,11 +245,13 @@ private fun PurchaseRow(board: Board, p: Purchase, role: Role, open: (Dlg) -> Un
                 Text(p.name, color = C.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 val who = board.nameOf(Role.EARNER)
                 Text(
-                    when (p.status) {
+                    when {
+                        p.secret && p.status == BuyStatus.DELIVERED -> "🎁 Secret · " + (p.openedMs?.let { "opened ${ago(it)}" } ?: "bought ${ago(p.createdMs)}, not opened yet")
+                        else -> when (p.status) {
                         BuyStatus.DELIVERED -> "Delivered ${ago(p.doneMs ?: p.createdMs)}"
                         BuyStatus.REFUNDED -> "Refunded" + (p.note.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "")
                         else -> if (role == Role.BOSS) "$who bought it ${ago(p.createdMs)}" else "Bought ${ago(p.createdMs)}"
-                    },
+                    } },
                     color = when (p.status) { BuyStatus.DELIVERED -> C.Green; BuyStatus.REFUNDED -> C.Dim; else -> C.Dim }, fontSize = 13.sp,
                 )
             }
@@ -249,6 +265,22 @@ private fun PurchaseRow(board: Board, p: Purchase, role: Role, open: (Dlg) -> Un
                 SmallButton("Cancel & get refund", C.Dim) { Link.cancelPurchase(p) }
             }
         }
+    }
+}
+
+@Composable
+private fun GiftTile(board: Board, g: Purchase, onClick: () -> Unit) {
+    val version by com.scrat.bountyboard.data.Link.photos.collectAsState()
+    val here = remember(version, g.photoId) { com.scrat.bountyboard.data.Link.hasPhoto(g.photoId) }
+    Panel(border = if (g.openedMs == null) C.Purple.copy(alpha = 0.6f) else null, onClick = onClick) {
+        Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)).background(C.Panel2), contentAlignment = Alignment.Center) {
+            if (g.openedMs != null) PhotoImage(g.photoId, Modifier.fillMaxWidth().height(120.dp)) { Text("🖼️", fontSize = 30.sp) }
+            else GiftBox(100.dp, shake = here)
+        }
+        Text(if (g.openedMs != null) g.name else if (here) "Tap to unwrap!" else "On its way…",
+            color = if (g.openedMs == null) C.Purple else C.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        Text(ago(g.createdMs), color = C.Dim, fontSize = 11.sp)
     }
 }
 

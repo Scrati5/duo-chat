@@ -15,6 +15,9 @@ shot 6-boss-store boss store 8
 shot 7-boss-newtask boss newtask 8
 shot 8-boss-newitem boss newitem 8
 shot 9-settings boss settings 8
+shot 10-earner-gift earner gift 8
+shot 11-earner-reveal earner reveal 10
+shot 12-earner-gifts earner store 7
 adb logcat -d | grep -E "BNTYTEST" | tee selftest.txt
 adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 | tee fatal.txt
 for f in shot-*.png; do echo "SHOT-BEGIN $f"; base64 -w 0 $f; echo; echo "SHOT-END $f"; done

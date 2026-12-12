@@ -115,15 +115,20 @@ data class Item(
     val createdMs: Long,
     val deleted: Boolean = false,
     val updatedMs: Long = createdMs,
+    /** Secret rewards hide their name and photo until bought and opened; desc is the public hint. */
+    val secret: Boolean = false,
+    val photoId: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id); put("nm", name); put("d", desc); put("p", price); put("e", emoji)
         stock?.let { put("st", it) }; put("c", createdMs); put("x", deleted); put("u", updatedMs)
+        if (secret) put("sc", true); photoId?.let { put("ph", it) }
     }
     companion object {
         fun fromJson(j: JSONObject) = Item(
             j.getString("id"), j.optString("nm"), j.optString("d"), j.optInt("p"), j.optString("e", "🎁"),
             j.optIntOrNull("st"), j.optLong("c"), j.optBoolean("x"), j.optLong("u"),
+            j.optBoolean("sc"), j.optString("ph").ifBlank { null },
         )
         fun merge(a: Item?, b: Item): Item {
             if (a == null) return b
@@ -144,16 +149,22 @@ data class Purchase(
     val doneMs: Long? = null,
     val note: String = "",
     val updatedMs: Long = createdMs,
+    val secret: Boolean = false,
+    val photoId: String? = null,
+    val openedMs: Long? = null,
 ) {
     val counts get() = status != BuyStatus.REFUNDED
+    val unopenedGift get() = secret && openedMs == null && counts
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id); put("it", itemId); put("nm", name); put("e", emoji); put("p", price); put("s", status)
         put("c", createdMs); doneMs?.let { put("d", it) }; put("n", note); put("u", updatedMs)
+        if (secret) put("sc", true); photoId?.let { put("ph", it) }; openedMs?.let { put("op", it) }
     }
     companion object {
         fun fromJson(j: JSONObject) = Purchase(
             j.getString("id"), j.optString("it"), j.optString("nm"), j.optString("e", "🎁"), j.optInt("p"),
             j.optString("s", BuyStatus.PENDING), j.optLong("c"), j.optLongOrNull("d"), j.optString("n"), j.optLong("u"),
+            j.optBoolean("sc"), j.optString("ph").ifBlank { null }, j.optLongOrNull("op"),
         )
         fun merge(a: Purchase?, b: Purchase): Purchase {
             if (a == null) return b
@@ -163,7 +174,8 @@ data class Purchase(
                 ra > rb -> a
                 else -> lww(a, b, a.updatedMs, b.updatedMs) { it.toJson() }
             }
-            return w.copy(updatedMs = maxOf(a.updatedMs, b.updatedMs))
+            val opened = listOfNotNull(a.openedMs, b.openedMs).minOrNull()
+            return w.copy(updatedMs = maxOf(a.updatedMs, b.updatedMs), openedMs = opened)
         }
     }
 }
@@ -248,6 +260,12 @@ data class Board(
     fun canAfford(i: Item) = balance >= i.price
     fun inStock(i: Item) = stockLeft(i)?.let { it > 0 } ?: true
 
+    /** Secret gifts the earner has bought, newest first. */
+    val gifts get() = purchases.values.filter { it.secret && it.counts }.sortedByDescending { it.createdMs }
+    /** Photos this side of the link should have on the phone. The earner only ever gets photos of gifts it bought. */
+    fun photosNeeded(r: Role): List<String> = if (r == Role.EARNER) gifts.mapNotNull { it.photoId }.distinct()
+        else (items.values.filter { !it.deleted }.mapNotNull { it.photoId } + gifts.mapNotNull { it.photoId }).distinct()
+
     fun nameOf(r: Role) = (if (r == Role.BOSS) shared.bossName else shared.earnerName).ifBlank { if (r == Role.BOSS) "Boss" else "Earner" }
 
     /** Every movement of money, newest first. */
@@ -267,7 +285,8 @@ data class Board(
         purchases.values.forEach {
             when (it.status) {
                 BuyStatus.REFUNDED -> {}
-                BuyStatus.DELIVERED -> out += LedgerLine(it.createdMs, it.emoji, it.name, "Bought · delivered", -it.price)
+                BuyStatus.DELIVERED -> out += if (it.secret) LedgerLine(it.createdMs, "🎁", if (it.openedMs != null) it.name else "Secret gift", if (it.openedMs != null) "Secret gift · opened" else "Secret gift · not opened yet", -it.price)
+                    else LedgerLine(it.createdMs, it.emoji, it.name, "Bought · delivered", -it.price)
                 else -> out += LedgerLine(it.createdMs, it.emoji, it.name, "Bought · waiting for delivery", -it.price)
             }
         }

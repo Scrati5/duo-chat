@@ -18,6 +18,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
 
@@ -46,6 +53,9 @@ object Link {
     val online: StateFlow<Boolean> = _online.asStateFlow()
     private val _partnerSeen = MutableStateFlow(false)
     val partnerSeen: StateFlow<Boolean> = _partnerSeen.asStateFlow()
+    /** Bumped whenever a photo lands on this phone, so the UI reloads images. */
+    private val _photos = MutableStateFlow(0)
+    val photos: StateFlow<Int> = _photos.asStateFlow()
 
     val isDemo get() = prefs.getBoolean("demo", false)
     val myName get() = prefs.getString("name", "") ?: ""
@@ -72,6 +82,77 @@ object Link {
         val a = JSONArray(File(app.filesDir, "outbox.json").readText()); MutableList(a.length()) { a.getString(it) }
     } catch (e: Exception) { mutableListOf() }
     private fun saveOutbox() { runCatching { File(app.filesDir, "outbox.json").writeText(JSONArray(outbox).toString()) } }
+
+    // ---------------------------------------------------------------- photos
+
+    private const val NEED_EVERY_MS = 5 * 60_000L
+    private const val CHUNK = 1900
+    private val uploadedAt = mutableMapOf<String, Long>()
+    private val chunks = mutableMapOf<String, Array<String?>>()
+
+    private fun photosDir() = File(app.filesDir, "photos").also { it.mkdirs() }
+    fun photoFile(id: String) = File(photosDir(), "$id.jpg")
+    fun hasPhoto(id: String?) = id != null && photoFile(id).exists()
+
+    /** Stores already-compressed JPEG bytes and returns their id (a hash of the bytes). */
+    fun savePhoto(bytes: ByteArray): String {
+        val id = LinkCode.hashId(bytes)
+        val f = photoFile(id)
+        if (!f.exists()) { val tmp = File(photosDir(), "$id.tmp"); tmp.writeBytes(bytes); tmp.renameTo(f) }
+        _photos.value++
+        return id
+    }
+
+    fun missingPhotos(): List<String> { val r = _role.value ?: return emptyList(); return _board.value.photosNeeded(r).filter { !hasPhoto(it) } }
+
+    private fun uploadPhoto(c: LinkCode, id: String) {
+        val f = photoFile(id)
+        if (!f.exists()) return
+        synchronized(uploadedAt) { if (now() - (uploadedAt[id] ?: 0L) < 60_000L) return; uploadedAt[id] = now() }
+        val bytes = f.readBytes()
+        val msg = c.seal(JSONObject().put("f", device).put("t", "img").put("id", id).toString())
+        try {
+            Relay.publishFile(c.topic, c.sealBytes(bytes), msg)
+            Log.i(TAG, "photo $id uploaded (${bytes.size} B)")
+        } catch (e: AttachmentRefused) {
+            Log.w(TAG, "attachments refused (${e.message}), sending $id in chunks")
+            val parts = java.util.Base64.getEncoder().encodeToString(bytes).chunked(CHUNK * 4 / 3)
+            parts.forEachIndexed { i, p -> enqueueRaw(c, JSONObject().put("t", "c").put("id", id).put("i", i).put("n", parts.size).put("b", p)) }
+        } catch (e: Exception) {
+            synchronized(uploadedAt) { uploadedAt.remove(id) }
+            Log.w(TAG, "photo upload failed: ${e.message}")
+        }
+    }
+
+    private fun maybeAskForPhotos(c: LinkCode, force: Boolean = false) {
+        val miss = missingPhotos()
+        if (miss.isEmpty()) return
+        if (!force && now() - prefs.getLong("lastNeed", 0) < NEED_EVERY_MS) return
+        prefs.edit().putLong("lastNeed", now()).apply()
+        enqueueRaw(c, JSONObject().put("t", "need").put("ids", JSONArray(miss.take(20))))
+    }
+
+    private fun gotPhoto(id: String, bytes: ByteArray) {
+        if (LinkCode.hashId(bytes) != id) { Log.w(TAG, "photo $id failed its checksum"); return }
+        savePhoto(bytes)
+    }
+
+    /** Shrinks a picked photo to at most 1280 px and JPEG-compresses it. */
+    fun compress(bmp: Bitmap): ByteArray {
+        val scale = minOf(1f, 1280f / maxOf(bmp.width, bmp.height))
+        val b = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
+        return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 82, it) }.toByteArray()
+    }
+
+    fun loadPhoto(id: String, maxSide: Int): Bitmap? {
+        val f = photoFile(id)
+        if (!f.exists()) return null
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, o)
+        var sample = 1
+        while (maxOf(o.outWidth, o.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        return BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
 
     // ---------------------------------------------------------------- setup
 
@@ -142,6 +223,11 @@ object Link {
         enqueue(c, partial, hello)
     }
 
+    private fun enqueueRaw(c: LinkCode, j: JSONObject) {
+        synchronized(outbox) { outbox.add(c.seal(j.put("f", device).toString())); saveOutbox() }
+        scope.launch { flush() }
+    }
+
     private fun envelope(partial: Board, hello: Boolean) = JSONObject().put("f", device).put("d", partial.toJson()).apply { if (hello) put("h", true) }.toString()
 
     private fun enqueue(c: LinkCode, partial: Board, hello: Boolean) {
@@ -194,9 +280,9 @@ object Link {
     }
 
     // Boss: store
-    fun saveItem(existing: Item?, name: String, desc: String, price: Int, emoji: String, stock: Int?) = scope.launch {
-        val i = existing?.copy(name = name, desc = desc, price = price, emoji = emoji, stock = stock, updatedMs = now())
-            ?: Item(newId(), name, desc, price, emoji, stock, now())
+    fun saveItem(existing: Item?, name: String, desc: String, price: Int, emoji: String, stock: Int?, secret: Boolean = false, photoId: String? = null) = scope.launch {
+        val i = existing?.copy(name = name, desc = desc, price = price, emoji = emoji, stock = stock, secret = secret, photoId = photoId, updatedMs = now())
+            ?: Item(newId(), name, desc, price, emoji, stock, now(), secret = secret, photoId = photoId)
         apply(Board(items = mapOf(i.id to i)))
     }
 
@@ -217,11 +303,19 @@ object Link {
             val b = _board.value
             val i = b.items[itemId]?.takeIf { !it.deleted } ?: return false
             if (!b.canAfford(i) || !b.inStock(i)) return false
-            Purchase(newId(), i.id, i.name, i.emoji, i.price, BuyStatus.PENDING, now())
+            if (i.secret) Purchase(newId(), i.id, i.name, i.emoji, i.price, BuyStatus.DELIVERED, now(), now(), secret = true, photoId = i.photoId)
+            else Purchase(newId(), i.id, i.name, i.emoji, i.price, BuyStatus.PENDING, now())
         }
         apply(Board(purchases = mapOf(p.id to p)))
-        if (isDemo) scope.launch { delay(9_000); deliver(_board.value.purchases[p.id] ?: p) }
+        if (p.secret) linkCode?.let { c -> maybeAskForPhotos(c, force = true) }
+        else if (isDemo) scope.launch { delay(9_000); deliver(_board.value.purchases[p.id] ?: p) }
         return true
+    }
+
+    /** Earner unwraps a secret gift. */
+    fun openGift(p: Purchase) = scope.launch {
+        if (p.openedMs != null) return@launch
+        apply(Board(purchases = mapOf(p.id to p.copy(openedMs = now()))))
     }
 
     /** Earner changes their mind before it's delivered: money comes back. */
@@ -248,9 +342,38 @@ object Link {
         val env = try { JSONObject(plain) } catch (e: Exception) { return }
         if (env.optString("f") == device) return
         if (!_partnerSeen.value) { _partnerSeen.value = true; prefs.edit().putBoolean("partnerSeen", true).apply() }
-        val partial = try { Board.fromJson(env.getJSONObject("d")) } catch (e: Exception) { return }
-        lock.withLock { val merged = _board.value.merge(partial); _board.value = merged; save(merged) }
-        if (env.optBoolean("h")) sendSnapshot(c) // partner just (re)joined: give them everything
+        when (env.optString("t")) {
+            "img" -> {
+                val id = env.optString("id")
+                if (hasPhoto(id)) return
+                val raw = msg.attachmentUrl?.let { Relay.download(it) } ?: return // expired: we'll ask again
+                c.openBytes(raw)?.let { gotPhoto(id, it) }
+            }
+            "c" -> {
+                val id = env.optString("id"); val n = env.optInt("n"); val i = env.optInt("i")
+                if (hasPhoto(id) || n <= 0 || n > 3000 || i !in 0 until n) return
+                val parts = synchronized(chunks) { chunks.getOrPut(id) { arrayOfNulls(n) } }
+                if (parts.size != n) return
+                parts[i] = env.optString("b")
+                if (parts.all { it != null }) {
+                    synchronized(chunks) { chunks.remove(id) }
+                    runCatching { gotPhoto(id, java.util.Base64.getDecoder().decode(parts.joinToString(""))) }
+                }
+            }
+            "need" -> {
+                val ids = env.optJSONArray("ids") ?: return
+                val mine = _board.value
+                // Only hand out photos the partner is entitled to: a secret item's photo only once it's been bought.
+                val allowed = mine.gifts.mapNotNull { it.photoId }.toSet()
+                for (k in 0 until ids.length()) ids.getString(k).takeIf { it in allowed }?.let { uploadPhoto(c, it) }
+            }
+            else -> {
+                val partial = try { Board.fromJson(env.getJSONObject("d")) } catch (e: Exception) { return }
+                lock.withLock { val merged = _board.value.merge(partial); _board.value = merged; save(merged) }
+                if (env.optBoolean("h")) sendSnapshot(c) // partner just (re)joined: give them everything
+                maybeAskForPhotos(c)
+            }
+        }
     }
 
     /** Re-send everything, packed so each message stays under the relay's size limit. */
@@ -282,6 +405,7 @@ object Link {
                 try {
                     flush()
                     maybeSnapshot(c)
+                    maybeAskForPhotos(c, force = true)
                     _online.value = true
                     val mine = c.code
                     Relay.stream(c.topic, prefs.getString("lastId", null) ?: "all", stop = { _code.value != mine || !isActive }) { m ->
@@ -305,6 +429,7 @@ object Link {
         flush()
         Relay.poll(c.topic, prefs.getString("lastId", null) ?: "all").forEach { receive(it, c) }
         maybeSnapshot(c)
+        maybeAskForPhotos(c)
         flush()
     }
 
@@ -318,6 +443,19 @@ object Link {
         _code.value = "DEMO"
         _board.value = demoBoard(role, name.trim())
         save(_board.value)
+    }
+
+    /** A stand-in "photo" for the demo: a gradient card with a big emoji and a caption. */
+    private fun demoPhoto(emoji: String, caption: String, c1: Int, c2: Int): String {
+        val w = 900; val h = 1200
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(bmp)
+        cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply { shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), c1, c2, Shader.TileMode.CLAMP) })
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 420f }
+        cv.drawText(emoji, w / 2f, h * 0.55f, p)
+        p.textSize = 80f; p.color = android.graphics.Color.WHITE; p.isFakeBoldText = true
+        cv.drawText(caption, w / 2f, h * 0.8f, p)
+        return savePhoto(compress(bmp))
     }
 
     private fun demoBoard(role: Role, name: String): Board {
@@ -339,7 +477,10 @@ object Link {
             Item(newId(), "Breakfast in bed", "Pancakes included.", 80, "🥞", 2, n - 58 * h),
             Item(newId(), "Skip a chore", "Get out of one chore, any day.", 50, "🎟️", 3, n - 57 * h),
             Item(newId(), "\$10 gift card", "Your pick of store.", 200, "💳", 1, n - 56 * h),
+            Item(newId(), "Beach day this weekend!", "Something you'll love 💝", 25, "🎁", 1, n - 55 * h, secret = true,
+                photoId = demoPhoto("🏖️", "Beach day!", 0xFF38BDF8.toInt(), 0xFFFDE68A.toInt())),
         )
+        val giftPhoto = demoPhoto("🍕", "Pizza night, you pick", 0xFFF97316.toInt(), 0xFFDB2777.toInt())
         val tk = tasks.associateBy { it.id }
         val laundry = tasks[4]; val trash = tasks[5]; val dog = tasks[2]; val vac = tasks[1]
         val claims = listOf(
@@ -355,6 +496,7 @@ object Link {
         val purchases = listOf(
             Purchase(newId(), movie.id, movie.name, movie.emoji, movie.price, BuyStatus.DELIVERED, n - 22 * h, n - 21 * h),
             Purchase(newId(), items[4].id, items[4].name, items[4].emoji, items[4].price, BuyStatus.PENDING, n - 2 * h),
+            Purchase(newId(), "gone", "Pizza night, you pick", "🎁", 20, BuyStatus.DELIVERED, n - 30 * 60_000L, n - 30 * 60_000L, secret = true, photoId = giftPhoto),
         ).associateBy { it.id }
         val partner = if (role == Role.BOSS) "Jamie" else "Mom"
         val s = Shared(

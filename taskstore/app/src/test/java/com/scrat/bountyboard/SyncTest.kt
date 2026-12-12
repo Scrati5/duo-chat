@@ -82,6 +82,21 @@ class SyncTest {
         assertTrue(boss.single().first.startsWith("Purchase to deliver"))
     }
 
+    @Test fun secretGifts() {
+        val secret = Item("s1", "Beach day", "hint", 25, "🎁", 1, 1, secret = true, photoId = "abc")
+        var b = Board(items = mapOf("s1" to secret), adjusts = mapOf("a" to Adjust("a", 100, "", 1)))
+        assertTrue(b.photosNeeded(Role.EARNER).isEmpty()) // earner never gets the photo before buying
+        val p = Purchase("p9", "s1", "Beach day", "🎁", 25, BuyStatus.DELIVERED, 2, 2, secret = true, photoId = "abc")
+        b = b.merge(Board(purchases = mapOf("p9" to p)))
+        assertEquals(listOf("abc"), b.photosNeeded(Role.EARNER))
+        assertEquals(75, b.balance); assertEquals(0, b.stockLeft(secret))
+        val opened = b.merge(Board(purchases = mapOf("p9" to p.copy(openedMs = 50))))
+        assertEquals(50L, b.merge(Board(purchases = mapOf("p9" to p.copy(openedMs = 60)))).merge(opened).purchases["p9"]!!.openedMs)
+        assertEquals(opened, Board.fromJson(JSONObject(opened.toJson().toString())))
+        val n = CheckWorker.changes(Board(), Board(items = mapOf("s1" to secret)), Role.EARNER)
+        assertFalse(n.single().first.contains("Beach")) // notification doesn't spoil it
+    }
+
     @Test fun snapshotPiecesCoverEverything() {
         val b = Board(tasks = mapOf("t1" to task), items = mapOf("i1" to item), purchases = mapOf("p1" to buy("p1")))
         assertEquals(b, b.pieces().fold(Board()) { a, p -> a.merge(p) })

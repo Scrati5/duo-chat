@@ -1,5 +1,13 @@
 package com.scrat.bountyboard.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -103,21 +111,47 @@ fun ItemDialog(item: Item?, board: Board, close: () -> Unit) {
     var price by remember { mutableStateOf(item?.price?.toString() ?: "") }
     var emoji by remember { mutableStateOf(item?.emoji ?: ITEM_EMOJI[0]) }
     var limited by remember { mutableStateOf(item?.stock != null) }
+    var secret by remember { mutableStateOf(item?.secret ?: false) }
+    var photoId by remember { mutableStateOf(item?.photoId) }
+    var importing by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) { importing = true; scope.launch { importPhoto(ctx, uri)?.let { photoId = it }; importing = false } }
+    }
     // The stock field shows how many are left; it's stored as the total ever available.
     val sold = item?.let { board.sold(it.id) } ?: 0
     var left by remember { mutableStateOf(item?.let { board.stockLeft(it) }?.toString() ?: "1") }
     var confirmDelete by remember { mutableStateOf(false) }
     val p = price.toIntOrNull() ?: 0
-    val ok = name.isNotBlank() && p in 1..MAX_AMOUNT && (!limited || left.toIntOrNull() != null)
+    val ok = name.isNotBlank() && p in 1..MAX_AMOUNT && (!limited || left.toIntOrNull() != null) && (!secret || photoId != null)
     AlertDialog(
         onDismissRequest = close, containerColor = C.Panel,
         title = { Text(if (item == null) "New store item" else "Edit item") },
         text = {
             Form {
-                OutlinedTextField(name, { name = it.take(MAX_TITLE) }, Modifier.fillMaxWidth(), label = { Text("Reward name") }, singleLine = true, keyboardOptions = textCaps)
-                OutlinedTextField(desc, { desc = it.take(MAX_NOTES) }, Modifier.fillMaxWidth(), label = { Text("Description (optional)") }, maxLines = 3, keyboardOptions = textCaps)
+                Toggle("🎁 Secret reward", "Shows as a wrapped gift. They buy it blind and unwrap it to see your photo.", secret) {
+                    secret = it
+                    if (it && item == null) { limited = true; left = "1" }
+                }
+                if (secret) {
+                    Box(
+                        Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(14.dp)).background(C.Panel2),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (photoId != null) PhotoImage(photoId, Modifier.fillMaxWidth().height(170.dp))
+                        else Text(if (importing) "Loading photo…" else "No photo yet", color = C.Dim)
+                    }
+                    GhostButton(if (photoId == null) "Pick the photo inside" else "Change photo", Modifier.fillMaxWidth(), C.Purple) {
+                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                }
+                OutlinedTextField(name, { name = it.take(MAX_TITLE) }, Modifier.fillMaxWidth(),
+                    label = { Text(if (secret) "Caption (revealed with the photo)" else "Reward name") }, singleLine = true, keyboardOptions = textCaps)
+                OutlinedTextField(desc, { desc = it.take(MAX_NOTES) }, Modifier.fillMaxWidth(),
+                    label = { Text(if (secret) "Hint they can see (optional)" else "Description (optional)") }, maxLines = 3, keyboardOptions = textCaps)
                 NumberField(price, { price = it }, "Price (${s.currency})", Modifier.fillMaxWidth(), prefix = s.currencyEmoji)
-                EmojiPicker(ITEM_EMOJI, emoji) { emoji = it }
+                if (!secret) EmojiPicker(ITEM_EMOJI, emoji) { emoji = it }
                 Toggle("Limited stock", "Sells out after a number of buys", limited) { limited = it }
                 if (limited) NumberField(left, { left = it }, "How many left", Modifier.fillMaxWidth())
                 if (item != null) TextButton({ if (confirmDelete) { Link.deleteItem(item); close() } else confirmDelete = true }) {
@@ -128,7 +162,7 @@ fun ItemDialog(item: Item?, board: Board, close: () -> Unit) {
         confirmButton = {
             TextButton({
                 val stock = if (limited) (left.toIntOrNull() ?: 0) + sold else null
-                Link.saveItem(item, name.trim(), desc.trim(), p, emoji, stock); close()
+                Link.saveItem(item, name.trim(), desc.trim(), p, if (secret) "🎁" else emoji, stock, secret, if (secret) photoId else null); close()
             }, enabled = ok) { Text(if (item == null) "Add to store" else "Save", fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(close) { Text("Cancel", color = C.Dim) } },
@@ -142,14 +176,14 @@ fun BuyDialog(item: Item, board: Board, close: () -> Unit) {
     var err by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = close, containerColor = C.Panel,
-        icon = { Text(item.emoji, fontSize = 40.sp) },
-        title = { Text("Buy ${item.name}?") },
+        icon = { if (item.secret) GiftBox(64.dp) else Text(item.emoji, fontSize = 40.sp) },
+        title = { Text(if (item.secret) "Buy the secret reward?" else "Buy ${item.name}?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (item.desc.isNotBlank()) Text(item.desc, color = C.Dim)
                 Row { Text("Price", color = C.Dim, modifier = Modifier.weight(1f)); Money(item.price, s) }
                 Row { Text("Wallet after", color = C.Dim, modifier = Modifier.weight(1f)); Money(board.balance - item.price, s, color = C.Text) }
-                Text("${board.nameOf(Role.BOSS)} gets told to deliver it.", color = C.Dim, fontSize = 13.sp)
+                Text(if (item.secret) "You won't know what's inside until you unwrap it." else "${board.nameOf(Role.BOSS)} gets told to deliver it.", color = C.Dim, fontSize = 13.sp)
                 err?.let { Text(it, color = C.Red) }
             }
         },

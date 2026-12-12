@@ -33,8 +33,11 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         if (Link.isDemo || Link.code.value == null || MainActivity.inForeground) return Result.success()
         val role = Link.role.value ?: return Result.success()
         val before = Link.board.value
+        val missingBefore = Link.missingPhotos().toSet()
         return try {
             Link.pollOnce()
+            val arrived = missingBefore - Link.missingPhotos().toSet()
+            if (role == Role.EARNER && Link.board.value.gifts.any { it.photoId in arrived && it.openedMs == null }) notify(ctx, 90, "Your secret gift is ready 🎁", "Tap to unwrap it")
             changes(before, Link.board.value, role).forEachIndexed { i, (title, text) -> notify(ctx, 100 + i + (System.currentTimeMillis() % 10_000).toInt() * 10, title, text) }
             Result.success()
         } catch (e: Exception) {
@@ -49,7 +52,9 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
             val out = mutableListOf<Pair<String, String>>()
             if (role == Role.EARNER) {
                 b.liveTasks.filter { it.id !in a.tasks }.forEach { out += "New task: ${it.emoji} ${it.title}" to "Worth $cur ${it.reward}" }
-                b.liveItems.filter { it.id !in a.items }.forEach { out += "New in the store: ${it.emoji} ${it.name}" to "$cur ${it.price}" }
+                b.liveItems.filter { it.id !in a.items }.forEach {
+                    out += (if (it.secret) "New secret reward in the store 🎁" else "New in the store: ${it.emoji} ${it.name}") to "$cur ${it.price}"
+                }
                 b.claims.values.filter { a.claims[it.id]?.status == ClaimStatus.PENDING }.forEach {
                     if (it.status == ClaimStatus.APPROVED) out += "Approved: ${it.title}" to "+$cur ${it.reward} in your wallet"
                     if (it.status == ClaimStatus.REJECTED) out += "Sent back: ${it.title}" to it.note.ifBlank { "Not quite done yet" }
@@ -64,6 +69,12 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
             } else {
                 b.claims.values.filter { it.id !in a.claims }.forEach {
                     out += (if (it.status == ClaimStatus.PENDING) "Task done, approve it? ${it.emoji} ${it.title}" else "Task done: ${it.emoji} ${it.title}") to "$cur ${it.reward}"
+                }
+                b.purchases.values.filter { it.id !in a.purchases && it.secret }.forEach {
+                    out += "Secret reward bought 🎁 ${it.name}" to "${b.nameOf(Role.EARNER)} spent $cur ${it.price}"
+                }
+                b.purchases.values.filter { a.purchases[it.id]?.openedMs == null && a.purchases[it.id]?.secret == true && it.openedMs != null }.forEach {
+                    out += "Gift opened: ${it.name}" to "${b.nameOf(Role.EARNER)} unwrapped your secret reward"
                 }
                 b.purchases.values.filter { it.id !in a.purchases && it.status == BuyStatus.PENDING }.forEach {
                     out += "Purchase to deliver: ${it.emoji} ${it.name}" to "${b.nameOf(Role.EARNER)} spent $cur ${it.price}"
