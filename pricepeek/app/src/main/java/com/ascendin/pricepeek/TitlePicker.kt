@@ -47,7 +47,12 @@ object TitlePicker {
 
     private val PRICE = Regex("""(?:CDN\$|CA\$|C\$|US\$|\$)\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d,])""")
 
-    fun priceIn(s: String): Double? = PRICE.find(s)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()?.takeIf { it in 0.2..100_000.0 }
+    fun priceIn(s: String): Double? {
+        val raw = PRICE.find(s)?.groupValues?.get(1) ?: return null
+        // "$ 74 99" read as one string comes out "$7499": stores write thousands with a comma, so that's cents.
+        val v = if (raw.length >= 4 && raw.all { it.isDigit() }) raw.toDouble() / 100 else raw.replace(",", "").toDoubleOrNull()
+        return v?.takeIf { it in 0.2..100_000.0 }
+    }
 
     fun isJunk(s: String): Boolean {
         val t = s.trim()
