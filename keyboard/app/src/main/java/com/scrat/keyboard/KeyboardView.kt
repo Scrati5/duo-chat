@@ -40,6 +40,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
     var longPressMs = 300L
     var debugLog = false
     var enterIcon: String = Icons.RETURN; set(v) { field = v; invalidate() }
+    val glow = TapGlow(resources.displayMetrics.density)
 
     var layout: Layout = Layouts.alpha(FieldKind.TEXT, false, true)
         set(v) {
@@ -59,6 +60,19 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
     private class KeyGeom(val key: Key, val rect: RectF, val hit: RectF)
     private var geoms = listOf<KeyGeom>()
 
+    /** A ring around one pressed key; stays full while held, then fades. Keeps its own rect so it survives layout swaps. */
+    private class Glow(val g: KeyGeom, val rect: RectF, val seed: Float) { var releasedAt = 0L }
+    private val glows = ArrayList<Glow>()
+
+    private fun addGlow(g: KeyGeom): Float? {
+        if (!glow.enabled) return null
+        glows.removeAll { it.g === g }
+        val gl = Glow(g, RectF(g.rect), glow.nextSeed())
+        glows += gl
+        invalidate()
+        return gl.seed
+    }
+
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.RIGHT }
@@ -74,6 +88,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
         var spaceDrag = false
         var lastDragX = 0f
         var chorded = false
+        var glowSeed: Float? = null
     }
 
     private val ptrs = LinkedHashMap<Int, Ptr>()
@@ -136,6 +151,32 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
         c.drawColor(theme.bg)
         val pressed = ptrs.values.map { it.key }.toSet()
         for (g in geoms) drawKey(c, g, g.key in pressed)
+        drawGlows(c)
+    }
+
+    private fun drawGlows(c: Canvas) {
+        if (glows.isEmpty()) return
+        val now = SystemClock.uptimeMillis()
+        val held = ptrs.values.map { it.g }.toSet()
+        val fade = glow.fadeMs.coerceAtLeast(1L)
+        var spinning = false
+        val iter = glows.iterator()
+        while (iter.hasNext()) {
+            val gl = iter.next()
+            val a = if (gl.g in held) {
+                gl.releasedAt = 0L; 1f
+            } else {
+                if (gl.releasedAt == 0L) gl.releasedAt = now
+                val t = (now - gl.releasedAt).toFloat() / fade
+                1f - t * t
+            }
+            if (a <= 0f) { iter.remove(); continue }
+            glow.draw(c, gl.rect, radius, gl.seed, a, now)
+            spinning = true
+        }
+        // Held rings only need frames when they spin; fading ones always do.
+        if (glows.any { it.releasedAt != 0L } || (spinning && glow.animates)) postInvalidateOnAnimation()
+        if (glow.animates) overlay?.invalidate()
     }
 
     private fun label(k: Key): String =
@@ -233,6 +274,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
             }
         }
         val p = Ptr(id, g, x, y)
+        p.glowSeed = addGlow(g)
         ptrs[id] = p
         listener.onKeyDown(g.key)
         when (g.key.type) {
@@ -267,7 +309,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
             KeyType.CHAR -> {
                 val g = geomAt(x, y) ?: return
                 if (g !== p.g && g.key.type == KeyType.CHAR && !p.longPressed) {
-                    p.g = g; showPreview(p); cancelLp(); scheduleLongPress(p); invalidate()
+                    p.g = g; p.glowSeed = addGlow(g); showPreview(p); cancelLp(); scheduleLongPress(p); invalidate()
                 }
             }
             else -> {}
@@ -382,7 +424,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
         val hgt = rowHeight * 1.15f
         val left = (r.centerX() - w / 2f).coerceIn(0f, width - w)
         val rect = RectF(left, r.top - hgt + r.height() * 0.2f, left + w, r.top + r.height() * 0.2f)
-        overlay?.showPreview(toOverlay(rect), label(p.key))
+        overlay?.showPreview(toOverlay(rect), label(p.key), p.glowSeed)
     }
 
     private val tmpA = IntArray(2)
@@ -396,7 +438,7 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
         return out
     }
 
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); cancelAll() }
+    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); cancelAll(); glows.clear() }
 
     companion object {
         fun mix(a: Int, b: Int, f: Float): Int = androidx.core.graphics.ColorUtils.blendARGB(a, b, f)
@@ -406,9 +448,11 @@ class KeyboardView(ctx: Context, private val listener: Listener) : View(ctx) {
 /** Transparent layer above the whole keyboard that draws key previews and long-press popups. */
 class OverlayView(ctx: Context) : View(ctx) {
     var theme: KbTheme? = null
+    var glow: TapGlow? = null
     private val dp = resources.displayMetrics.density
     private var previewRect: RectF? = null
     private var previewLabel = ""
+    private var previewSeed: Float? = null
     private var popupRect: RectF? = null
     private var popupItems = listOf<String>()
     private var popupSel = 0
@@ -417,7 +461,7 @@ class OverlayView(ctx: Context) : View(ctx) {
 
     init { isClickable = false; isFocusable = false }
 
-    fun showPreview(r: RectF, label: String) { previewRect = r; previewLabel = label; invalidate() }
+    fun showPreview(r: RectF, label: String, seed: Float? = null) { previewRect = r; previewLabel = label; previewSeed = seed; invalidate() }
     fun hidePreview() { if (previewRect != null) { previewRect = null; invalidate() } }
     fun showPopup(r: RectF, items: List<String>, sel: Int) { popupRect = r; popupItems = items; popupSel = sel; invalidate() }
     fun setPopupSel(sel: Int) { popupSel = sel; invalidate() }
@@ -434,6 +478,9 @@ class OverlayView(ctx: Context) : View(ctx) {
             text.textSize = r.height() * 0.45f
             val cy = r.top + r.height() * 0.42f
             c.drawText(previewLabel, r.centerX(), cy - (text.descent() + text.ascent()) / 2f, text)
+            val g = glow
+            val seed = previewSeed
+            if (g != null && g.enabled && seed != null) g.draw(c, r, 10 * dp, seed, 1f, SystemClock.uptimeMillis())
         }
         popupRect?.let { r ->
             fill.color = 0x40000000

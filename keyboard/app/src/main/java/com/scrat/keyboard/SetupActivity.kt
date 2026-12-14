@@ -128,6 +128,11 @@ private fun SetupScreen(tick: Int) {
         SwitchRow("Symbol hints", "Show long-press symbols on letter keys", prefs.symbolHints) { prefs.symbolHints = it }
         SwitchRow("Key borders", "Off gives a flat, borderless look", prefs.keyBorders) { prefs.keyBorders = it }
 
+        Section("Tap glow")
+        SwitchRow("Tap glow", "Colour ring around every key you press, like the charging ring", prefs.tapGlow) { prefs.tapGlow = it }
+        Chips("Glow style", listOf("rainbow" to "Rainbow ring", "random" to "New colour each tap"), prefs.glowStyle) { prefs.glowStyle = it }
+        SliderRow("Glow fade", prefs.glowFadeMs, 150..1500, "ms") { prefs.glowFadeMs = it }
+
         Section("Typing")
         SwitchRow("Suggestions", "Word suggestions above the keys", prefs.suggestions) { prefs.suggestions = it }
         SwitchRow("Autocorrect", "Fix typos when you press space. Backspace right after undoes it.", prefs.autocorrect) { prefs.autocorrect = it }

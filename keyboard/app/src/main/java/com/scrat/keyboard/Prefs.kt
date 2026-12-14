@@ -21,6 +21,9 @@ class Prefs(ctx: Context) {
     var suggestions: Boolean get() = sp.getBoolean("suggestions", true); set(v) = put("suggestions", v)
     var autocorrect: Boolean get() = sp.getBoolean("autocorrect", true); set(v) = put("autocorrect", v)
     var longPressMs: Int get() = sp.getInt("longpress", 300); set(v) = put("longpress", v)
+    var tapGlow: Boolean get() = sp.getBoolean("tap_glow", true); set(v) = put("tap_glow", v)
+    var glowStyle: String get() = sp.getString("glow_style", "rainbow")!!; set(v) = put("glow_style", v)  // rainbow|random
+    var glowFadeMs: Int get() = sp.getInt("glow_fade", 500); set(v) = put("glow_fade", v)
     var clipboardHistory: Boolean get() = sp.getBoolean("clip_history", true); set(v) = put("clip_history", v)
 
     /** Changes whenever a setting that affects the keyboard's look/layout changes. */

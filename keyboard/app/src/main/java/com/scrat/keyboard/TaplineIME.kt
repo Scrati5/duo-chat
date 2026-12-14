@@ -135,8 +135,9 @@ class TaplineIME : InputMethodService(), KeyboardView.Listener, StripView.Callba
             longPressMs = prefs.longPressMs.toLong()
         }
         content.addView(kv, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        overlay = OverlayView(this).also { it.theme = theme }
+        overlay = OverlayView(this).also { it.theme = theme; it.glow = kv.glow }
         kv.overlay = overlay
+        applyGlow()
 
         root.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         root.addView(overlay, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -150,6 +151,12 @@ class TaplineIME : InputMethodService(), KeyboardView.Listener, StripView.Callba
         mode = Mode.KEYS
         viewsReady = true
         return root
+    }
+
+    private fun applyGlow() {
+        kv.glow.enabled = prefs.tapGlow
+        kv.glow.style = prefs.glowStyle
+        kv.glow.fadeMs = prefs.glowFadeMs.toLong()
     }
 
     private fun stripH() = (46 * dp).toInt()
@@ -190,6 +197,7 @@ class TaplineIME : InputMethodService(), KeyboardView.Listener, StripView.Callba
         configureEditor(info)
         kv.popupOnPress = prefs.popupOnPress
         kv.longPressMs = prefs.longPressMs.toLong()
+        applyGlow()
         if (!restarting || mode == Mode.KEYS) setMode(Mode.KEYS)
         lastCorrection = null; autoSpaced = false; manualShift = false; lastKeyWasSpace = false
         selftest = info.privateImeOptions?.contains("tapline.selftest") == true

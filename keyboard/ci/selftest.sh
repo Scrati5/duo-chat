@@ -86,8 +86,10 @@ tap SPACE
 type_word dont; tap SPACE
 echo "after dont: [$(last_text)]"
 tap DELETE
-# long-press e -> "3"
-longpress e
+# long-press e -> "3", with a screenshot mid-press to check the tap-glow ring
+xy=$(grep " key e " "$keys_file" | tail -1 | awk '{print $(NF-1)" "$NF}')
+adb shell input swipe $xy $xy 1400 &
+sleep 0.9; shot 3b-glow; wait; sleep 0.5
 # symbols layer
 tap TO_SYMBOLS; sleep 1; refresh_keys; shot 4-symbols
 tap TO_ALPHA; sleep 1; refresh_keys
