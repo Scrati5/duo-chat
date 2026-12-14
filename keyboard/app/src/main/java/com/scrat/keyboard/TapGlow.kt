@@ -39,7 +39,7 @@ class TapGlow(private val dp: Float) {
         ring.strokeWidth = 2.4f * dp
         halo.strokeWidth = 4f * dp
         halo.maskFilter = BlurMaskFilter(5f * dp, BlurMaskFilter.Blur.NORMAL)
-        edge.strokeWidth = 3.6f * dp
+        edge.strokeWidth = 4.2f * dp
     }
 
     /** Seed for the next tap: hue for "random", starting angle for "rainbow". Golden-angle steps keep neighbours different. */
@@ -60,7 +60,7 @@ class TapGlow(private val dp: Float) {
             ring.color = col; halo.color = col
             // Light rings (white, pale colours) get a faint dark edge so they still show on white keys.
             if (androidx.core.graphics.ColorUtils.calculateLuminance(col) > 0.6) {
-                edge.color = 0xFF000000.toInt(); edge.alpha = (70 * a).toInt()
+                edge.color = 0xFF000000.toInt(); edge.alpha = (130 * a).toInt()
                 val rr0 = radius + out
                 c.drawRoundRect(tmp, rr0, rr0, edge)
             }
