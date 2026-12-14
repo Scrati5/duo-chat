@@ -92,6 +92,7 @@ class Panel(
     private lateinit var webHost: FrameLayout
     private val chips = HashMap<String, TextView>()
     private lateinit var historyScroll: ScrollView
+    private lateinit var controls: LinearLayout
     private lateinit var historyCol: LinearLayout
     private var historyShown = false
     private var historyJob: Job? = null
@@ -266,6 +267,7 @@ class Panel(
         historyShown = true
         if (pageShown) { pageShown = false; webHost.translationX = 20_000f; pageBtn.text = "Show page" }
         scroll.visibility = View.GONE
+        controls.visibility = View.GONE
         historyScroll.visibility = View.VISIBLE
         historyScroll.scrollTo(0, 0)
         renderHistory(t)
@@ -276,6 +278,7 @@ class Panel(
         historyJob?.cancel()
         historyScroll.visibility = View.GONE
         scroll.visibility = View.VISIBLE
+        controls.visibility = View.VISIBLE
     }
 
     private fun renderHistory(t: HTarget) {
@@ -346,7 +349,10 @@ class Panel(
             if (amazonChart && asin != null) {
                 val a = asin
                 val source = chartWeb?.let { loadChart(it, a, days) }
-                if (source != null) {
+                if (source == "none") {
+                    val note = "Keepa has no price history for this listing yet (it's new, or nobody tracks it)."
+                    if (t.asin != null) status?.text = note else status?.append("\n$note")
+                } else if (source != null) {
                     chartWeb?.visibility = View.VISIBLE
                     val note = "Chart from $source."
                     if (t.asin != null) status?.text = note else status?.append("\n$note")
@@ -394,6 +400,7 @@ class Panel(
                             title == "ok:keepa" -> cont.resumeWith(Result.success("Keepa"))
                             title == "ok:camel" -> cont.resumeWith(Result.success("camelcamelcamel"))
                             title == "fail" -> cont.resumeWith(Result.success(null))
+                            title == "nohist" -> cont.resumeWith(Result.success("none"))
                         }
                     }
                 }
@@ -402,9 +409,10 @@ class Panel(
 <script>
 var K="${History.keepaChart(asin, days)}", C="${History.camelChart(asin, days)}";
 function show(s,n){document.getElementById('i').src=s;document.title='ok:'+n;}
-function fail(){document.title='fail';}
+var kSmall=false;
+function fail(){document.title=kSmall?'nohist':'fail';}
 function camel(){var c=new Image();c.onload=function(){c.naturalWidth>=400?show(C,'camel'):fail();};c.onerror=fail;c.src=C;}
-var k=new Image();k.onload=function(){k.naturalWidth>=800?show(K,'keepa'):camel();};k.onerror=camel;k.src=K;
+var k=new Image();k.onload=function(){if(k.naturalWidth>=800)show(K,'keepa');else{kSmall=true;camel();}};k.onerror=camel;k.src=K;
 </script></body></html>"""
                 w.loadDataWithBaseURL("https://ca.camelcamelcamel.com/", html, "text/html", "utf-8", null)
                 w.setOnTouchListener { _, e -> if (e.action == android.view.MotionEvent.ACTION_UP) openUrl(History.keepaPage(asin)); true }
@@ -448,6 +456,10 @@ var k=new Image();k.onload=function(){k.naturalWidth>=800?show(K,'keepa'):camel(
             addView(text("✕", 24f, C.DIM).apply { setPadding(d(12), d(4), d(4), d(4)); setOnClickListener { close() } })
         })
 
+        // everything above the results; hidden while the price history is open
+        controls = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        sheet.addView(controls, lp())
+
         // on screen
         val r = read!!
         val on = LinearLayout(ctx).apply {
@@ -467,7 +479,7 @@ var k=new Image();k.onload=function(){k.naturalWidth>=800?show(K,'keepa'):camel(
                 setPadding(0, d(10), d(16), d(2)); setOnClickListener { showHistory(onScreenTarget(r)) }
             })
         }
-        sheet.addView(on, lp(top = 12))
+        controls.addView(on, lp(top = 12))
 
         // check chips
         val chipRow = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -485,7 +497,7 @@ var k=new Image();k.onload=function(){k.naturalWidth>=800?show(K,'keepa'):camel(
             chips[name] = c
             chipRow.addView(c, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = d(6) })
         }
-        sheet.addView(chipRow, lp(top = 12))
+        controls.addView(chipRow, lp(top = 12))
         paintChips()
 
         // query + Go
@@ -498,7 +510,7 @@ var k=new Image();k.onload=function(){k.naturalWidth>=800?show(K,'keepa'):camel(
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setOnEditorActionListener { _, _, _ -> go(); true }
         }
-        sheet.addView(LinearLayout(ctx).apply {
+        controls.addView(LinearLayout(ctx).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(query, LinearLayout.LayoutParams(0, d(52), 1f))
             addView(text("Go", 17f, Color.BLACK, bold = true).apply {
@@ -507,7 +519,7 @@ var k=new Image();k.onload=function(){k.naturalWidth>=800?show(K,'keepa'):camel(
         }, lp(top = 12))
 
         summary = text("", 16f, Color.BLACK, bold = true).apply { setPadding(d(16), d(12), d(16), d(12)); visibility = View.GONE }
-        sheet.addView(summary, lp(top = 12))
+        controls.addView(summary, lp(top = 12))
 
         // info row
         info = text("", 12f, C.DIM)
@@ -517,7 +529,7 @@ var k=new Image();k.onload=function(){k.naturalWidth>=800?show(K,'keepa'):camel(
         pageBtn = text("Show page", 13f, C.ORANGE, bold = true).apply {
             setPadding(d(8), d(8), 0, d(8)); setOnClickListener { togglePage() }
         }
-        sheet.addView(LinearLayout(ctx).apply {
+        controls.addView(LinearLayout(ctx).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(info, LinearLayout.LayoutParams(0, -2, 1f)); addView(sortBtn); addView(pageBtn)
         }, lp(top = 6))

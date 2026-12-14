@@ -104,10 +104,12 @@ class PeekService : AccessibilityService() {
         val root = appRoot() ?: return null
         val pkg = root.packageName?.toString() ?: return null
         val nodes = ArrayList<TitlePicker.Node>(512)
+        val webNodes = ArrayList<TitlePicker.Node>(512) // inside a web page (not the browser's own toolbar/popups)
         var url: String? = null
         val r = Rect()
-        fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+        fun walk(n: AccessibilityNodeInfo?, depth: Int, inWebIn: Boolean) {
             if (n == null || depth > 70 || nodes.size > 4000) return
+            val inWeb = inWebIn || n.className?.toString() == "android.webkit.WebView"
             val id = n.viewIdResourceName.orEmpty()
             var t = (n.text ?: n.contentDescription)?.toString().orEmpty()
             // Web pages put the id on the heading and the words on its children.
@@ -116,12 +118,16 @@ class PeekService : AccessibilityService() {
                 if (url == null && URL_IDS.any { id.endsWith(it) }) url = t
                 else {
                     n.getBoundsInScreen(r)
-                    nodes += TitlePicker.Node(t, id, r.top, r.left, r.height())
+                    val node = TitlePicker.Node(t, id, r.top, r.left, r.height())
+                    nodes += node
+                    if (inWeb) webNodes += node
                 }
             }
-            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1, inWeb)
         }
-        walk(root, 0)
+        walk(root, 0, false)
+        // In a browser, only the page counts: Chrome's "connection not secure" popup is not a product name.
+        if (pkg in Store.BROWSERS && webNodes.isNotEmpty()) { nodes.clear(); nodes.addAll(webNodes) }
         // Browsers hide the address bar when you scroll: use the last one seen in this browser.
         if (url != null) lastUrl[pkg] = url to SystemClock.uptimeMillis()
         else lastUrl[pkg]?.takeIf { SystemClock.uptimeMillis() - it.second < 15 * 60_000 }?.let { url = it.first }
@@ -131,7 +137,7 @@ class PeekService : AccessibilityService() {
         val pageUrl = url?.substringBefore('?')?.substringBefore('#')
         // Amazon listing id: in the address (/dp/B0…) or the "ASIN: B0…" line of Product details.
         val asin = if (store != Store.AMAZON) null else History.asin(url) ?: nodes.firstNotNullOfOrNull { n ->
-            Regex("""\bASIN\b\s*[:：‏‎]*\s*([A-Z0-9]{10})\b""").find(n.text)?.groupValues?.get(1) ?: History.asin(n.text)
+            Regex("""\bASIN\b[\s:：\u200e\u200f]*([A-Z0-9]{10})\b""").find(n.text)?.groupValues?.get(1) ?: History.asin(n.text)
         }
         var result = ScreenRead(store, pick, url = url, asin = asin)
         if (pick != null && pick.strong) {
