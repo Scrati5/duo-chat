@@ -26,39 +26,35 @@ sleep 3
 adb exec-out screencap -p > shot-1-main.png
 adb logcat -c
 adb shell am start -a android.intent.action.VIEW -d "http://10.0.2.2:8000/amazon.ca/dp/pptest.html" com.android.chrome
-for i in $(seq 1 30); do adb logcat -d | grep -q "PPOVERLAY: result" && break; sleep 3; done
-sleep 2
-adb exec-out screencap -p > shot-2-panel.png
-for i in $(seq 1 15); do adb logcat -d | grep -q "PPHISTORY" && break; sleep 2; done
-sleep 2
-adb exec-out screencap -p > shot-2b-history.png
-adb shell input keyevent KEYCODE_BACK
-sleep 1
-
-# Tap the bubble with the title on screen, close, scroll the title away, tap again:
-# both taps must read the title, never the "600+ bought" badge.
 W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f1)
 H=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f2)
 DEN=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
 X=$(( W - (35 * DEN / 160) )); Y=$(( H * 22 / 100 + (29 * DEN / 160) ))
 echo "bubble at $X,$Y on ${W}x${H} @${DEN}"
-adb logcat -d | grep -q "PPOVERLAY: result" && adb shell input keyevent KEYCODE_BACK
+# 1. the bubble opens by itself on the first read; with an ASIN on the page it goes on to the price history
+for i in $(seq 1 30); do adb logcat -d | grep -q "PPOVERLAY: result" && break; sleep 3; done
 sleep 2
+adb exec-out screencap -p > shot-2-panel.png
+for i in $(seq 1 15); do adb logcat -d | grep -q "PPHISTORY" && break; sleep 2; done
+sleep 3
+adb exec-out screencap -p > shot-2b-history.png
+adb shell input keyevent KEYCODE_BACK   # history -> results
+sleep 1
+adb shell input keyevent KEYCODE_BACK   # close panel
+sleep 2
+# 2. tap with the title on screen
 adb shell input tap $X $Y
 sleep 8
-for i in $(seq 1 12); do adb logcat -d | grep -q "PPHISTORY: asin=B" && break; sleep 2; done
-sleep 3
 adb exec-out screencap -p > shot-3-tap-top.png
 adb shell input keyevent KEYCODE_BACK
-sleep 1
-adb shell input keyevent KEYCODE_BACK
 sleep 2
+# 3. scroll the title away and tap again: still the title, never the "600+ bought" badge
 adb shell input swipe $((W/3)) $((H*3/4)) $((W/3)) $((H/5)) 400
 sleep 3
-adb exec-out screencap -p > shot-4-scrolled.png
 adb shell input tap $X $Y
 sleep 8
 adb exec-out screencap -p > shot-5-tap-scrolled.png
+adb shell input keyevent KEYCODE_BACK
 adb logcat -d | grep -E "PPOVERLAY: (tap|result)|PPSEARCH|PPHISTORY" | cut -c1-500
 adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 > fatal.txt
 cat fatal.txt

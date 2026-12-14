@@ -127,7 +127,7 @@ class PeekService : AccessibilityService() {
         }
         walk(root, 0, false)
         // In a browser, only the page counts: Chrome's "connection not secure" popup is not a product name.
-        if (pkg in Store.BROWSERS && webNodes.isNotEmpty()) { nodes.clear(); nodes.addAll(webNodes) }
+        if (pkg in Store.BROWSERS) { nodes.clear(); nodes.addAll(webNodes) }
         // Browsers hide the address bar when you scroll: use the last one seen in this browser.
         if (url != null) lastUrl[pkg] = url to SystemClock.uptimeMillis()
         else lastUrl[pkg]?.takeIf { SystemClock.uptimeMillis() - it.second < 15 * 60_000 }?.let { url = it.first }
