@@ -15,7 +15,9 @@ import kotlin.random.Random
  */
 class TapGlow(private val dp: Float) {
     var enabled = true
-    var style = "rainbow"
+    var style = "custom"
+    var colors: List<Int> = Prefs.DEFAULT_GLOW
+    private var turn = 0
     var fadeMs = 500L
     var spinMs = 1100L
 
@@ -31,15 +33,18 @@ class TapGlow(private val dp: Float) {
 
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
     init {
         ring.strokeWidth = 2.4f * dp
         halo.strokeWidth = 4f * dp
         halo.maskFilter = BlurMaskFilter(5f * dp, BlurMaskFilter.Blur.NORMAL)
+        edge.strokeWidth = 3.6f * dp
     }
 
     /** Seed for the next tap: hue for "random", starting angle for "rainbow". Golden-angle steps keep neighbours different. */
     fun nextSeed(): Float {
+        if (style == "custom") { turn = (turn + 1) % colors.size.coerceAtLeast(1); return turn.toFloat() }
         hue = (hue + 137.508f) % 360f
         return hue
     }
@@ -49,7 +54,17 @@ class TapGlow(private val dp: Float) {
         if (a <= 0f) return
         val out = 1.5f * dp
         tmp.set(r.left - out, r.top - out, r.right + out, r.bottom + out)
-        if (style == "random") {
+        if (style == "custom") {
+            val col = colors.getOrElse(seed.toInt()) { colors.firstOrNull() ?: Color.WHITE } or 0xFF000000.toInt()
+            ring.shader = null; halo.shader = null
+            ring.color = col; halo.color = col
+            // Light rings (white, pale colours) get a faint dark edge so they still show on white keys.
+            if (androidx.core.graphics.ColorUtils.calculateLuminance(col) > 0.6) {
+                edge.color = 0xFF000000.toInt(); edge.alpha = (70 * a).toInt()
+                val rr0 = radius + out
+                c.drawRoundRect(tmp, rr0, rr0, edge)
+            }
+        } else if (style == "random") {
             hsv[0] = seed; hsv[1] = 0.85f; hsv[2] = 1f
             val col = Color.HSVToColor(hsv)
             ring.shader = null; halo.shader = null
@@ -69,5 +84,5 @@ class TapGlow(private val dp: Float) {
     }
 
     /** Spinning styles need a redraw every frame while visible. */
-    val animates get() = style != "random"
+    val animates get() = style == "rainbow"
 }

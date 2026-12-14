@@ -22,7 +22,12 @@ class Prefs(ctx: Context) {
     var autocorrect: Boolean get() = sp.getBoolean("autocorrect", true); set(v) = put("autocorrect", v)
     var longPressMs: Int get() = sp.getInt("longpress", 300); set(v) = put("longpress", v)
     var tapGlow: Boolean get() = sp.getBoolean("tap_glow", true); set(v) = put("tap_glow", v)
-    var glowStyle: String get() = sp.getString("glow_style", "rainbow")!!; set(v) = put("glow_style", v)  // rainbow|random
+    var glowStyle: String get() = sp.getString("glow_style", "custom")!!; set(v) = put("glow_style", v)  // custom|rainbow|random
+    /** Custom glow colours, used in turn, one per tap. */
+    var glowColors: List<Int>
+        get() = sp.getString("glow_colors", null)?.split(',')?.mapNotNull { it.toLongOrNull(16)?.toInt() }
+            ?.takeIf { it.isNotEmpty() } ?: DEFAULT_GLOW
+        set(v) = put("glow_colors", v.joinToString(",") { "%08X".format(it) })
     var glowFadeMs: Int get() = sp.getInt("glow_fade", 500); set(v) = put("glow_fade", v)
     var clipboardHistory: Boolean get() = sp.getBoolean("clip_history", true); set(v) = put("clip_history", v)
 
@@ -45,6 +50,10 @@ class Prefs(ctx: Context) {
     fun toneFor(base: String): String? =
         sp.getString("tone_" + base, null)
     fun setTone(base: String, toned: String) = put("tone_" + base, toned)
+
+    companion object {
+        val DEFAULT_GLOW = listOf(0xFFFFFFFF.toInt(), 0xFFFF3B30.toInt(), 0xFF9E9E9E.toInt())  // white, red, gray
+    }
 
     private fun put(k: String, v: Any) {
         val e = sp.edit()

@@ -107,5 +107,11 @@ EXPECT="The I 😀 dont3"
 [ "$FINAL" = "$EXPECT" ] || { echo "::error::expected [$EXPECT] got [$FINAL]"; ok=0; }
 grep -q "FATAL EXCEPTION" "$OUT/fatal.txt" && { echo "::error::crash"; ok=0; }
 [ -n "${BAD_POS:-}" ] && ok=0
+# Settings screen: scroll down to the tap glow colour wheel
+adb shell am start -W -n $PKG/.SetupActivity; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 1
+for n in 1 2 3; do adb shell input swipe 540 1900 540 700 400; sleep 1; shot 6-settings-$n; done
+adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 >> "$OUT/fatal.txt"
+grep -q "FATAL EXCEPTION" "$OUT/fatal.txt" && { echo "::error::crash in settings"; ok=0; }
 for f in "$OUT"/shot-*.png; do echo "SHOT-BEGIN $(basename $f)"; base64 -w 0 "$f"; echo; echo "SHOT-END"; done
 [ $ok = 1 ]

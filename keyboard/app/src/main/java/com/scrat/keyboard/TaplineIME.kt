@@ -156,6 +156,7 @@ class TaplineIME : InputMethodService(), KeyboardView.Listener, StripView.Callba
     private fun applyGlow() {
         kv.glow.enabled = prefs.tapGlow
         kv.glow.style = prefs.glowStyle
+        kv.glow.colors = prefs.glowColors
         kv.glow.fadeMs = prefs.glowFadeMs.toLong()
     }
 

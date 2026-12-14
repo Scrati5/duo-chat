@@ -9,7 +9,17 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -130,7 +140,11 @@ private fun SetupScreen(tick: Int) {
 
         Section("Tap glow")
         SwitchRow("Tap glow", "Colour ring around every key you press, like the charging ring", prefs.tapGlow) { prefs.tapGlow = it }
-        Chips("Glow style", listOf("rainbow" to "Rainbow ring", "random" to "New colour each tap"), prefs.glowStyle) { prefs.glowStyle = it }
+        var glowStyle by remember { mutableStateOf(prefs.glowStyle) }
+        Chips("Glow style", listOf("custom" to "My colours", "rainbow" to "Rainbow", "random" to "Random"), glowStyle) {
+            glowStyle = it; prefs.glowStyle = it
+        }
+        if (glowStyle == "custom") GlowColours(prefs)
         SliderRow("Glow fade", prefs.glowFadeMs, 150..1500, "ms") { prefs.glowFadeMs = it }
 
         Section("Typing")
@@ -172,6 +186,108 @@ private fun SetupScreen(tick: Int) {
         )
         Spacer(Modifier.height(24.dp))
     }
+}
+
+@Composable
+private fun GlowColours(prefs: Prefs) {
+    var colors by remember { mutableStateOf(prefs.glowColors) }
+    var sel by remember { mutableIntStateOf(0) }
+    fun save(l: List<Int>) { colors = l; prefs.glowColors = l }
+    fun setSel(c: Int) = save(colors.toMutableList().also { it[sel.coerceIn(0, it.lastIndex)] = c })
+    val outline = MaterialTheme.colorScheme.outline
+    val primary = MaterialTheme.colorScheme.primary
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Each tap uses the next colour in this row. Tap a dot to change it with the wheel.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            colors.forEachIndexed { i, c ->
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(Color(c))
+                        .border(if (i == sel) 3.dp else 1.dp, if (i == sel) primary else outline, CircleShape)
+                        .clickable { sel = i },
+                )
+            }
+            if (colors.size < 6) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).border(1.dp, outline, CircleShape)
+                        .clickable { save(colors + colors[sel]); sel = colors.lastIndex },
+                    contentAlignment = Alignment.Center,
+                ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+            }
+        }
+
+        ColorWheel(colors[sel.coerceIn(0, colors.lastIndex)]) { setSel(it) }
+
+        Text("Quick picks", style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (c in listOf(0xFFFFFFFF, 0xFFFF3B30, 0xFF9E9E9E, 0xFF000000, 0xFFFF9500, 0xFF34C759, 0xFF2979FF, 0xFFD500F9)) {
+                Box(Modifier.size(30.dp).clip(CircleShape).background(Color(c.toInt())).border(1.dp, outline, CircleShape)
+                    .clickable { setSel(c.toInt()) })
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({
+                if (colors.size > 1) { save(colors.filterIndexed { i, _ -> i != sel }); sel = sel.coerceAtMost(colors.lastIndex) }
+            }, enabled = colors.size > 1) { Text("Remove dot") }
+            OutlinedButton({ save(Prefs.DEFAULT_GLOW); sel = 0 }) { Text("White / red / gray") }
+        }
+    }
+}
+
+/** Hue/saturation wheel plus a brightness slider. Calls [onPick] with an opaque ARGB colour. */
+@Composable
+private fun ColorWheel(color: Int, onPick: (Int) -> Unit) {
+    val hsv = remember(color) { FloatArray(3).also { android.graphics.Color.colorToHSV(color, it) } }
+    var value by remember(color) { mutableFloatStateOf(hsv[2]) }
+    val latestHsv by rememberUpdatedState(hsv)
+    val latestPick by rememberUpdatedState(onPick)
+    val hues = remember { (0..6).map { Color.hsv((it * 60f) % 360f, 1f, 1f) } }
+
+    fun pickAt(p: Offset, w: Float) {
+        val r = w / 2f
+        val dx = p.x - r; val dy = p.y - r
+        val sat = (kotlin.math.hypot(dx, dy) / r).coerceIn(0f, 1f)
+        val hue = ((Math.toDegrees(kotlin.math.atan2(dy, dx).toDouble()) + 360.0) % 360.0).toFloat()
+        val v = latestHsv[2].takeIf { it > 0.05f } ?: 1f
+        latestPick(android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, v)))
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Canvas(
+            Modifier.size(200.dp).pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume(); pickAt(down.position, size.width.toFloat())
+                    while (true) {
+                        val e = awaitPointerEvent()
+                        val ch = e.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!ch.pressed) break
+                        ch.consume(); pickAt(ch.position, size.width.toFloat())
+                    }
+                }
+            },
+        ) {
+            val r = size.minDimension / 2f
+            drawCircle(Brush.sweepGradient(hues, center), r)
+            drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), center, r), r)
+            drawCircle(Color.Black.copy(alpha = 1f - hsv[2]), r)
+            val a = Math.toRadians(hsv[0].toDouble())
+            val m = Offset(center.x + (kotlin.math.cos(a) * hsv[1] * r).toFloat(), center.y + (kotlin.math.sin(a) * hsv[1] * r).toFloat())
+            drawCircle(Color.Black, 11.dp.toPx(), m, style = Stroke(3.dp.toPx()))
+            drawCircle(Color.White, 9.dp.toPx(), m, style = Stroke(2.dp.toPx()))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(Color(color)).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+            Spacer(Modifier.height(6.dp))
+            Text("#%06X".format(color and 0xFFFFFF), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    Text("Brightness", style = MaterialTheme.typography.bodyMedium)
+    Slider(value, {
+        value = it
+        latestPick(android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], hsv[1], it)))
+    })
 }
 
 @Composable
