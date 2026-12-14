@@ -45,7 +45,7 @@ object TitlePicker {
         Regex("""(?i)\b(https?://|www\.|\.com\b|\.ca\b)"""),
     )
 
-    private val PRICE = Regex("""(?:CDN\$|CA\$|C\$|US\$|\$)\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)""")
+    private val PRICE = Regex("""(?:CDN\$|CA\$|C\$|US\$|\$)\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d,])""")
 
     fun priceIn(s: String): Double? = PRICE.find(s)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()?.takeIf { it in 0.2..100_000.0 }
 

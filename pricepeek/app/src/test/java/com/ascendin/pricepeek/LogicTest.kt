@@ -119,3 +119,12 @@ class LogicTest {
         assertEquals(1299.0, Parse.money("CA$1,299.00")!!, 0.001)
     }
 }
+
+class PriceTest {
+    @Test fun prices() {
+        assertEquals(74.99, TitlePicker.priceIn("$74.99")!!, 0.001)
+        assertEquals(1299.0, TitlePicker.priceIn("CA$1,299.00")!!, 0.001)
+        assertEquals(7499.0, TitlePicker.priceIn("$7499")!!, 0.001) // never "749"
+        assertNull(TitlePicker.priceIn("600+ bought in past month"))
+    }
+}

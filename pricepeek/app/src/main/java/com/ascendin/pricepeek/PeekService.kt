@@ -43,6 +43,7 @@ class PeekService : AccessibilityService() {
     /** Last strong title seen per app (and page, in browsers), so a tap after scrolling still knows the product. */
     private data class Seen(val pick: TitlePicker.Pick, val url: String?, val at: Long)
     private val seen = HashMap<String, Seen>()
+    private val lastUrl = HashMap<String, Pair<String, Long>>()
 
     private val prefs get() = getSharedPreferences("pp", Context.MODE_PRIVATE)
 
@@ -121,6 +122,9 @@ class PeekService : AccessibilityService() {
             for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
         }
         walk(root, 0)
+        // Browsers hide the address bar when you scroll: use the last one seen in this browser.
+        if (url != null) lastUrl[pkg] = url to SystemClock.uptimeMillis()
+        else lastUrl[pkg]?.takeIf { SystemClock.uptimeMillis() - it.second < 15 * 60_000 }?.let { url = it.first }
         val store = Store.onScreen(pkg, url)
         val pick = TitlePicker.pick(nodes, resources.displayMetrics.heightPixels)
         if (prefs.getBoolean("autotest", false)) Log.i("PPOVERLAY", "scan pkg=$pkg nodes=${nodes.size} url=$url pick=${pick?.title?.take(60)} why=${pick?.why} | " +
