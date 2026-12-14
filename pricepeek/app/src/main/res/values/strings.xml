@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">PricePeek</string>
+    <string name="service_desc">Shows a floating $ bubble in Amazon, Temu and your browser. Tap it on a product page and PricePeek reads the product title on screen and checks whether it is cheaper on Temu or Amazon. Screen text is only read when the bubble is tapped or a shopping page is open, and it never leaves your phone except as the search words sent to Amazon or Temu.</string>
+</resources>

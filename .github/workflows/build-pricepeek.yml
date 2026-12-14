@@ -1,0 +1,119 @@
+name: Build PricePeek APK
+
+on:
+  push:
+    branches: [pricepeek]
+    paths:
+      - "pricepeek/**"
+      - ".github/workflows/build-pricepeek.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pricepeek
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests (title picking, search words, matching)
+        run: |
+          chmod +x gradlew
+          ./gradlew testReleaseUnitTest --no-daemon --stacktrace
+      - name: Build release APK
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Check signature / version
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -E "SHA-256"
+          $BT/aapt2 dump badging app/build/outputs/apk/release/app-release.apk | head -1
+          cp app/build/outputs/apk/release/app-release.apk PricePeek.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PricePeek-apk
+          path: |
+            pricepeek/PricePeek.apk
+            pricepeek/app/build/reports/tests/
+          if-no-files-found: ignore
+
+  selftest:
+    # Real searches + the bubble reading a real Amazon page in Chrome. Store results from a
+    # datacenter IP (robot checks) are informational; a crash fails the build.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PricePeek-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emulator self-test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install -r PricePeek.apk
+            adb logcat -c
+            adb shell am start -W -n com.ascendin.pricepeek/.MainActivity --ez selftest true
+            for i in $(seq 1 30); do adb logcat -d | grep -q "PPTEST.*DONE" && break; sleep 3; done
+            adb logcat -d | grep -E "PPTEST|PPSEARCH" | tee selftest.txt
+            adb exec-out screencap -p > shot-selftest.png
+            adb shell settings put secure enabled_accessibility_services com.ascendin.pricepeek/com.ascendin.pricepeek.PeekService
+            adb shell settings put secure accessibility_enabled 1
+            adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
+            adb shell am set-debug-app --persistent com.android.chrome || true
+            adb shell am start -W -n com.ascendin.pricepeek/.MainActivity --ez overlay_autotest true
+            sleep 3
+            adb exec-out screencap -p > shot-main.png
+            adb logcat -c
+            PAGE=$(grep -o "pageurl=https://[^ ]*" selftest.txt | head -1 | cut -d= -f2-); [ -n "$PAGE" ] || PAGE="https://www.amazon.ca/dp/B0BSHF7WHW"
+            echo "page: $PAGE"
+            adb shell am start -a android.intent.action.VIEW -d "$PAGE" com.android.chrome
+            for i in $(seq 1 25); do adb logcat -d | grep -q "PPSEARCH" && break; sleep 3; done
+            sleep 4
+            adb exec-out screencap -p > shot-overlay.png
+            adb shell input swipe 540 1600 540 900 300
+            sleep 2
+            adb exec-out screencap -p > shot-overlay-2.png
+            adb logcat -d | grep -E "PPOVERLAY|PPSEARCH" | cut -c1-500 | tee overlay.txt
+            adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 | tee fatal.txt
+            adb shell pidof com.ascendin.pricepeek || { echo "::error::app died"; exit 1; }
+            ! grep -q "FATAL EXCEPTION" fatal.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-output
+          path: |
+            selftest.txt
+            overlay.txt
+            fatal.txt
+            shot-*.png
+
+  publish:
+    needs: [build, selftest]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PricePeek-apk
+      - name: Publish pricepeek-latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete pricepeek-latest --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create pricepeek-latest PricePeek.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PricePeek (latest build)" --notes "Built from ${GITHUB_SHA::7}"
