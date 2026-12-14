@@ -65,7 +65,14 @@ class PeekService : AccessibilityService() {
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
         val pkg = e.packageName?.toString() ?: return
-        if (pkg == packageName || pkg in IGNORE || pkg.contains("inputmethod") || pkg.contains("keyboard")) return
+        if (pkg == packageName) {
+            // Our own settings screen (not the bubble/panel overlays): hide the bubble there.
+            if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && e.className?.toString()?.startsWith("com.ascendin.pricepeek.") == true) {
+                fg = pkg; updateBubble()
+            }
+            return
+        }
+        if (pkg in IGNORE || pkg.contains("inputmethod") || pkg.contains("keyboard")) return
         when (e.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 if (pkg != fg) { fg = pkg; updateBubble() }
@@ -116,6 +123,8 @@ class PeekService : AccessibilityService() {
         walk(root, 0)
         val store = Store.onScreen(pkg, url)
         val pick = TitlePicker.pick(nodes, resources.displayMetrics.heightPixels)
+        if (prefs.getBoolean("autotest", false)) Log.i("PPOVERLAY", "scan pkg=$pkg nodes=${nodes.size} url=$url pick=${pick?.title?.take(60)} why=${pick?.why} | " +
+            nodes.take(30).joinToString(" ¦ ") { it.text.take(40) + (if (it.viewId.isNotBlank()) "#" + it.viewId.substringAfterLast('/') else "") })
         val key = pkg
         val pageUrl = url?.substringBefore('?')?.substringBefore('#')
         var result = ScreenRead(store, pick)

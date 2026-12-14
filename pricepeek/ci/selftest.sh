@@ -25,23 +25,32 @@ for i in $(seq 1 30); do adb logcat -d | grep -q "PPOVERLAY: result" && break; s
 sleep 2
 adb exec-out screencap -p > shot-2-panel.png
 
-# Close the panel, scroll the title off screen, tap the bubble: must still read the title, not the badge.
-adb shell input keyevent KEYCODE_BACK
-sleep 2
-adb shell input swipe 540 1500 540 700 400
-sleep 3
-adb exec-out screencap -p > shot-3-scrolled.png
+# Tap the bubble with the title on screen, close, scroll the title away, tap again:
+# both taps must read the title, never the "600+ bought" badge.
 W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f1)
 H=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f2)
 DEN=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
 X=$(( W - (35 * DEN / 160) )); Y=$(( H * 22 / 100 + (29 * DEN / 160) ))
-echo "tap bubble at $X,$Y on ${W}x${H} @${DEN}"
+echo "bubble at $X,$Y on ${W}x${H} @${DEN}"
+adb logcat -d | grep -q "PPOVERLAY: result" && adb shell input keyevent KEYCODE_BACK
+sleep 2
 adb shell input tap $X $Y
-sleep 6
-adb exec-out screencap -p > shot-4-tap.png
+sleep 8
+adb exec-out screencap -p > shot-3-tap-top.png
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+adb shell input swipe $((W/3)) $((H*3/4)) $((W/3)) $((H/5)) 400
+sleep 3
+adb exec-out screencap -p > shot-4-scrolled.png
+adb shell input tap $X $Y
+sleep 8
+adb exec-out screencap -p > shot-5-tap-scrolled.png
 adb logcat -d | grep -E "PPOVERLAY|PPSEARCH" | cut -c1-500
 adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 > fatal.txt
 cat fatal.txt
+set +x
 for f in shot-*.png; do echo "SHOT-BEGIN $f"; base64 -w 0 "$f"; echo; echo "SHOT-END $f"; done
+set -x
 adb shell pidof com.ascendin.pricepeek || { echo "::error::app died"; exit 1; }
+pkill -f "http.server 8000" || true
 ! grep -q "FATAL EXCEPTION" fatal.txt

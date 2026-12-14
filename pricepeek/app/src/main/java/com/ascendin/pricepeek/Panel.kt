@@ -282,7 +282,7 @@ class Panel(
         chipRow.addView(text("Check:", 15f, C.DIM).apply { setPadding(0, 0, d(8), 0) })
         for (name in listOf("Temu", "Amazon", "Both")) {
             val c = text(name, 15f, C.TEXT, bold = true).apply {
-                setPadding(d(18), d(9), d(18), d(9))
+                setPadding(d(14), d(9), d(14), d(9))
                 setOnClickListener {
                     check = when (name) { "Temu" -> setOf(Store.TEMU); "Amazon" -> setOf(Store.AMAZON); else -> setOf(Store.TEMU, Store.AMAZON) }
                     paintChips()
@@ -291,7 +291,7 @@ class Panel(
                 }
             }
             chips[name] = c
-            chipRow.addView(c, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = d(8) })
+            chipRow.addView(c, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = d(6) })
         }
         sheet.addView(chipRow, lp(top = 12))
         paintChips()
