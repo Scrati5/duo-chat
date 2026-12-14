@@ -386,7 +386,7 @@ class Panel(
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun loadChart(w: android.webkit.WebView, asin: String, days: Int): String? =
         kotlinx.coroutines.withTimeoutOrNull(20_000) {
-            kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+            kotlinx.coroutines.suspendCancellableCoroutine<String?> { cont ->
                 w.webChromeClient = object : android.webkit.WebChromeClient() {
                     override fun onReceivedTitle(view: android.webkit.WebView, title: String?) {
                         if (!cont.isActive) return
