@@ -7,6 +7,7 @@ adb logcat -c
 adb shell am start -W -n com.ascendin.pricepeek/.MainActivity --ez selftest true
 for i in $(seq 1 30); do adb logcat -d | grep -q "PPTEST.*DONE" && break; sleep 3; done
 adb logcat -d | grep -E "PPTEST|PPSEARCH" | cut -c1-400
+adb pull /sdcard/Android/data/com.ascendin.pricepeek/files/keepa.png shot-0-keepa.png || true
 adb logcat -c
 
 # Bubble on an Amazon-like page in Chrome, served from this runner (10.0.2.2 from the emulator)

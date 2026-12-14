@@ -127,8 +127,6 @@ class PeekService : AccessibilityService() {
         else lastUrl[pkg]?.takeIf { SystemClock.uptimeMillis() - it.second < 15 * 60_000 }?.let { url = it.first }
         val store = Store.onScreen(pkg, url)
         val pick = TitlePicker.pick(nodes, resources.displayMetrics.heightPixels)
-        if (prefs.getBoolean("autotest", false)) Log.i("PPOVERLAY", "scan pkg=$pkg nodes=${nodes.size} url=$url pick=${pick?.title?.take(60)} why=${pick?.why} | " +
-            nodes.take(30).joinToString(" ¦ ") { it.text.take(40) + (if (it.viewId.isNotBlank()) "#" + it.viewId.substringAfterLast('/') else "") })
         val key = pkg
         val pageUrl = url?.substringBefore('?')?.substringBefore('#')
         // Amazon listing id: in the address (/dp/B0…) or the "ASIN: B0…" line of Product details.

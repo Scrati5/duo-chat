@@ -32,7 +32,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("pp", Context.MODE_PRIVATE)
-        if (intent.getBooleanExtra("overlay_autotest", false)) prefs.edit().putBoolean("autotest", true).apply()
+        flags(intent)
 
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(d(22), d(28), d(22), d(28)) }
         col.addView(t("$  PricePeek", 30f, C.ORANGE, true))
@@ -92,6 +92,13 @@ class MainActivity : Activity() {
         if (intent.getBooleanExtra("selftest", false)) selfTest(col)
     }
 
+    // singleTask: a second launch arrives here instead of onCreate
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); flags(i) }
+
+    private fun flags(i: Intent) {
+        if (i.getBooleanExtra("overlay_autotest", false)) getSharedPreferences("pp", Context.MODE_PRIVATE).edit().putBoolean("autotest", true).apply()
+    }
+
     override fun onResume() {
         super.onResume()
         val on = PeekService.running
@@ -126,6 +133,7 @@ class MainActivity : Activity() {
                         val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
                         c.connectTimeout = 8000; c.readTimeout = 8000; c.setRequestProperty("User-Agent", Store.TEMU.userAgent)
                         val b = if (c.responseCode in 200..299) c.inputStream.use { it.readBytes() } else ByteArray(0)
+                        if (u.contains("keepa") && b.isNotEmpty()) java.io.File(getExternalFilesDir(null), "keepa.png").writeBytes(b)
                         val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
                         android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size, o)
                         "HTTP ${c.responseCode} ${b.size} bytes ${o.outWidth}x${o.outHeight}"

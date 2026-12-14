@@ -301,15 +301,20 @@ class Panel(
 
         val amazonChart = t.store == Store.AMAZON || t.asin != null
         var status: TextView? = null
-        var chartImg: ImageView? = null
+        var chartWeb: android.webkit.WebView? = null
         var links: LinearLayout? = null
         if (amazonChart) {
             col.addView(text("Amazon.ca price · last $rangeName", 16f, C.TEXT, bold = true), lp(top = 18))
-            chartImg = ImageView(ctx).apply {
-                adjustViewBounds = true; visibility = View.GONE
-                background = round(Color.WHITE, 14); clipToOutline = true; setPadding(d(4), d(4), d(4), d(4))
+            // A real browser view: chart sites sit behind Cloudflare, which lets a browser through more readily than a plain download.
+            chartWeb = android.webkit.WebView(ctx).apply {
+                settings.javaScriptEnabled = true
+                settings.userAgentString = Store.TEMU.userAgent
+                setBackgroundColor(Color.WHITE); visibility = View.GONE
+                background = round(Color.WHITE, 14); clipToOutline = true
+                isVerticalScrollBarEnabled = false; isHorizontalScrollBarEnabled = false
             }
-            col.addView(chartImg, lp(top = 8))
+            val chartW = ctx.resources.displayMetrics.widthPixels - d(36)
+            col.addView(chartWeb, LinearLayout.LayoutParams(-1, chartW * 460 / 900 + d(8)).apply { topMargin = d(8) })
             status = text("Loading the chart…", 13f, C.DIM)
             col.addView(status, lp(top = 6))
             links = LinearLayout(ctx).apply { visibility = View.GONE }
@@ -340,13 +345,11 @@ class Panel(
             }
             if (amazonChart && asin != null) {
                 val a = asin
-                val bmp = loadBitmap(History.keepaChart(a, days), 900, minBytes = 3000)
-                    ?: loadBitmap(History.camelChart(a, days), 900, minBytes = 3000)
-                if (bmp != null) {
-                    chartImg?.setImageBitmap(bmp); chartImg?.visibility = View.VISIBLE
-                    chartImg?.setOnClickListener { openUrl(History.keepaPage(a)) }
-                    if (t.asin != null) status?.text = "From Keepa / camelcamelcamel. Tap the chart for the full history."
-                    else status?.append("\nFrom Keepa / camelcamelcamel. Tap the chart for the full history.")
+                val source = chartWeb?.let { loadChart(it, a, days) }
+                if (source != null) {
+                    chartWeb?.visibility = View.VISIBLE
+                    val note = "Chart from $source."
+                    if (t.asin != null) status?.text = note else status?.append("\n$note")
                 } else {
                     val msg = "The chart didn't load. Open it on:"
                     if (t.asin != null) status?.text = msg else status?.append("\n$msg")
@@ -372,9 +375,41 @@ class Panel(
                 pts.size == 1 -> ownText.text = "Seen once so far: ${money(pts[0].price)} on ${df.format(java.util.Date(pts[0].t))}. Check it again on other days and the line fills in."
                 else -> ownText.text = "Nothing recorded yet. Every time you check an item, PricePeek saves its price here."
             }
-            Log.i("PPHISTORY", "asin=$asin chart=${chartImg?.visibility == View.VISIBLE} status=${status?.text?.toString()?.replace('\n', ' ')} own=${pts.size}")
+            Log.i("PPHISTORY", "asin=$asin chart=${chartWeb?.visibility == View.VISIBLE} status=${status?.text?.toString()?.replace('\n', ' ')} own=${pts.size}")
         }
     }
+
+    /**
+     * Shows Keepa's chart, or camelcamelcamel's if Keepa sends an error picture (smaller than asked for).
+     * Returns the source name, or null if neither loaded.
+     */
+    @SuppressLint("SetJavaScriptEnabled")
+    private suspend fun loadChart(w: android.webkit.WebView, asin: String, days: Int): String? =
+        kotlinx.coroutines.withTimeoutOrNull(20_000) {
+            kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+                w.webChromeClient = object : android.webkit.WebChromeClient() {
+                    override fun onReceivedTitle(view: android.webkit.WebView, title: String?) {
+                        if (!cont.isActive) return
+                        when {
+                            title == "ok:keepa" -> cont.resumeWith(Result.success("Keepa"))
+                            title == "ok:camel" -> cont.resumeWith(Result.success("camelcamelcamel"))
+                            title == "fail" -> cont.resumeWith(Result.success(null))
+                        }
+                    }
+                }
+                val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;background:#fff}img{width:100%;display:block}</style></head><body><img id="i">
+<script>
+var K="${History.keepaChart(asin, days)}", C="${History.camelChart(asin, days)}";
+function show(s,n){document.getElementById('i').src=s;document.title='ok:'+n;}
+function fail(){document.title='fail';}
+function camel(){var c=new Image();c.onload=function(){c.naturalWidth>=400?show(C,'camel'):fail();};c.onerror=fail;c.src=C;}
+var k=new Image();k.onload=function(){k.naturalWidth>=800?show(K,'keepa'):camel();};k.onerror=camel;k.src=K;
+</script></body></html>"""
+                w.loadDataWithBaseURL("https://ca.camelcamelcamel.com/", html, "text/html", "utf-8", null)
+                w.setOnTouchListener { _, e -> if (e.action == android.view.MotionEvent.ACTION_UP) openUrl(History.keepaPage(asin)); true }
+            }
+        }
 
     private fun openUrl(u: String) {
         try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
