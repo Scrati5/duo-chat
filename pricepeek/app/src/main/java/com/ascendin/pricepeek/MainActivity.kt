@@ -127,7 +127,7 @@ class MainActivity : Activity() {
                 ranked.take(5).forEach { Log.i("PPTEST", "  ${r.store.label} $${it.price} ${(it.match * 100).toInt()}% ad=${it.ad} ${it.title.take(90)}") }
                 if (r.offers.isEmpty()) w.web.evaluateJavascript("document.title+' | '+document.body.innerText.slice(0,300)") { Log.i("PPTEST", "  page: $it") }
             }
-            val testAsin = res.firstOrNull { it.first.store == Store.AMAZON }?.first?.offers?.firstNotNullOfOrNull { History.asin(it.url) } ?: "B07FZ8S74R"
+            val testAsin = res.firstOrNull { it.first.store == Store.AMAZON }?.first?.offers?.firstNotNullOfOrNull { History.asin(it.url) } ?: "B09B93ZDG4"
             for (u in listOf(History.keepaChart(testAsin, 180), History.camelChart(testAsin, 180))) {
                 val info = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     try {

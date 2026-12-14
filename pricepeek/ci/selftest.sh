@@ -9,8 +9,8 @@ for i in $(seq 1 30); do adb logcat -d | grep -q "PPTEST.*DONE" && break; sleep 
 adb logcat -d | grep -E "PPTEST|PPSEARCH" | cut -c1-400
 adb pull /sdcard/Android/data/com.ascendin.pricepeek/files/keepa.png shot-0-keepa.png || true
 ASIN=$(adb logcat -d | grep -o "pageurl=https://www.amazon.ca/dp/[A-Z0-9]*" | head -1 | grep -o "[A-Z0-9]*$")
-echo "test page ASIN: ${ASIN:-B07FZ8S74R}"
-[ -n "$ASIN" ] && sed -i "s/B07FZ8S74R/$ASIN/" "$(dirname "$0")/www/amazon.ca/dp/pptest.html"
+echo "test page ASIN: ${ASIN:-B09B93ZDG4}"
+[ -n "$ASIN" ] && sed -i "s/B09B93ZDG4/$ASIN/" "$(dirname "$0")/www/amazon.ca/dp/pptest.html"
 adb logcat -c
 
 # Bubble on an Amazon-like page in Chrome, served from this runner (10.0.2.2 from the emulator)

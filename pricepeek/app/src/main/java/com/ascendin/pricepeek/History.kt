@@ -70,7 +70,7 @@ object History {
 
     fun camelChart(asin: String, days: Int): String {
         val tp = when { days <= 31 -> "1m"; days <= 92 -> "3m"; days <= 183 -> "6m"; else -> "1y" }
-        return "https://charts.camelcamelcamel.com/ca/$asin/amazon-new.png?force=1&zero=0&w=900&h=460&desired=false&legend=1&ilt=1&tp=$tp&fo=0&lang=en"
+        return "https://charts.camelcamelcamel.com/ca/$asin/amazon.png?force=1&zero=0&w=900&h=460&desired=false&legend=1&ilt=1&tp=$tp&fo=0&lang=en"
     }
 
     fun keepaPage(asin: String) = "https://keepa.com/#!product/6-$asin"
