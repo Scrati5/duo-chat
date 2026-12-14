@@ -7,6 +7,7 @@ adb logcat -c
 adb shell am start -W -n com.ascendin.pricepeek/.MainActivity --ez selftest true
 for i in $(seq 1 30); do adb logcat -d | grep -q "PPTEST.*DONE" && break; sleep 3; done
 adb logcat -d | grep -E "PPTEST|PPSEARCH" | cut -c1-400
+adb logcat -c
 
 # Bubble on an Amazon-like page in Chrome, served from this runner (10.0.2.2 from the emulator)
 (cd "$(dirname "$0")/www" && nohup python3 -m http.server 8000 >/dev/null 2>&1 &)
@@ -24,6 +25,11 @@ adb shell am start -a android.intent.action.VIEW -d "http://10.0.2.2:8000/amazon
 for i in $(seq 1 30); do adb logcat -d | grep -q "PPOVERLAY: result" && break; sleep 3; done
 sleep 2
 adb exec-out screencap -p > shot-2-panel.png
+for i in $(seq 1 15); do adb logcat -d | grep -q "PPHISTORY" && break; sleep 2; done
+sleep 2
+adb exec-out screencap -p > shot-2b-history.png
+adb shell input keyevent KEYCODE_BACK
+sleep 1
 
 # Tap the bubble with the title on screen, close, scroll the title away, tap again:
 # both taps must read the title, never the "600+ bought" badge.
@@ -45,7 +51,7 @@ adb exec-out screencap -p > shot-4-scrolled.png
 adb shell input tap $X $Y
 sleep 8
 adb exec-out screencap -p > shot-5-tap-scrolled.png
-adb logcat -d | grep -E "PPOVERLAY|PPSEARCH" | cut -c1-500
+adb logcat -d | grep -E "PPOVERLAY: (tap|result)|PPSEARCH|PPHISTORY" | cut -c1-500
 adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 > fatal.txt
 cat fatal.txt
 set +x

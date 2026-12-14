@@ -56,6 +56,29 @@ class MainActivity : Activity() {
         }, lp(26))
         col.addView(t("Off: only in Amazon, Temu and web browsers.", 14f, C.DIM).apply { setPadding(0, d(2), 0, 0) })
 
+        col.addView(t("Price history range", 16f, C.TEXT), lp(26))
+        val rangeRow = LinearLayout(this)
+        val rangeChips = ArrayList<TextView>()
+        fun paintRange() {
+            val cur = prefs.getInt("range_days", 180)
+            rangeChips.forEach { c ->
+                val on = c.tag == cur
+                c.setTextColor(if (on) Color.BLACK else C.TEXT)
+                c.background = GradientDrawable().apply { setColor(if (on) C.ORANGE else C.CARD); cornerRadius = d(30).toFloat() }
+            }
+        }
+        for ((name, n) in listOf("1 month" to 30, "3 months" to 90, "6 months" to 180, "1 year" to 365)) {
+            val c = t(name, 14f, C.TEXT, true).apply {
+                tag = n; gravity = Gravity.CENTER; setPadding(d(4), d(10), d(4), d(10))
+                setOnClickListener { prefs.edit().putInt("range_days", n).apply(); paintRange() }
+            }
+            rangeChips += c
+            rangeRow.addView(c, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = d(6) })
+        }
+        paintRange()
+        col.addView(rangeRow, lp(8))
+        col.addView(t("Tap 📈 Price history in the bubble. Amazon items get a Keepa / camelcamelcamel chart; Temu has no public history, so PricePeek charts the prices it has seen itself.", 14f, C.DIM).apply { setPadding(0, d(6), 0, 0) })
+
         col.addView(t("Tips", 18f, C.TEXT, true).apply { setPadding(0, d(28), 0, d(6)) })
         col.addView(t(
             "• On Amazon it checks Temu, on Temu it checks Amazon. Tap Temu / Amazon / Both to change.\n" +
@@ -96,6 +119,19 @@ class MainActivity : Activity() {
                 Log.i("PPTEST", "${r.store.label}: ${r.offers.size} offers, blocked=${r.blocked}, error=${r.error}, url=${w.web.url}")
                 ranked.take(5).forEach { Log.i("PPTEST", "  ${r.store.label} $${it.price} ${(it.match * 100).toInt()}% ad=${it.ad} ${it.title.take(90)}") }
                 if (r.offers.isEmpty()) w.web.evaluateJavascript("document.title+' | '+document.body.innerText.slice(0,300)") { Log.i("PPTEST", "  page: $it") }
+            }
+            for (u in listOf(History.keepaChart("B07FZ8S74R", 180), History.camelChart("B07FZ8S74R", 180))) {
+                val info = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                        c.connectTimeout = 8000; c.readTimeout = 8000; c.setRequestProperty("User-Agent", Store.TEMU.userAgent)
+                        val b = if (c.responseCode in 200..299) c.inputStream.use { it.readBytes() } else ByteArray(0)
+                        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size, o)
+                        "HTTP ${c.responseCode} ${b.size} bytes ${o.outWidth}x${o.outHeight}"
+                    } catch (e: Exception) { e.toString() }
+                }
+                Log.i("PPTEST", "chart ${u.substringBefore('?').take(60)} -> $info")
             }
             Log.i("PPTEST", "DONE")
         }

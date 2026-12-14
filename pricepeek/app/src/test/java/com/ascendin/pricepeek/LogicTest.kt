@@ -128,3 +128,15 @@ class PriceTest {
         assertNull(TitlePicker.priceIn("600+ bought in past month"))
     }
 }
+
+class HistoryTest {
+    @Test fun ids() {
+        assertEquals("B0ABCDEFGH", History.asin("https://www.amazon.ca/GOTCOZY-Heated/dp/B0ABCDEFGH/ref=sr_1_1?k=x"))
+        assertEquals("B0ABCDEFGH", History.asin("amazon.ca/gp/aw/d/B0ABCDEFGH"))
+        assertNull(History.asin("https://www.amazon.ca/s?k=blanket"))
+        assertEquals("601099512345678", History.temuId("https://www.temu.com/ca/heated-blanket-g-601099512345678.html?x=1"))
+        assertTrue(History.camelChart("B0ABCDEFGH", 180).contains("tp=6m"))
+        assertTrue(History.keepaChart("B0ABCDEFGH", 180).contains("range=180"))
+        assertEquals(History.titleKey(Store.TEMU, "Heated Blanket, Soft Plush 50x60"), History.titleKey(Store.TEMU, "heated blankets soft plush 50\" x 60\""))
+    }
+}

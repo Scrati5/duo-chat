@@ -43,6 +43,8 @@ data class ScreenRead(
     val store: Store?, // which store's page you're on (null: some other app / site)
     val pick: TitlePicker.Pick?,
     val fromEarlier: Boolean = false, // title remembered from when it was on screen
+    val url: String? = null, // browser address, when there is one
+    val asin: String? = null, // Amazon listing id, when it can be seen
 )
 
 object C {
@@ -89,6 +91,15 @@ class Panel(
     private lateinit var scroll: ScrollView
     private lateinit var webHost: FrameLayout
     private val chips = HashMap<String, TextView>()
+    private lateinit var historyScroll: ScrollView
+    private lateinit var historyCol: LinearLayout
+    private var historyShown = false
+    private var historyJob: Job? = null
+    private var autoHistoryDone = false
+    private val prefs get() = ctx.getSharedPreferences("pp", Context.MODE_PRIVATE)
+
+    /** What a history view is about. [lookup]: Amazon search words to find the listing when the ASIN isn't known. */
+    private data class HTarget(val title: String, val store: Store?, val asin: String?, val key: String, val lookup: String?)
 
     val isOpen get() = root != null
 
@@ -102,6 +113,7 @@ class Panel(
         }
         build()
         val p = r.pick
+        if (p?.price != null) { val e = listOf(onScreenTarget(r).key to p.price); scope.launch(Dispatchers.IO) { History.record(ctx, e) } }
         if (p != null) {
             query.setText(queryFor(p))
             if (autoSearch) go()
@@ -120,6 +132,8 @@ class Panel(
 
     fun close() {
         job?.cancel()
+        historyJob?.cancel()
+        historyShown = false
         webs.values.forEach { it.destroy() }
         webs.clear()
         root?.let { try { wm.removeView(it) } catch (_: Exception) {} }
@@ -143,6 +157,12 @@ class Panel(
             val res = stores.map { s -> async { web(s).search(q) } }.awaitAll()
             results = res
             render()
+            val seen = res.flatMap { it.offers }.map { it.copy(match = Matching.score(q, it.title)) }.filter { it.match >= Matching.SHOW }
+            withContext(Dispatchers.IO) { History.record(ctx, seen.map { History.key(it) to it.price }) }
+            if (prefs.getBoolean("autotest", false) && !autoHistoryDone && read?.pick != null) {
+                autoHistoryDone = true
+                read?.let { showHistory(onScreenTarget(it)) }
+            }
         }
     }
 
@@ -227,6 +247,140 @@ class Panel(
         if (wasShown && !show && results.any { it.blocked }) go()
     }
 
+    // ------------------------------------------------------------------ price history
+
+    private fun onScreenTarget(r: ScreenRead): HTarget {
+        val p = r.pick!!
+        val key = when (r.store) {
+            Store.AMAZON -> r.asin?.let { History.amazonKey(it) }
+            Store.TEMU -> History.temuId(r.url)?.let { "t:$it" }
+            null -> null
+        } ?: History.titleKey(r.store, p.title)
+        val lookup = if (r.store == Store.AMAZON && r.asin == null) Matching.searchQuery(p.title, p.brand, sameStore = true) else null
+        return HTarget(p.title, r.store, r.asin, key, lookup)
+    }
+
+    private val ranges = listOf("1M" to 30, "3M" to 90, "6M" to 180, "1Y" to 365)
+
+    private fun showHistory(t: HTarget) {
+        historyShown = true
+        if (pageShown) { pageShown = false; webHost.translationX = 20_000f; pageBtn.text = "Show page" }
+        scroll.visibility = View.GONE
+        historyScroll.visibility = View.VISIBLE
+        historyScroll.scrollTo(0, 0)
+        renderHistory(t)
+    }
+
+    private fun hideHistory() {
+        historyShown = false
+        historyJob?.cancel()
+        historyScroll.visibility = View.GONE
+        scroll.visibility = View.VISIBLE
+    }
+
+    private fun renderHistory(t: HTarget) {
+        historyJob?.cancel()
+        val col = historyCol
+        col.removeAllViews()
+        val days = prefs.getInt("range_days", 180)
+        val rangeName = when (days) { 30 -> "month"; 90 -> "3 months"; 365 -> "year"; else -> "6 months" }
+
+        col.addView(text("←  Back to results", 14f, C.ORANGE, bold = true).apply { setPadding(0, d(8), 0, d(8)); setOnClickListener { hideHistory() } })
+        col.addView(text(t.title, 15f, C.TEXT).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
+
+        val chipRow = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
+        for ((name, n) in ranges) {
+            val on = n == days
+            chipRow.addView(text(name, 14f, if (on) Color.BLACK else C.TEXT, bold = true).apply {
+                gravity = Gravity.CENTER
+                background = round(if (on) C.ORANGE else C.CARD, 30, stroke = if (on) null else C.LINE)
+                setOnClickListener { prefs.edit().putInt("range_days", n).apply(); renderHistory(t) }
+            }, LinearLayout.LayoutParams(d(58), d(38)).apply { marginEnd = d(8) })
+        }
+        col.addView(chipRow, lp(top = 12))
+
+        val amazonChart = t.store == Store.AMAZON || t.asin != null
+        var status: TextView? = null
+        var chartImg: ImageView? = null
+        var links: LinearLayout? = null
+        if (amazonChart) {
+            col.addView(text("Amazon.ca price · last $rangeName", 16f, C.TEXT, bold = true), lp(top = 18))
+            chartImg = ImageView(ctx).apply {
+                adjustViewBounds = true; visibility = View.GONE
+                background = round(Color.WHITE, 14); clipToOutline = true; setPadding(d(4), d(4), d(4), d(4))
+            }
+            col.addView(chartImg, lp(top = 8))
+            status = text("Loading the chart…", 13f, C.DIM)
+            col.addView(status, lp(top = 6))
+            links = LinearLayout(ctx).apply { visibility = View.GONE }
+            col.addView(links, lp(top = 4))
+        }
+
+        col.addView(text("Prices PricePeek has seen", 16f, C.TEXT, bold = true), lp(top = 20))
+        val own = HistoryChart(ctx).apply { this.days = days; visibility = View.GONE }
+        col.addView(own, lp(top = 8))
+        val ownText = text("", 13f, C.DIM)
+        col.addView(ownText, lp(top = 6))
+        if (t.store == Store.TEMU) col.addView(text(
+            "Temu doesn't publish price history, so this only covers prices PricePeek has seen while you check items.", 12f, C.DIM), lp(top = 6))
+
+        historyJob = scope.launch {
+            var asin = t.asin
+            // Amazon app pages don't show the listing id: find it with an Amazon search for this exact title.
+            if (amazonChart && asin == null && t.lookup != null) {
+                status?.text = "Finding this item's Amazon.ca listing…"
+                val r = web(Store.AMAZON).search(t.lookup)
+                val best = Parse.rank(t.lookup, r.offers, byMatch = true).firstOrNull { it.match >= 0.75 }
+                asin = best?.let { History.asin(it.url) }
+                status?.text = when {
+                    best != null -> "Matched to: ${best.title.take(90)}"
+                    r.blocked -> "Amazon wants a robot check, so the listing couldn't be found. Tap Show page, do it, then try again."
+                    else -> "Couldn't find this exact item on Amazon.ca, so there's no Amazon chart."
+                }
+            }
+            if (amazonChart && asin != null) {
+                val a = asin
+                val bmp = loadBitmap(History.keepaChart(a, days), 900, minBytes = 3000)
+                    ?: loadBitmap(History.camelChart(a, days), 900, minBytes = 3000)
+                if (bmp != null) {
+                    chartImg?.setImageBitmap(bmp); chartImg?.visibility = View.VISIBLE
+                    chartImg?.setOnClickListener { openUrl(History.keepaPage(a)) }
+                    if (t.asin != null) status?.text = "From Keepa / camelcamelcamel. Tap the chart for the full history."
+                    else status?.append("\nFrom Keepa / camelcamelcamel. Tap the chart for the full history.")
+                } else {
+                    val msg = "The chart didn't load. Open it on:"
+                    if (t.asin != null) status?.text = msg else status?.append("\n$msg")
+                }
+                links?.apply {
+                    visibility = View.VISIBLE
+                    addView(text("Keepa ↗", 14f, C.ORANGE, bold = true).apply { setPadding(0, d(8), d(20), d(8)); setOnClickListener { openUrl(History.keepaPage(a)) } })
+                    addView(text("camelcamelcamel ↗", 14f, C.ORANGE, bold = true).apply { setPadding(0, d(8), 0, d(8)); setOnClickListener { openUrl(History.camelPage(a)) } })
+                }
+            } else if (amazonChart && asin == null && t.lookup == null) status?.text = "No Amazon listing id for this item."
+
+            // our own record (plus the Amazon listing's, once matched)
+            val keys = listOfNotNull(t.key, asin?.let { History.amazonKey(it) }).distinct()
+            val pts = withContext(Dispatchers.IO) { keys.flatMap { History.get(ctx, it, days) } }
+                .groupBy { it.t / (24 * 3600_000L) }.map { (_, v) -> v.maxBy { it.t } }.sortedBy { it.t }
+            val df = java.text.SimpleDateFormat("MMM d", Locale.CANADA)
+            when {
+                pts.size >= 2 -> {
+                    own.points = pts; own.visibility = View.VISIBLE
+                    ownText.text = "Lowest ${money(pts.minOf { it.price })} · Highest ${money(pts.maxOf { it.price })} · " +
+                        "Last ${money(pts.last().price)} (${df.format(java.util.Date(pts.last().t))}) · ${pts.size} checks"
+                }
+                pts.size == 1 -> ownText.text = "Seen once so far: ${money(pts[0].price)} on ${df.format(java.util.Date(pts[0].t))}. Check it again on other days and the line fills in."
+                else -> ownText.text = "Nothing recorded yet. Every time you check an item, PricePeek saves its price here."
+            }
+            Log.i("PPHISTORY", "asin=$asin chart=${chartImg?.visibility == View.VISIBLE} status=${status?.text?.toString()?.replace('\n', ' ')} own=${pts.size}")
+        }
+    }
+
+    private fun openUrl(u: String) {
+        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+        close()
+    }
+
     // ------------------------------------------------------------------ views
 
     private fun build() {
@@ -234,7 +388,7 @@ class Panel(
         val rootView = object : FrameLayout(ctx) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                 if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                    if (pageShown) togglePage(false) else close(); return true
+                    when { historyShown -> hideHistory(); pageShown -> togglePage(false); else -> close() }; return true
                 }
                 return super.dispatchKeyEvent(event)
             }
@@ -274,6 +428,9 @@ class Panel(
                 r.fromEarlier -> addView(text("Read from the top of this page before you scrolled", 12f, C.DIM))
                 !r.pick.strong -> addView(text("Best guess. Edit the search words below if it's wrong.", 12f, C.AMBER))
             }
+            if (r.pick != null) addView(text("📈  Price history", 14f, C.ORANGE, bold = true).apply {
+                setPadding(0, d(10), d(16), d(2)); setOnClickListener { showHistory(onScreenTarget(r)) }
+            })
         }
         sheet.addView(on, lp(top = 12))
 
@@ -337,6 +494,9 @@ class Panel(
         list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         scroll = ScrollView(ctx).apply { addView(list); isVerticalScrollBarEnabled = false }
         body.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        historyCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, d(16)) }
+        historyScroll = ScrollView(ctx).apply { addView(historyCol); visibility = View.GONE; setBackgroundColor(C.BG) }
+        body.addView(historyScroll, FrameLayout.LayoutParams(-1, -1))
         sheet.addView(body, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = d(4) })
 
         val lpw = WindowManager.LayoutParams(
@@ -389,6 +549,10 @@ class Panel(
         meta.addView(text("  $tags", 13f, C.DIM).apply { setPadding(0, 0, 0, d(3)) })
         col.addView(meta, lp(top = 4))
         row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(text("📈", 20f, C.ORANGE).apply {
+            gravity = Gravity.CENTER; contentDescription = "Price history"
+            setOnClickListener { showHistory(HTarget(o.title, o.store, History.asin(o.url).takeIf { o.store == Store.AMAZON }, History.key(o), null)) }
+        }, LinearLayout.LayoutParams(d(44), d(56)))
         return FrameLayout(ctx).apply { addView(row); setPadding(0, d(5), 0, d(5)) }
     }
 
@@ -410,21 +574,28 @@ class Panel(
     private fun loadImage(iv: ImageView, url: String) {
         if (!url.startsWith("http")) return
         images.get(url)?.let { iv.setImageBitmap(it); return }
-        scope.launch {
-            val bmp = withContext(Dispatchers.IO) {
+        scope.launch { loadBitmap(url, 200)?.let { iv.setImageBitmap(it) } }
+    }
+
+    /** Downloads and decodes an image; null if it fails or is a tiny placeholder. */
+    private suspend fun loadBitmap(url: String, maxPx: Int, minBytes: Int = 0): Bitmap? {
+        images.get(url)?.let { return it }
+        return withContext(Dispatchers.IO) {
                 try {
                     val c = URL(url).openConnection() as HttpURLConnection
                     c.connectTimeout = 8000; c.readTimeout = 8000
                     c.setRequestProperty("User-Agent", Store.TEMU.userAgent)
+                    if (c.responseCode !in 200..299) return@withContext null
                     val bytes = c.inputStream.use { it.readBytes() }
+                    if (bytes.size < minBytes) return@withContext null
                     val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+                    if (o.outWidth <= 0) return@withContext null
                     var s = 1
-                    while (o.outWidth / (s * 2) >= 200 && o.outHeight / (s * 2) >= 200) s *= 2
+                    while (o.outWidth / (s * 2) >= maxPx && o.outHeight / (s * 2) >= maxPx) s *= 2
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = s })
+                        ?.also { images.put(url, it) }
                 } catch (_: Exception) { null }
-            }
-            if (bmp != null) { images.put(url, bmp); iv.setImageBitmap(bmp) }
         }
     }
 

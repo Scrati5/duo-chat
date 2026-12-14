@@ -41,7 +41,7 @@ class PeekService : AccessibilityService() {
     private var autotestDone = false
 
     /** Last strong title seen per app (and page, in browsers), so a tap after scrolling still knows the product. */
-    private data class Seen(val pick: TitlePicker.Pick, val url: String?, val at: Long)
+    private data class Seen(val pick: TitlePicker.Pick, val url: String?, val at: Long, val asin: String?)
     private val seen = HashMap<String, Seen>()
     private val lastUrl = HashMap<String, Pair<String, Long>>()
 
@@ -131,13 +131,18 @@ class PeekService : AccessibilityService() {
             nodes.take(30).joinToString(" ¦ ") { it.text.take(40) + (if (it.viewId.isNotBlank()) "#" + it.viewId.substringAfterLast('/') else "") })
         val key = pkg
         val pageUrl = url?.substringBefore('?')?.substringBefore('#')
-        var result = ScreenRead(store, pick)
+        // Amazon listing id: in the address (/dp/B0…) or the "ASIN: B0…" line of Product details.
+        val asin = if (store != Store.AMAZON) null else History.asin(url) ?: nodes.firstNotNullOfOrNull { n ->
+            Regex("""\bASIN\b\s*[:：‏‎]*\s*([A-Z0-9]{10})\b""").find(n.text)?.groupValues?.get(1) ?: History.asin(n.text)
+        }
+        var result = ScreenRead(store, pick, url = url, asin = asin)
         if (pick != null && pick.strong) {
-            if (remember) seen[key] = Seen(pick, pageUrl, SystemClock.uptimeMillis())
+            if (remember) seen[key] = Seen(pick, pageUrl, SystemClock.uptimeMillis(), asin ?: seen[key]?.takeIf { it.pick.title == pick.title }?.asin)
+            if (asin == null) seen[key]?.takeIf { it.pick.title == pick.title }?.asin?.let { result = result.copy(asin = it) }
         } else {
             val s = seen[key]
             val fresh = s != null && SystemClock.uptimeMillis() - s.at < 15 * 60_000 && (pageUrl == null || s.url == null || s.url == pageUrl)
-            if (fresh) result = ScreenRead(store, s!!.pick, fromEarlier = true)
+            if (fresh) result = ScreenRead(store, s!!.pick, fromEarlier = true, url = url, asin = asin ?: s.asin)
         }
         if (prefs.getBoolean("autotest", false) && remember && !autotestDone && pkg in Store.BROWSERS && result.pick != null) {
             autotestDone = true
@@ -230,7 +235,7 @@ class PeekService : AccessibilityService() {
     private fun onBubbleTap() {
         main.removeCallbacks(scanRunnable)
         val r = scan(remember = true) ?: ScreenRead(null, null)
-        Log.i("PPOVERLAY", "tap: store=${r.store} title=${r.pick?.title} strong=${r.pick?.strong} why=${r.pick?.why} earlier=${r.fromEarlier}")
+        Log.i("PPOVERLAY", "tap: store=${r.store} title=${r.pick?.title} strong=${r.pick?.strong} why=${r.pick?.why} earlier=${r.fromEarlier} asin=${r.asin}")
         openPanel(r)
     }
 
