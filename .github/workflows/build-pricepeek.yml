@@ -51,9 +51,11 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: PricePeek-apk
+          path: apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -66,43 +68,7 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            adb install -r PricePeek.apk
-            adb logcat -c
-            adb shell am start -W -n com.ascendin.pricepeek/.MainActivity --ez selftest true
-            for i in $(seq 1 30); do adb logcat -d | grep -q "PPTEST.*DONE" && break; sleep 3; done
-            adb logcat -d | grep -E "PPTEST|PPSEARCH" | tee selftest.txt
-            adb exec-out screencap -p > shot-selftest.png
-            adb shell settings put secure enabled_accessibility_services com.ascendin.pricepeek/com.ascendin.pricepeek.PeekService
-            adb shell settings put secure accessibility_enabled 1
-            adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
-            adb shell am set-debug-app --persistent com.android.chrome || true
-            adb shell am start -W -n com.ascendin.pricepeek/.MainActivity --ez overlay_autotest true
-            sleep 3
-            adb exec-out screencap -p > shot-main.png
-            adb logcat -c
-            PAGE=$(grep -o "pageurl=https://[^ ]*" selftest.txt | head -1 | cut -d= -f2-); [ -n "$PAGE" ] || PAGE="https://www.amazon.ca/dp/B0BSHF7WHW"
-            echo "page: $PAGE"
-            adb shell am start -a android.intent.action.VIEW -d "$PAGE" com.android.chrome
-            for i in $(seq 1 25); do adb logcat -d | grep -q "PPSEARCH" && break; sleep 3; done
-            sleep 4
-            adb exec-out screencap -p > shot-overlay.png
-            adb shell input swipe 540 1600 540 900 300
-            sleep 2
-            adb exec-out screencap -p > shot-overlay-2.png
-            adb logcat -d | grep -E "PPOVERLAY|PPSEARCH" | cut -c1-500 | tee overlay.txt
-            adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -40 | tee fatal.txt
-            adb shell pidof com.ascendin.pricepeek || { echo "::error::app died"; exit 1; }
-            ! grep -q "FATAL EXCEPTION" fatal.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: selftest-output
-          path: |
-            selftest.txt
-            overlay.txt
-            fatal.txt
-            shot-*.png
+          script: bash pricepeek/ci/selftest.sh apk/PricePeek.apk
 
   publish:
     needs: [build, selftest]

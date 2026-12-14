@@ -101,7 +101,9 @@ class PeekService : AccessibilityService() {
         fun walk(n: AccessibilityNodeInfo?, depth: Int) {
             if (n == null || depth > 70 || nodes.size > 4000) return
             val id = n.viewIdResourceName.orEmpty()
-            val t = (n.text ?: n.contentDescription)?.toString().orEmpty()
+            var t = (n.text ?: n.contentDescription)?.toString().orEmpty()
+            // Web pages put the id on the heading and the words on its children.
+            if (t.isBlank() && id.substringAfterLast(":id/").substringAfterLast('/').lowercase() in TitlePicker.TITLE_IDS) t = textUnder(n)
             if (t.isNotBlank()) {
                 if (url == null && URL_IDS.any { id.endsWith(it) }) url = t
                 else {
@@ -124,12 +126,23 @@ class PeekService : AccessibilityService() {
             val fresh = s != null && SystemClock.uptimeMillis() - s.at < 15 * 60_000 && (pageUrl == null || s.url == null || s.url == pageUrl)
             if (fresh) result = ScreenRead(store, s!!.pick, fromEarlier = true)
         }
-        if (prefs.getBoolean("autotest", false) && remember && !autotestDone && pkg in Store.BROWSERS && store != null && result.pick != null) {
+        if (prefs.getBoolean("autotest", false) && remember && !autotestDone && pkg in Store.BROWSERS && result.pick != null) {
             autotestDone = true
             Log.i("PPOVERLAY", "read query=${result.pick?.title} strong=${result.pick?.strong} why=${result.pick?.why} store=$store url=$url nodes=${nodes.size}")
             main.postDelayed({ openPanel(result) }, 500)
         }
         return result
+    }
+
+    private fun textUnder(n: AccessibilityNodeInfo): String {
+        val sb = StringBuilder()
+        fun go(c: AccessibilityNodeInfo?, depth: Int) {
+            if (c == null || depth > 6 || sb.length > 500) return
+            c.text?.let { sb.append(it).append(' ') }
+            for (i in 0 until c.childCount) go(c.getChild(i), depth + 1)
+        }
+        go(n, 0)
+        return sb.toString().trim()
     }
 
     private fun appRoot(): AccessibilityNodeInfo? {

@@ -18,6 +18,7 @@ import kotlin.coroutines.resume
 object Scripts {
     const val AMAZON = """(function(){
  if(document.querySelector('form[action*="validateCaptcha"]')||/captcha/i.test(location.href)) return JSON.stringify({blocked:true});
+ if(/something went wrong|sorry!? something|page not found/i.test(document.title)) return JSON.stringify({blocked:true});
  var els=document.querySelectorAll('div[data-component-type="s-search-result"][data-asin]');
  if(!els.length){ return document.querySelector('.s-no-outline, .s-no-results, [data-component-type="s-no-results"]')?JSON.stringify({items:[]}):''; }
  var out=[];
@@ -35,7 +36,8 @@ object Scripts {
 
     /** Temu's class names are scrambled, so this goes by product links (…-g-123456.html) and the price text near them. */
     const val TEMU = """(function(){
- if(/login|verification|captcha|bgn_verif/i.test(location.pathname)) return JSON.stringify({blocked:true});
+ if(/login/i.test(location.pathname)) return JSON.stringify({blocked:true,login:true});
+ if(/verification|captcha|bgn_verif/i.test(location.pathname)) return JSON.stringify({blocked:true});
  if(document.querySelector('[class*="captcha"],[id*="captcha"],iframe[src*="captcha"]')) return JSON.stringify({blocked:true});
  var P=/(?:CA\$|C\$|\$)\s?\d[\d,]*(?:\.\d{1,2})?/;
  function txt(e){return (e.innerText||'').replace(/\$\s+/g,'$').replace(/(\d)\s*\n\s*(\.\d)/g,'$1$2');}

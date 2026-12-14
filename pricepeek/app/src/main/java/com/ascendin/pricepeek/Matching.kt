@@ -6,7 +6,7 @@ package com.ascendin.pricepeek
  * Amazon titles are keyword soup ("GOTCOZY Heated Blanket-Soft Plush Electric Blanket 50"X60" (Pink)
  * Ribbed Faux Fur…"). Searching all of that on Temu finds nothing, and Temu sellers never use the
  * Amazon brand, so: drop the brand, the colour in brackets and everything after the first comma,
- * fold sizes like 50"X60" into 50x60, de-duplicate, keep the first 8 words.
+ * fold sizes like 50"X60" into 50x60, de-duplicate, keep the first 6 words.
  */
 object Matching {
     private val STOP = setOf(
@@ -52,7 +52,7 @@ object Matching {
         t = foldSizes(t).replace(Regex("""[^\p{L}\p{N}.+x ]"""), " ")
         val seen = HashSet<String>()
         val words = t.split(Regex("\\s+")).filter { it.isNotBlank() }.filter { seen.add(stem(it.lowercase())) }
-        val core = words.take(8).joinToString(" ")
+        val core = words.take(6).joinToString(" ")
         return if (sameStore && brand.isNotBlank() && !core.contains(brand, true)) "$brand $core".trim() else core
     }
 

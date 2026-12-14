@@ -26,7 +26,7 @@ object TitlePicker {
 
     data class Pick(val title: String, val brand: String, val strong: Boolean, val why: String, val price: Double? = null)
 
-    private val TITLE_IDS = setOf(
+    val TITLE_IDS = setOf(
         "producttitle", "title", "title_feature_div", "product_title", "product-title", "item_title", "itemtitle",
         "goods_name", "goodsname", "goods_title", "goodstitle", "product_name", "productname",
     )

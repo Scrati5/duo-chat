@@ -52,7 +52,7 @@ data class Offer(
 )
 
 /** What a store search came back with. */
-data class StoreResult(val store: Store, val offers: List<Offer>, val blocked: Boolean = false, val error: String = "")
+data class StoreResult(val store: Store, val offers: List<Offer>, val blocked: Boolean = false, val error: String = "", val login: Boolean = false)
 
 object Parse {
     fun money(s: String?): Double? {
@@ -66,7 +66,7 @@ object Parse {
         if (json.isNullOrBlank()) return StoreResult(store, emptyList(), error = "no results loaded")
         return try {
             val o = JSONObject(json)
-            if (o.optBoolean("blocked")) return StoreResult(store, emptyList(), blocked = true)
+            if (o.optBoolean("blocked")) return StoreResult(store, emptyList(), blocked = true, login = o.optBoolean("login"))
             val arr = o.optJSONArray("items") ?: return StoreResult(store, emptyList(), error = "no results")
             val out = LinkedHashMap<String, Offer>()
             for (i in 0 until arr.length()) {

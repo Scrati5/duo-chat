@@ -177,11 +177,12 @@ class Panel(
                 }
                 shown.isNotEmpty() -> setSummary(C.AMBER,
                     "No close match. Nearest: ${money(shown.first().price)} · ${pct(shown.first().match)} match. Try fewer words, then Go.") { open(shown.first()) }
-                blocked.isNotEmpty() -> setSummary(C.RED, "${blocked.joinToString()} wants a robot check or login. Tap Show page, do it, then Go.") { togglePage(true) }
+                blocked.isNotEmpty() -> setSummary(C.RED, blockedText()) { togglePage(true) }
                 else -> setSummary(C.AMBER, if (all.isEmpty()) "No results. Try fewer or different words, then Go." else "No matches. Try fewer or different words, then Go.")
             }
-            if (blocked.isNotEmpty() && cheapest != null) summary.append("\n${blocked.joinToString()} needs a robot check: Show page")
+            if (blocked.isNotEmpty() && (cheapest != null || shown.isNotEmpty())) summary.append("\n" + blockedText())
             errors.forEach { summary.append("\n$it") }
+            Log.i("PPOVERLAY", "result offers=${all.size} shown=${shown.size} close=${close.size} :: ${summary.text.toString().replace('\n', ' ')}")
         }
 
         shown.forEach { list.addView(row(it, it === cheapest)) }
@@ -193,6 +194,16 @@ class Panel(
         }
     }
 
+    private fun blockedText(): String {
+        val b = results.filter { it.blocked }
+        val login = b.filter { it.login }.map { it.store.label }
+        val check = b.filter { !it.login }.map { it.store.label }
+        return listOfNotNull(
+            login.takeIf { it.isNotEmpty() }?.let { "${it.joinToString()} only shows search results when you're logged in. Tap Show page and log in once; PricePeek remembers it." },
+            check.takeIf { it.isNotEmpty() }?.let { "${it.joinToString()} wants a robot check. Tap Show page, do it once, then Hide page." },
+        ).joinToString("\n")
+    }
+
     private fun open(o: Offer) {
         Log.i("PPOVERLAY", "open ${o.url}")
         try {
@@ -202,6 +213,7 @@ class Panel(
     }
 
     private fun togglePage(show: Boolean = !pageShown) {
+        val wasShown = pageShown
         pageShown = show
         val s = results.firstOrNull { it.blocked }?.store ?: check.firstOrNull() ?: Store.TEMU
         val w = web(s)
@@ -211,6 +223,8 @@ class Panel(
         webHost.translationX = if (show) 0f else 20_000f
         scroll.visibility = if (show) View.GONE else View.VISIBLE
         pageBtn.text = if (show) "Hide page" else "Show page"
+        // Back from a login / robot check: search again with the new cookies.
+        if (wasShown && !show && results.any { it.blocked }) go()
     }
 
     // ------------------------------------------------------------------ views
