@@ -46,7 +46,11 @@ adb logcat -d | grep -q "PPOVERLAY: result" && adb shell input keyevent KEYCODE_
 sleep 2
 adb shell input tap $X $Y
 sleep 8
+for i in $(seq 1 12); do adb logcat -d | grep -q "PPHISTORY: asin=B" && break; sleep 2; done
+sleep 3
 adb exec-out screencap -p > shot-3-tap-top.png
+adb shell input keyevent KEYCODE_BACK
+sleep 1
 adb shell input keyevent KEYCODE_BACK
 sleep 2
 adb shell input swipe $((W/3)) $((H*3/4)) $((W/3)) $((H/5)) 400

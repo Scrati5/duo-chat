@@ -160,7 +160,7 @@ class Panel(
             render()
             val seen = res.flatMap { it.offers }.map { it.copy(match = Matching.score(q, it.title)) }.filter { it.match >= Matching.SHOW }
             withContext(Dispatchers.IO) { History.record(ctx, seen.map { History.key(it) to it.price }) }
-            if (prefs.getBoolean("autotest", false) && !autoHistoryDone && read?.pick != null) {
+            if (prefs.getBoolean("autotest", false) && !autoHistoryDone && read?.asin != null) {
                 autoHistoryDone = true
                 read?.let { showHistory(onScreenTarget(it)) }
             }
