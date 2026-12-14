@@ -48,12 +48,12 @@ object Matching {
         // keep only the name part before the first list separator, if that part is long enough
         val cut = Regex("""\s*(,|\||\s-\s|\s–\s|\s—\s|;|:)\s*""").find(t)?.range?.first
         if (cut != null && t.substring(0, cut).trim().split(Regex("\\s+")).size >= 3) t = t.substring(0, cut)
-        if (brand.isNotBlank() && !sameStore) t = t.replace(Regex("(?i)\\b" + Regex.escape(brand) + "\\b"), " ")
+        if (brand.isNotBlank()) t = t.replace(Regex("(?i)\\b" + Regex.escape(brand) + "\\b"), " ")
         t = foldSizes(t).replace(Regex("""[^\p{L}\p{N}.+x ]"""), " ")
         val seen = HashSet<String>()
         val words = t.split(Regex("\\s+")).filter { it.isNotBlank() }.filter { seen.add(stem(it.lowercase())) }
         val core = words.take(6).joinToString(" ")
-        return if (sameStore && brand.isNotBlank() && !core.contains(brand, true)) "$brand $core".trim() else core
+        return if (sameStore && brand.isNotBlank()) "$brand $core".trim() else core
     }
 
     private fun isCode(t: String) = t.any { it.isDigit() }
