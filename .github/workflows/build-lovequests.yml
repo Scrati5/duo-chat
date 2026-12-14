@@ -24,7 +24,9 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Unit tests (quest library, planner, cycle math, flower)
+      - name: Unit tests (quest library, planner, cycle math, flower, link + live relay)
+        env:
+          LQ_RELAY: "1"
         run: |
           chmod +x gradlew
           ./gradlew testReleaseUnitTest --no-daemon -i | grep -E "LQTEST|LogicTest|FAILED|tests completed|error:|e: " || true

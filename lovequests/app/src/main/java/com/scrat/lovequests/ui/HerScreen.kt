@@ -41,15 +41,22 @@ private val fields = listOf(
 fun HerScreen() {
     val state by Repo.state.collectAsState()
     val ctx = LocalContext.current
-    val her = state.settings.herName.ifBlank { "Her" }
+    val viewer = state.settings.viewer
+    val her = state.settings.herName.ifBlank { state.partner?.herName?.ifBlank { null } ?: "Her" }
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().imePadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("All about $her", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Ink)
-            Text("Remembering the little things is a love language. Keep it here.", color = Muted, fontSize = 14.sp)
+            Text(if (viewer) "Notes about you" else "All about $her", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text(
+                when {
+                    viewer -> "Fill these in so ${state.partner?.name?.ifBlank { null } ?: "your partner"} always knows. They sync to their phone."
+                    state.linked -> "Remembering the little things is a love language. Shared with the linked phone."
+                    else -> "Remembering the little things is a love language. Keep it here."
+                }, color = Muted, fontSize = 14.sp,
+            )
         }
         item {
             SoftCard {
@@ -61,7 +68,8 @@ fun HerScreen() {
             }
         }
         items(fields, key = { it.key }) { f ->
-            var text by remember(f.key) { mutableStateOf(state.notes[f.key] ?: "") }
+            val rev by Repo.remoteRev.collectAsState()
+            var text by remember(f.key, rev) { mutableStateOf(state.notes[f.key] ?: "") }
             SoftCard {
                 Text(f.label, fontWeight = FontWeight.SemiBold, color = Ink)
                 Spacer(Modifier.height(6.dp))

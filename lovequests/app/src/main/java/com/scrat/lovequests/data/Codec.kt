@@ -13,6 +13,7 @@ object Codec {
             put("eveningOn", st.eveningOn); put("eveningMinutes", st.eveningMinutes)
             put("cycleOn", st.cycleOn); put("cycleLength", st.cycleLength); put("periodLength", st.periodLength)
             put("disabledCats", JSONArray(st.disabledCats.toList())); put("onboarded", st.onboarded)
+            put("myName", st.myName); put("linkCode", st.linkCode); put("viewer", st.viewer); put("partnerAlerts", st.partnerAlerts)
         })
         o.put("installDay", s.installDay)
         o.put("days", JSONArray().apply {
@@ -33,6 +34,8 @@ object Codec {
             })
         })
         o.put("notes", JSONObject(s.notes as Map<*, *>))
+        o.put("notesU", JSONObject(s.notesU as Map<*, *>))
+        s.partner?.let { o.put("partner", it.toJson()) }
         return o.toString()
     }
 
@@ -55,6 +58,10 @@ object Codec {
             periodLength = so.optInt("periodLength", d.periodLength),
             disabledCats = so.optJSONArray("disabledCats").strings().toSet(),
             onboarded = so.optBoolean("onboarded", false),
+            myName = so.optString("myName", ""),
+            linkCode = so.optString("linkCode", ""),
+            viewer = so.optBoolean("viewer", false),
+            partnerAlerts = so.optBoolean("partnerAlerts", true),
         )
         val days = HashMap<Long, DayPlan>()
         o.optJSONArray("days")?.let { arr ->
@@ -78,6 +85,9 @@ object Codec {
         } ?: emptyList()
         val notes = HashMap<String, String>()
         o.optJSONObject("notes")?.let { n -> for (k in n.keys()) notes[k] = n.optString(k) }
+        val notesU = HashMap<String, Long>()
+        o.optJSONObject("notesU")?.let { n -> for (k in n.keys()) notesU[k] = n.optLong(k) }
+        val partner = o.optJSONObject("partner")?.let { runCatching { PartnerCard.fromJson(it) }.getOrNull() }
         return AppState(
             settings = settings,
             installDay = o.optLong("installDay", 0),
@@ -86,6 +96,8 @@ object Codec {
             favorites = o.optJSONArray("favorites").strings().toSet(),
             custom = custom,
             notes = notes,
+            notesU = notesU,
+            partner = partner,
         )
     }
 }

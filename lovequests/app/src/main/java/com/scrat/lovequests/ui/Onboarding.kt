@@ -27,6 +27,8 @@ fun Onboarding(onDone: () -> Unit) {
     var perDay by remember { mutableIntStateOf(3) }
     var cycleOn by remember { mutableStateOf(true) }
     var lastPeriod by remember { mutableStateOf<LocalDate?>(null) }
+    var viewerLink by remember { mutableStateOf(false) }
+    if (viewerLink) LinkDialog(viewer = true, onDismiss = { viewerLink = false }, onLinked = onDone)
 
     Column(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFE3EA), Cream)))
@@ -83,5 +85,10 @@ fun Onboarding(onDone: () -> Unit) {
         ) { Text("Plant my flower 🌱", fontSize = 17.sp) }
         Spacer(Modifier.height(8.dp))
         Text("You'll be asked to allow notifications so new quests can reach you each morning.", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(18.dp))
+        HorizontalDivider(color = Color(0x22000000))
+        Spacer(Modifier.height(10.dp))
+        Text("Partner's phone? Just here to see their progress?", color = Ink, fontSize = 14.sp, textAlign = TextAlign.Center)
+        TextButton(onClick = { viewerLink = true }) { Text("Link this phone with a code 🔗") }
     }
 }

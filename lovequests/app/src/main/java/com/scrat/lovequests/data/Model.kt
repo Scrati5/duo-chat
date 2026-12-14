@@ -12,6 +12,11 @@ data class Settings(
     val periodLength: Int = 5,
     val disabledCats: Set<String> = emptySet(),
     val onboarded: Boolean = false,
+    val myName: String = "",
+    val linkCode: String = "",
+    /** This phone only watches the partner's progress (no quests of its own). */
+    val viewer: Boolean = false,
+    val partnerAlerts: Boolean = true,
 )
 
 data class Assigned(
@@ -36,7 +41,12 @@ data class AppState(
     val favorites: Set<String> = emptySet(),
     val custom: List<Quest> = emptyList(),
     val notes: Map<String, String> = emptyMap(),
+    /** Last edit time per note key, so linked phones can merge notes (newest wins). */
+    val notesU: Map<String, Long> = emptyMap(),
+    val partner: PartnerCard? = null,
 ) {
+    val linked get() = settings.linkCode.isNotBlank()
+
     fun cycle(today: Long): CycleInfo? =
         if (!settings.cycleOn) null
         else CycleCalc.info(periodStarts, today, settings.cycleLength, settings.periodLength)

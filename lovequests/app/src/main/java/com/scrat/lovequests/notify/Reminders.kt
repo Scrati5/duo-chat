@@ -28,6 +28,7 @@ object Reminders {
     const val CH_DAILY = "daily_quests"
     const val CH_CYCLE = "cycle"
     const val CH_DATES = "dates"
+    const val CH_PARTNER = "partner"
 
     fun channels(ctx: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -40,6 +41,9 @@ object Reminders {
         })
         nm.createNotificationChannel(NotificationChannel(CH_DATES, "Important dates", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "Birthday and anniversary reminders"
+        })
+        nm.createNotificationChannel(NotificationChannel(CH_PARTNER, "Partner progress", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "When your linked partner completes quests"
         })
     }
 
@@ -155,13 +159,23 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         Repo.init(applicationContext)
         Reminders.channels(applicationContext)
         val s = Repo.state.value.settings
-        if (s.notificationsOn && s.onboarded) {
+        if (s.notificationsOn && s.onboarded && !s.viewer) {
             when (inputData.getString("kind")) {
                 "morning" -> Reminders.morning(applicationContext)
                 "evening" -> Reminders.evening(applicationContext)
             }
         }
         Reminders.schedule(applicationContext, inputData.getString("kind"))
+        return Result.success()
+    }
+}
+
+class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        Repo.init(applicationContext)
+        Reminders.channels(applicationContext)
+        if (Repo.state.value.settings.onboarded && !Repo.state.value.settings.viewer) Repo.ensureToday()
+        com.scrat.lovequests.Sync.pollOnce()
         return Result.success()
     }
 }

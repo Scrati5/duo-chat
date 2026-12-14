@@ -15,6 +15,8 @@ object Repo {
     val state: StateFlow<AppState> get() = _state
     var builtIn: List<Quest> = emptyList(); private set
     @Volatile var demo = false
+    /** Bumped when notes arrive from the linked phone, so open text fields reload. */
+    val remoteRev = MutableStateFlow(0)
     private var inited = false
 
     fun init(ctx: Context) {
@@ -22,6 +24,7 @@ object Repo {
         inited = true
         builtIn = ctx.assets.open("quests.txt").bufferedReader().use { QuestLibrary.parse(it.readText()) }
         file = File(ctx.filesDir, "state.json")
+        Sync.init(ctx)
         val loaded = runCatching { if (file.exists()) Codec.decode(file.readText()) else null }
             .onFailure { Log.e("LoveQuests", "load failed", it) }.getOrNull()
         _state.value = loaded ?: AppState(installDay = today())
@@ -36,6 +39,15 @@ object Repo {
     @Synchronized
     fun update(f: (AppState) -> AppState) {
         _state.value = f(_state.value)
+        if (!demo) { save(); Sync.localChanged() }
+    }
+
+    /** For changes that came from the linked phone: saved, but not echoed back. */
+    @Synchronized
+    fun updateRemote(f: (AppState) -> AppState) {
+        val before = _state.value.notes
+        _state.value = f(_state.value)
+        if (_state.value.notes != before) remoteRev.value++
         if (!demo) save()
     }
 
@@ -131,7 +143,10 @@ object Repo {
     fun removePeriod(day: Long) = update { s -> s.copy(periodStarts = s.periodStarts - day) }
 
     fun settings(f: (Settings) -> Settings) = update { s -> s.copy(settings = f(s.settings)) }
-    fun note(key: String, value: String) = update { s -> s.copy(notes = s.notes + (key to value)) }
+    fun note(key: String, value: String) {
+        update { s -> s.copy(notes = s.notes + (key to value), notesU = s.notesU + (key to System.currentTimeMillis())) }
+        if (!demo) Sync.noteChanged(key)
+    }
 
     /** After changing quests-per-day, top up today if it now has fewer than wanted. */
     fun topUpToday() {
@@ -151,5 +166,8 @@ object Repo {
         }
     }
 
-    fun resetAll() = update { AppState(installDay = today()) }
+    fun resetAll() {
+        val keepLink = _state.value.settings.linkCode
+        update { AppState(installDay = today(), settings = Settings(linkCode = keepLink)) }
+    }
 }

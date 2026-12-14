@@ -27,12 +27,12 @@ import java.time.format.DateTimeFormatter
 
 private data class TabDef(val key: String, val label: String, val on: ImageVector, val off: ImageVector)
 
-private val tabs = listOf(
-    TabDef("today", "Today", Icons.Filled.LocalFlorist, Icons.Outlined.LocalFlorist),
-    TabDef("cycle", "Cycle", Icons.Filled.DarkMode, Icons.Outlined.DarkMode),
-    TabDef("library", "Quests", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
-    TabDef("her", "Her", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
-)
+private val tabToday = TabDef("today", "Today", Icons.Filled.LocalFlorist, Icons.Outlined.LocalFlorist)
+private val tabCycle = TabDef("cycle", "Cycle", Icons.Filled.DarkMode, Icons.Outlined.DarkMode)
+private val tabLibrary = TabDef("library", "Quests", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
+private val tabHer = TabDef("her", "Her", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder)
+private val tabPartner = TabDef("partner", "Partner", Icons.Filled.People, Icons.Outlined.People)
+private val tabNotes = TabDef("her", "Notes", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder)
 
 @Composable
 fun AppRoot(tab: MutableState<String>, demoScreen: String?, askNotifications: () -> Unit) {
@@ -40,7 +40,7 @@ fun AppRoot(tab: MutableState<String>, demoScreen: String?, askNotifications: ()
     var showSettings by remember { mutableStateOf(demoScreen == "settings") }
     var forceOnboarding by remember { mutableStateOf(demoScreen == "onboarding") }
     LaunchedEffect(demoScreen) {
-        if (demoScreen != null && demoScreen != "settings" && demoScreen != "onboarding") tab.value = demoScreen
+        if (demoScreen != null && demoScreen != "settings" && demoScreen != "onboarding") tab.value = if (demoScreen == "viewer") "partner" else demoScreen
     }
 
     if (!state.settings.onboarded || forceOnboarding) {
@@ -54,6 +54,13 @@ fun AppRoot(tab: MutableState<String>, demoScreen: String?, askNotifications: ()
         LaunchedEffect(Unit) { Log.i("LQTEST", "screen settings shown") }
         return
     }
+    val viewer = state.settings.viewer
+    val tabs = when {
+        viewer -> listOf(tabPartner, tabNotes)
+        state.linked -> listOf(tabToday, tabCycle, tabLibrary, tabHer, tabPartner)
+        else -> listOf(tabToday, tabCycle, tabLibrary, tabHer)
+    }
+    if (tabs.none { it.key == tab.value }) tab.value = tabs.first().key
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -64,7 +71,7 @@ fun AppRoot(tab: MutableState<String>, demoScreen: String?, askNotifications: ()
                         selected = sel,
                         onClick = { tab.value = t.key },
                         icon = { Icon(if (sel) t.on else t.off, t.label) },
-                        label = { Text(t.label) },
+                        label = { Text(t.label, maxLines = 1, fontSize = 11.sp) },
                         colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer),
                     )
                 }
@@ -76,6 +83,7 @@ fun AppRoot(tab: MutableState<String>, demoScreen: String?, askNotifications: ()
                 "cycle" -> CycleScreen()
                 "library" -> LibraryScreen()
                 "her" -> HerScreen()
+                "partner" -> PartnerScreen(onSettings = if (viewer) ({ showSettings = true }) else null)
                 else -> TodayScreen(onSettings = { showSettings = true }, onCycle = { tab.value = "cycle" })
             }
         }

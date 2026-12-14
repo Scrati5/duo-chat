@@ -5,7 +5,7 @@ import java.time.LocalDate
 
 /** Offline fake data for screenshots / CI (am start --ez demo true --es screen today|cycle|library|her|settings|onboarding --es health low|mid|high). */
 object Demo {
-    fun seed(health: String) {
+    fun seed(health: String, viewer: Boolean = false) {
         val t = Repo.today()
         val lib = Repo.builtIn
         val ratio = when (health) { "low" -> 0.0; "mid" -> 0.5; else -> 1.0 }
@@ -28,6 +28,10 @@ object Demo {
         val today = Planner.plan(lib, s, t, s.cycle(t)?.phase, false)
         val doneToday = when (health) { "low" -> 0; "mid" -> 1; else -> 2 }
         s = s.copy(days = days + (t to DayPlan(t, today.mapIndexed { i, a -> a.copy(done = i < doneToday) })))
+        s = s.copy(settings = s.settings.copy(myName = "Alex", linkCode = "4421"))
+        val card = PartnerCard.build(s, Repo.byId(), t, System.currentTimeMillis() - 4 * 60_000).copy(name = "Alex")
+        s = if (viewer) s.copy(settings = s.settings.copy(viewer = true, myName = "Emma"), partner = card)
+        else s.copy(partner = card.copy(name = "Emma", viewer = true))
         Repo.replaceForDemo(s)
     }
 }

@@ -36,13 +36,14 @@ fun SettingsScreen(onBack: () -> Unit, askNotifications: () -> Unit) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
-        SoftCard {
+        LinkCard()
+        if (!s.viewer) SoftCard {
             SectionTitle("Her")
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(name, { name = it; Repo.settings { st -> st.copy(herName = it.trim()) } }, label = { Text("Her name") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
         }
-        SoftCard {
+        if (!s.viewer) SoftCard {
             SectionTitle("Daily quests")
             Spacer(Modifier.height(4.dp))
             Stepper("Quests per day", "${s.questsPerDay}",
@@ -52,8 +53,9 @@ fun SettingsScreen(onBack: () -> Unit, askNotifications: () -> Unit) {
         }
         SoftCard {
             SectionTitle("Notifications")
-            ToggleRow("Daily notifications", s.notificationsOn) { on -> Repo.settings { it.copy(notificationsOn = on) }; if (on) askNotifications() else reschedule() }
-            if (s.notificationsOn) {
+            ToggleRow(if (s.viewer) "Notifications" else "Daily notifications", s.notificationsOn) { on -> Repo.settings { it.copy(notificationsOn = on) }; if (on) askNotifications() else reschedule() }
+            if (s.notificationsOn && state.linked) ToggleRow("Tell me when my partner completes a quest", s.partnerAlerts) { on -> Repo.settings { it.copy(partnerAlerts = on) } }
+            if (s.notificationsOn && !s.viewer) {
                 TimeRow("New quests at", s.morningMinutes) { m -> Repo.settings { it.copy(morningMinutes = m) }; reschedule() }
                 ToggleRow("Evening reminder if quests are left", s.eveningOn) { on -> Repo.settings { it.copy(eveningOn = on) }; reschedule() }
                 if (s.eveningOn) TimeRow("Evening reminder at", s.eveningMinutes) { m -> Repo.settings { it.copy(eveningMinutes = m) }; reschedule() }
@@ -64,11 +66,11 @@ fun SettingsScreen(onBack: () -> Unit, askNotifications: () -> Unit) {
                 }
             }
         }
-        SoftCard {
+        if (!s.viewer) SoftCard {
             SectionTitle("Cycle")
             ToggleRow("Track her cycle and add phase-aware quests", s.cycleOn) { on -> Repo.settings { it.copy(cycleOn = on) } }
         }
-        SoftCard {
+        if (!s.viewer) SoftCard {
             SectionTitle("Quest categories")
             Text("Turn off anything that doesn't fit your relationship.", color = Muted, fontSize = 12.sp)
             Category.entries.forEach { c ->
@@ -80,7 +82,7 @@ fun SettingsScreen(onBack: () -> Unit, askNotifications: () -> Unit) {
         SoftCard {
             SectionTitle("Data")
             Spacer(Modifier.height(6.dp))
-            Text("Everything stays on this phone. No account, no internet.", color = Muted, fontSize = 12.sp)
+            Text(if (state.linked) "No account. Progress and notes are shared only with the phone using your code, end-to-end encrypted through the free ntfy.sh relay." else "Everything stays on this phone. No account.", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
             OutlinedButton(onClick = { confirmReset = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFD32F2F))) { Text("Reset everything") }
         }
@@ -112,4 +114,46 @@ private fun TimeRow(label: String, minutes: Int, onPick: (Int) -> Unit) {
         Text(label, Modifier.weight(1f), color = Ink)
         Text(fmtMinutes(minutes), color = Rose, fontWeight = FontWeight.SemiBold)
     }
+}
+
+@Composable
+private fun LinkCard() {
+    val state by Repo.state.collectAsState()
+    val s = state.settings
+    val online by com.scrat.lovequests.Sync.online.collectAsState()
+    var dialog by remember { mutableStateOf(false) }
+    var confirmUnlink by remember { mutableStateOf(false) }
+    SoftCard {
+        SectionTitle("Link with partner")
+        Spacer(Modifier.height(4.dp))
+        if (!state.linked) {
+            Text("Type the same code on two phones to see each other's progress and share notes.", color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = { dialog = true }) { Text("Link with a code") }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Code ${s.linkCode}", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        (if (online) "Connected" else "Offline") + (state.partner?.let { " · partner: ${it.name.ifBlank { "linked" }}" } ?: " · waiting for partner"),
+                        color = Muted, fontSize = 12.sp,
+                    )
+                }
+                TextButton(onClick = { dialog = true }) { Text("Change") }
+                TextButton(onClick = { confirmUnlink = true }) { Text("Unlink", color = Color(0xFFD32F2F)) }
+            }
+            ToggleRow("This phone only views my partner (no quests here)", s.viewer) { on ->
+                Repo.settings { it.copy(viewer = on) }
+                if (!on) Repo.ensureToday()
+            }
+        }
+    }
+    if (dialog) LinkDialog(viewer = s.viewer, onDismiss = { dialog = false })
+    if (confirmUnlink) AlertDialog(
+        onDismissRequest = { confirmUnlink = false },
+        title = { Text("Unlink?") },
+        text = { Text("This phone stops sharing. Your own quests and notes stay.") },
+        confirmButton = { TextButton(onClick = { confirmUnlink = false; com.scrat.lovequests.Sync.unlink(); if (s.viewer) Repo.settings { it.copy(viewer = false, onboarded = false) } }) { Text("Unlink") } },
+        dismissButton = { TextButton(onClick = { confirmUnlink = false }) { Text("Cancel") } },
+    )
 }

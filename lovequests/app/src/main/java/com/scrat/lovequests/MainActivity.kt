@@ -28,13 +28,15 @@ class MainActivity : ComponentActivity() {
         var startScreen: String? = null
         if (intent?.getBooleanExtra("demo", false) == true) {
             startScreen = intent.getStringExtra("screen") ?: "today"
-            Demo.seed(intent.getStringExtra("health") ?: "high")
+            Demo.seed(intent.getStringExtra("health") ?: "high", viewer = startScreen == "viewer")
         }
         intent?.getStringExtra("tab")?.let { tab.value = it }
-        if (Repo.state.value.settings.onboarded) {
+        intent?.getStringExtra("linktest")?.let { Sync.selfTest(it); tab.value = "partner" }
+        if (Repo.state.value.settings.onboarded && !Repo.state.value.settings.viewer) {
             Repo.ensureToday()
             if (!Repo.demo) Reminders.schedule(this)
         }
+        if (!Repo.demo) Sync.schedule()
         setContent {
             LoveTheme {
                 AppRoot(
@@ -53,7 +55,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (Repo.state.value.settings.onboarded) Repo.ensureToday()
+        val st = Repo.state.value.settings
+        if (st.onboarded && !st.viewer) Repo.ensureToday()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!Repo.demo) Sync.startSync()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Sync.stopSync()
     }
 
     fun askNotifications() {
