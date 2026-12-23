@@ -1,0 +1,104 @@
+TITLE Salt and Lanterns
+GENRE WOLF
+LOGLINE Every seventh winter the sea takes one person from the village and gives back whoever it took last time. This year it has given back your sister's fiancé, and he has not aged a day.
+YOU the new lighthouse keeper
+LOVE Callum Reyne|m|34 year old white man, dark wet hair, grey eyes, thick navy fisherman's sweater
+VILLAIN The Tidewife|f|50 year old pale woman, long silver green hair, pearl jewellery, robe of dark sea silk
+FRIEND Isla Penrose|f|42 year old white woman, windblown red hair, yellow oilskin coat
+PLACE_A a lighthouse lamp room at night, huge glowing lens, stormy sea beyond the glass
+PLACE_B a rocky beach at dusk with lanterns and mist
+CLUE a ship's lantern glowing green on wet stones
+EPISODE 1: The Seventh Winter
+* They line the beach with lanterns, one for every name. In the morning there's one lantern missing, and one man standing in its place.
+CALLUM (scared): Isla? Where's Isla? I only went in for the net. I was in the water for a minute. Why is everybody old?
+ISLA (broken): Seven years, Cal. I've been your widow for seven years. I was getting quite good at it.
+@ CALLUM (sad): You. You're the new keeper. Nobody else will look at me. Is it true? Have I been gone that long?
++ Thank you for just saying it. Everybody else keeps offering me soup.
+- Then I'm sorry for whoever's bed I'm standing in front of. I'll go. I just don't know where.
+= You're trying to find a soft way to say it. That means yes.
+ISLA (tense): It gives one back, and it takes one. Those are the terms. It's had nobody yet this winter. The tide turns in three nights.
+* Behind Callum, out past the rocks, a green light goes on beneath the water. It is about the size of a church.
+? What do you do?
+> Ask Callum what is down there -> 2
+> Ask Isla who made the terms -> 3
+EPISODE 2: What's Down There
+CALLUM (quiet): It isn't dark. You think it'd be dark. There's streets. There's a baker. There's people from songs, sat at tables, waiting for something, and none of them can say what.
+@ CALLUM (scared): She was kind to me. That's the part I can't tell Isla. Do you think that's a betrayal?
++ You make it sound forgivable. I'd like to live in your version for a while.
+- It is. I know it is. I wanted somebody to say so.
+= I ask the sea the same thing. It just does that.
+CALLUM (tense): She wears pearls. One for every person. She counts them, all day long. She told me she started counting because she'd lost one, and she couldn't remember who.
+* You look at the great lamp above you. Inside the lens, where no one has ever cleaned, there's a single pearl.
+? What do you do?
+> Take the pearl out of the lamp -> 4
+> Row out to the green light -> 5
+EPISODE 3: The Terms
+ISLA (sad): My great great grandmother. There was a wreck and two hundred drowning, and she stood on that rock and shouted, take one of ours and give the rest back. And something said, all right.
+@ ISLA (tense): Everyone in this village has known since they were six. We light a lantern, and we hope it's a neighbour. What do you think of us?
++ You're kinder than the last keeper. He called us murderers and went home. He wasn't wrong, either.
+- Good. Somebody ought to be angry. We used it all up being grateful.
+= That's the look I had when they told me. I was six. I asked if it could be the dog.
+ISLA (soft): I'd made up my mind, you know. This year. I was going to walk in, and get him back. And then he came back anyway. So now I'm just a woman in wet shoes.
+* The green light has come closer. There is somebody standing in it, up to her knees, and it is a hundred feet deep there.
+? What do you do?
+> Climb back up to the lamp and look closer -> 4
+> Walk down to the water and speak to her -> 5
+EPISODE 4: The Pearl in the Lamp
+* It comes away warm. The lamp goes out. And for the first time in two hundred years, the sea makes no sound at all.
+TIDEWIFE (whisper): Where did you find that?
+@ TIDEWIFE (broken): That is mine. That is the first one. Do you know whose it is?
++ My daughter. My daughter. It was my daughter on that ship. How could I have forgotten that? How could I have forgotten that and kept on counting?
+- Do not be careful with me. I've drowned kings. Say it.
+= Nor do I. I only know that I have been looking for it in all of your pockets.
+CALLUM (soft): She wasn't collecting us. She was looking for somebody. She just kept picking up the wrong ones, and she was too ashamed to say.
+ISLA (tense): Then somebody put it in the lamp. Somebody hid it from her. One of ours. We did this to ourselves.
+? The pearl is beating, like a very small heart. What do you do?
+> Give it back and ask for nothing -> 6
+> Trade it for everyone she ever took -> 7
+EPISODE 5: Up to the Knees
+* She is as tall as the wave behind her, and she is wearing your sister's scarf. No. Isla's. It's Isla's scarf, from the day he drowned.
+TIDEWIFE (calm): You're not afraid. How restful. They usually bring drums.
+@ TIDEWIFE (calm): I am owed one before the tide turns. Have you come to be the one?
++ You would. For people you've known a month. Oh, little keeper. That's not a thing I can put on a string.
+- Then why do you stand in my water?
+= You came to talk. No one has come to talk. I'm not sure I remember how it goes. Do I go first?
+TIDEWIFE (sad): I count them, and there's always one missing. I have four hundred and one. I should have four hundred and two. I take another, and I count again, and it is still one missing.
+CALLUM (shout): The lamp! There's something in the lamp! I saw it from below, every night, shining. She can't look at it. It hurts her eyes.
+? The tide is turning. What do you do?
+> Run for the lamp and bring her what is in it -> 6
+> Offer to stay with her and help her remember -> 8
+EPISODE 6: Asking for Nothing
+* You put it in her hand and close her fingers over it. You don't say what you want. It takes everything you have.
+TIDEWIFE (shock): You haven't named a price.
+@ TIDEWIFE (soft): They always name a price. What is it you want?
++ That she had somebody to carry her home. Yes. Yes. I did. In the end.
+- Nothing? Then you are either a fool, or you are the only one who ever understood what I was asking for.
+= Then I shall owe you. The sea does not like to owe. You'll have good weather until you die.
+* All along the beach the lanterns go green, and then gold. And up out of the shallows, coughing, astonished, holding one another's sleeves, come four hundred people.
+ISLA (shout): There's a baker! Somebody get blankets! There's a whole baker!
+CALLUM (soft): Isla. You're forty two, and I'm thirty four, and I've no idea how to do this.
+ISLA (warm): You can start with the washing up. You've missed seven years of it.
+END: The Four Hundred Ending
+EPISODE 7: The Trade
+TIDEWIFE (cold): Everyone. For one. You bargain like your grandmothers.
+@ TIDEWIFE (cold): And if I say no? Would you throw my child back into the dark?
++ You couldn't. Your hand is shaking. Oh, thank you. Thank you for being bad at this.
+- I believe you would. I would have too, once. That is how all of this began.
+= You don't know. Then hold on to it a little longer. I'll wait. It is the only thing I'm good at.
+TIDEWIFE (quiet): Take them, then. All but one. There's one who asked to stay.
+CALLUM (sad): It's me. I'm sorry, Isla. Somebody's got to teach her to stop counting. And you were getting on so well.
+ISLA (broken): I was not getting on well. I'd got a cat.
+* He goes at dusk. She walks him down to the water, as if it were a train. Every seventh winter, now, on the longest night, he comes to supper. He is always thirty four. She always makes too much.
+END: The Seventh Supper Ending
+EPISODE 8: The Listener
+* You sit down on the wet stones. You ask her the name of the first one. She doesn't know. So you ask her for the second.
+TIDEWIFE (quiet): Tomas. He had a bad knee. He used to sing when it rained.
+@ TIDEWIFE (soft): Why are you writing it down?
++ So he's somewhere. Yes. So that he's somewhere that isn't only me.
+- You needn't be sharp. I'm four hundred names long. Turn the page.
+= Then I'll go slower.
+* It takes until sunrise. You run out of paper, and Isla brings the parish register, and then the backs of the hymn books. Four hundred and one names. And then she stops, with her mouth open.
+TIDEWIFE (broken): Wren. Her name was Wren. She was nine. She was afraid of the dark, and so I put a light in the water, so that she'd see it. That's what the light's for. I'd forgotten what the light was for.
+* The tide turns. It doesn't take anyone. It lays four hundred and one lanterns on the sand, dry, and lit.
+CALLUM (soft): She says you can keep the lighthouse. She says it's a good idea, actually. A light.
+END: The Lightkeeper's Ending

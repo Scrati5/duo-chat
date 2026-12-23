@@ -1,0 +1,105 @@
+TITLE The Cartographer's Widow
+GENRE MAF
+LOGLINE Her husband drew one map that every criminal in the city wants. She says it does not exist. She says it in her sleep, too, but in her sleep she gives directions.
+YOU a private detective with one unpaid bill too many
+LOVE Vivian Ashcroft|f|39 year old white woman, dark red waved hair, black veil hat pushed back, black fitted 1940s dress
+VILLAIN Silas Crane|m|57 year old white man, shaved head, thin moustache, camel overcoat, signet ring
+FRIEND Lenny Park|m|44 year old Korean American man, rumpled hair, loosened tie, press card in his hat band
+PLACE_A a 1940s detective office at night, venetian blinds, desk lamp, cigarette haze
+PLACE_B a foggy 1940s harbour pier at night with a single street lamp
+CLUE a folded hand drawn map stained with coffee
+EPISODE 1: The Widow Wore Ink
+* She came in out of the rain with ink on her gloves and a husband three days dead. In this town, that's punctual.
+VIVIAN (calm): They tell me you find things. I'd like you to not find something.
+@ VIVIAN (smile): You haven't asked whether I killed him. Aren't you going to?
++ No. But thank you for asking. The police only asked where I bought the hat.
+- Then ask me again when I'm tired. I'm a better liar in the evenings.
+= You just look at people, don't you, and wait for them to fall out of the tree.
+VIVIAN (sad): Edmund drew maps. The last one shows where a certain party buried a certain thing. Everyone thinks I've got it. I'd like you to go around town, loudly failing to find it.
+* It was the best fee anybody ever offered me to do nothing. Which is how I knew that I was going to end up in the river.
+LENNY (tense): There's a camel coat across the street, and Silas Crane's inside it. If I were you I'd be out. If I were me, I'd be out too, and I am.
+? Crane's crossing the road. What do you do?
+> Hide Vivian and face Crane alone -> 2
+> Take Vivian down the fire escape -> 3
+EPISODE 2: A Man in a Camel Coat
+CRANE (calm): Nice office. I like a place where a fella can see all the exits. There's a lady's perfume in here.
+@ CRANE (calm): I'll ask you once, polite. Where's the widow?
++ See, that's refreshing. Nobody tells me anything straight. I almost don't want to break your chair.
+- That's a shame. I had a nice evening planned. Now I've got to have the other kind.
+= You talk like a crossword. I hate crosswords. I had a brother who did crosswords.
+CRANE (quiet): Lemme tell you about Edmund. Mild little guy. Draws me a harbour map. I say, what's this mark, there's nothing there. He says, Mr. Crane, that's where the nothing is.
+* He put a photograph on my desk. It was Edmund the mapmaker, eating a sandwich on a bench. The newspaper on his knee was today's.
+CRANE (cold): So either ghosts like pastrami, or that lady's no widow. You think about that.
+? The closet door is open an inch. She heard all of it. What do you do?
+> Ask Vivian if her husband's alive -> 4
+> Say nothing, and follow her tonight -> 5
+EPISODE 3: The Fire Escape
+VIVIAN (laugh): I haven't climbed out of a window since I was married. He was a very heavy sleeper.
+* Three floors down she stopped. She was looking at the wet street, and moving her lips, like she was reading it.
+@ VIVIAN (soft): Do you ever get the feeling that you know a street you've never been in?
++ Yes. Like it was read to you as a child. Yes. That's just exactly what it's like.
+- No. I suppose you're a sensible person. Edmund said that I was wasted on sensible people.
+= It's nothing. It's the rain. I've not been sleeping.
+VIVIAN (scared): Left at the chandler's. Forty steps. The door without a number. Why do I know that? Why did I just say that?
+LENNY (whisper): I'll tell you why. Because her old man didn't draw it on paper, that's why. He read it to her. Every night. While she was asleep.
+? She's the map. What do you do?
+> Tell her what she is -> 4
+> Follow the directions, right now -> 5
+EPISODE 4: The Map That Breathes
+VIVIAN (broken): In my sleep. He sat there and put it in me like a letter in a box. I thought he was reading me poems. I told people he read me poems.
+@ VIVIAN (sad): Eleven years. Was any of it for me, do you think? Or was I just somewhere safe to put things?
++ You think it can be both? I'd like that. I'd like to be somewhere he trusted, and not only somewhere he hid.
+- That's hard. I think I needed somebody to be hard. Pour me one of those.
+= You've got a kind way of not answering. He had that too.
+* She took off her glove. The ink wasn't his. She'd been drawing it out, piece by piece, every morning, and burning it before she was quite awake.
+LENNY (tense): Crane's got the pier covered. And folks, there's a fella out there on a bench, eating a sandwich. I think he's waiting for his wife.
+? What do you do?
+> Go to the pier and let Vivian face Edmund -> 6
+> Draw Crane a false map -> 7
+EPISODE 5: The Door Without a Number
+* Left at the chandler's. Forty steps. She walked it with her eyes shut, holding on to my sleeve. She never once put a foot wrong.
+VIVIAN (whisper): It's here. There's a key above the frame. There's always a key above the frame.
+* It wasn't money. It was a room full of filing cabinets. Every bribe, every judge, every body, for twenty years. Edmund hadn't mapped the harbour. He'd mapped the city.
+@ VIVIAN (shock): Do you realise what this is? This could hang half the town. What do we do with it?
++ In daylight. Yes. With the windows open. He was always so afraid of draughts.
+- You're a cynic with a soft hat. All right. Convince me.
+= Neither do I. I came in to buy a little silence, and I've come home with an earthquake.
+CRANE (calm): I'd say burn it. But I'm biased. There's a whole drawer on me.
+? He has one match, and he's between you and the door. What do you do?
+> Offer him his own drawer in trade -> 8
+> Keep him talking until Lenny brings the press -> 7
+EPISODE 6: A Man on a Bench
+* He stood up when he saw her. He'd got mustard on his tie. He looked like the kind of man that you'd ask for directions.
+VIVIAN (cold): You're looking well, Edmund. I bought a hat for you.
+@ VIVIAN (tense): I had a speech ready. It's gone. What would you say to him, if you were me?
++ Did you ever read me a poem? Yes. That's all I want to know. Edmund. Did you ever once read me a poem?
+- No, that's what you'd say. You'd say it and light a cigarette. I shall just ask him. Was there ever a poem?
+= Then I'll just ask him what I want to know. Edmund. Was there ever a poem?
+* And the little man took off his hat, and began to say one. He was awful at it. It was about her hair. He'd put it at the end, every night, after the last street, and he'd never missed once.
+CRANE (quiet): Aw, hell. I can't shoot a guy in the middle of that.
+VIVIAN (broken): You could have woken me up for it. You stupid man. You could've just woken me up.
+* I never did send her the bill. I got a postcard, though, in the spring. No address. It said: Turn left at the sea.
+END: The Poem Ending
+EPISODE 7: The Best Lie in Town
+* I've got a rule about drawing. I can't. So she drew it, and I spilled the coffee on it, and between the two of us we made a masterpiece.
+CRANE (calm): This is it? This is the famous map?
+@ CRANE (tense): How do I know this is on the level? Look at me and tell me.
++ That's a good face. That's an honest face. That's the trouble with this town, nobody trusts a good face.
+- You don't care if I believe you? Now I believe you. A liar would care.
+= He won't say. Look at him. He's scared to death that I'll go there. That settles it.
+* He took nine men and nine shovels to the exact middle of the municipal police sports ground. It was the night of the annual dinner.
+LENNY (laugh): Front page! Both sides! There's a picture of him in the hole!
+VIVIAN (warm): I'd like to put you on a retainer. I'm thinking of opening a shop. Maps. Only for places that are really there.
+VIVIAN (soft): There's a street in my head that doesn't go anywhere. It just stops, outside an office with your name on the glass. I don't think he put that one there.
+END: The Honest Map Ending
+EPISODE 8: The Drawer Marked C
+CRANE (shock): You'd just give it to me? Just like that? What's the angle?
+@ CRANE (tense): Everybody's got an angle. What do you want for it?
++ Out? I walk out and I keep on walking? Nobody ever offered me out. They only ever offered me more.
+- Don't get smart. I'm thinking. I don't get to do it often.
+= You're just gonna stand there holding it. It's a thin drawer. I figured it'd be fatter.
+* He opened it. There was only one page in there from before he was twenty. It was a school report. It said: Silas draws very well.
+CRANE (quiet): I did, too. I drew horses.
+VIVIAN (soft): There's a pencil on the desk, Mr. Crane.
+* We left him there. The rest of it ran in the papers for nine weeks, one drawer at a time. There was never a letter C. But that Christmas, no return address, I got a drawing of a horse. It was a hell of a horse.
+END: The Horse Ending

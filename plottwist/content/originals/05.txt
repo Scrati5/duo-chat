@@ -1,0 +1,100 @@
+TITLE Eight Minutes to Marlow
+GENRE SCI
+LOGLINE The 7:52 train explodes. Then it is 7:44 again, and the stranger across the aisle leans over and says, you remember it too, don't you?
+YOU a commuter stuck in a time loop
+LOVE Mara Lindqvist|f|34 year old white woman, ash blonde ponytail, tired blue eyes, green rain parka
+VILLAIN Conductor Hale|m|61 year old Black man, white moustache, navy conductor uniform and cap, gold watch chain
+FRIEND Teddy Brandt|m|27 year old white man, ginger beard, headphones around neck, hoodie under a grey blazer
+PLACE_A the inside of a commuter train carriage in the morning, sunlight through the windows
+PLACE_B a narrow train engine room with gauges and red warning light
+CLUE a gold pocket watch stopped at 7:52
+EPISODE 1: 7:44
+* The coffee is hot. The sun is low. The man by the door drops his ticket. You know he will drop his ticket.
+MARA (calm): Don't get up. Don't shout. You shouted last time and the conductor sat on you.
+@ MARA (tense): How many is this for you?
++ First one you remember? Oh. Oh, I'm so sorry. I've got a good breathing exercise. It doesn't work.
+- Fine. Don't tell me. In six minutes you'll wish you'd been friendlier.
+= I'm on two hundred and eleven. I've read that man's newspaper so many times I miss it at night.
+MARA (calm): At 7:52 this train stops being a train. Then we're back here. It's always been only me. Until you looked up just now, before the ticket fell.
+TEDDY (smile): Sorry, is this seat free? I'm early for an interview. I am never early for anything.
+MARA (whisper): That's Teddy. He gets the job. I've heard him practise. He never gets to go.
+? Seven minutes. What do you do?
+> Search the train for the bomb -> 2
+> Ask the conductor to stop the train -> 3
+EPISODE 2: Under the Seats
+MARA (calm): There's no bag. No wires. I've been under every seat on this train. I know everyone's shoes.
+TEDDY (tense): Did you say bomb? I'm not eavesdropping. I'm just extremely nervous and very near you.
+@ TEDDY (scared): Is this a bit? Please tell me it's a bit.
++ Okay. Okay. My mum says I'm good in a crisis. She's never seen me in one.
+- Nope. No. I'm going to stand by the door and think about my life.
+= That's the face my dentist makes.
+* He has engineer's hands. He puts one flat against the floor, and frowns.
+TEDDY (calm): That's not a bomb. That's a boiler. Feel it? This is a diesel train. It hasn't got a boiler. So what's that?
+* Beneath the carpet, under eight coats of railway paint, there is a hatch. It is ticking.
+? 7:50. What do you do?
+> Open the hatch -> 4
+> Let the loop reset, and use the time to plan -> 5
+EPISODE 3: The Conductor
+HALE (warm): Stop the train? My dear friend. In forty years I have never once been late into Marlow.
+@ HALE (calm): Now what seems to be the matter? Take your time. We have plenty.
++ That is a very odd thing to say so gently. Most people scream it.
+- There is no need for a tone. I have been shouted at by experts.
+= Mm. You have a look about you. Like a man who has read the last page.
+* He opens his watch. The hands are not moving. It says 7:52.
+MARA (shock): It's stopped. In two hundred and eleven mornings I never asked him the time.
+HALE (quiet): Ah. You noticed. She never noticed. I was so careful to always be so ordinary.
+? He closes the watch. What do you do?
+> Take the watch from him -> 4
+> Ask him what happened at 7:52 -> 5
+EPISODE 4: The Engine That Isn't There
+* Below the train there is another train. Older, hotter, all brass and roar. It has been running underneath this one all along.
+TEDDY (shock): That is the most beautiful thing I have ever seen and it is going to kill us.
+HALE (shout): Come away from there! You'll let it out!
+HALE (sad): 7:52. Fourth of May. The boiler went. Sixty one passengers. I was looking at my watch because I was proud that we were on time.
+@ HALE (broken): I stopped it. I stopped the minute. I've been holding it shut with this ever since. What else could I have done?
++ Nobody's said that. I say the names every night, and nobody's ever said that.
+- You think I don't know? I have had longer than you have been alive to know.
+= No. I've never found the answer either. I just wind it, and it doesn't wind.
+MARA (quiet): So it isn't our explosion. It's his. We're just parked on top of it.
+? The gauge is climbing. What do you do?
+> Help him let the minute go -> 6
+> Uncouple the old engine by hand -> 7
+EPISODE 5: Two Hundred and Twelve
+* The coffee is hot. The sun is low. This time you catch the ticket before it lands.
+MARA (warm): Show off.
+MARA (sad): I used to be going to Marlow to say goodbye to my father. I've had two hundred and eleven mornings of being nearly there. The awful thing is, I've started to like nearly.
+@ MARA (soft): If it ends, and I don't make it. Would you go and tell him for me?
++ His name's Anders. He'll pretend he isn't crying. Bring him a cinnamon bun.
+- You're right. No. I should do it myself. I've been hiding in eight minutes.
+= You've gone quiet. That's all right. It's the first time I've had anybody to be quiet with.
+* The conductor passes. He punches her ticket. He has punched it so many times that there is hardly any ticket left.
+MARA (tense): Look at his face. He knows. He's always known we were here.
+? What do you do this time?
+> Sit him down and ask for the names -> 6
+> Get Teddy and go for the old engine -> 7
+EPISODE 6: Sixty One Names
+HALE (quiet): You want the names? Nobody wants the names.
+* He says them. It takes four minutes. By the end the whole carriage has gone quiet, and a boy has taken his hat off, and doesn't know why.
+@ HALE (sad): If I let it go, they'll be gone. Really gone. Who will remember them?
++ All of you? Every one? Then I suppose I can put this down. It's very heavy, you know. For a small thing.
+- Then you had better have a good memory. You owe me sixty one.
+= Perhaps that is it. Perhaps being remembered was never the same as being kept.
+* 7:51. He holds the watch in both hands. He looks at Mara, and at you, and out at the sun on the fields.
+HALE (soft): Tickets, please. No. I beg your pardon. I believe we have arrived.
+* The watch ticks. 7:53. Nobody on that train had ever heard anything so loud.
+TEDDY (shout): I'm late! I'm actually late! Oh, this is brilliant!
+MARA (soft): Come with me? I don't know what to say to him. You could catch things before they fall.
+END: The 7:53 Ending
+EPISODE 7: By Hand
+TEDDY (tense): Right. Two pins. One each side. If we pull them together it drops off the line. If we don't, it takes us with it.
+MARA (calm): I've got four hundred deaths' worth of steady hands. I'll take the left.
+@ TEDDY (scared): Count us in? I always go on two. Do we go on three, or after three?
++ On three. Great. Good. Simple. I'm going to throw up, but on three.
+- Don't shout! Okay. On three. You'd have made a horrible primary school teacher.
+= That's not a number! That's not even close to a number!
+HALE (shout): You can't! I'm still aboard it! Part of me never got off!
+* He looks at the three of you, holding a hundred years of iron by your fingertips. And then he takes off his cap, and steps across.
+HALE (warm): A driver stays with his engine. I was always so ashamed that I didn't. On three, then. After all this time, let's be on time.
+* One. Two. The old train falls away into a morning that ended long ago. There is a whistle. It does not sound sad.
+MARA (soft): It's 7:54. I've never seen 7:54. Look at it.
+END: The Last Whistle Ending

@@ -1,0 +1,97 @@
+TITLE Your Ghost Is Showing
+GENRE SEC
+LOGLINE You have inherited a haunted theatre, a mountain of debt, and one very vain ghost who will not leave until somebody finishes his play.
+YOU the new owner of a haunted theatre
+LOVE Jasper Quince|m|37 year old white man, curly brown hair, pencil moustache, ruffled white shirt and burgundy velvet coat
+VILLAIN Delphine Mercer|f|48 year old Black woman, sleek bob, bold red blazer, gold earrings
+FRIEND Minnie Cho|f|28 year old Korean woman, pink streak in black hair, paint stained dungarees
+PLACE_A the stage of an old empty theatre, red velvet curtain, single ghost light
+PLACE_B a cluttered backstage dressing room with bulbs around a mirror
+CLUE an unfinished handwritten script with a rose on top
+EPISODE 1: House Full of Nobody
+* Great Aunt Philippa has left you eight hundred seats, one leaking roof, and a note that says: Don't let him do the monologue.
+JASPER (warm): At last! A face in the stalls! You have no idea how hard it is to act to upholstery.
+@ JASPER (smile): Now then, I'm dead, I'm devastating, and I have been waiting ninety six years for a review. Your first impression?
++ Devastating, they said! You heard them! Well, there's nobody to hear them. But I heard them!
+- Ah. A critic. I died of one of those.
+= Speechless. I shall take speechless. I had speechless in Brighton, once, in 1927.
+MINNIE (calm): Oh good, you can see him. Saves time. I'm Minnie. I do lights, sets, and exorcisms, and I'm behind on all three.
+JASPER (sad): I can't leave until the play is finished. I got as far as the last scene, and then a sandbag had other ideas. I've forgotten how it ends. It was going to be so good.
+DELPHINE (calm): Knock knock. Delphine Mercer, Mercer Luxury Car Parks. I love what you've done with the damp. Shall we talk about knocking it down?
+? She's got a cheque. He's got a skull he found in a prop box. What do you do?
+> Hear Delphine's offer -> 2
+> Throw her out and read the play -> 3
+EPISODE 2: Mercer Luxury Car Parks
+DELPHINE (smile): Four hundred spaces. Heated. I'm offering enough to pay off your aunt's debts, and buy you a small, dry house.
+@ DELPHINE (calm): Be honest. Do you even like the theatre?
++ Really? How awful for you. I did as well, once. It wears off, like glitter. No, that's wrong. Glitter never does.
+- Then we understand each other. Sign here. And here. Ignore that cold patch.
+= You hesitated. People who hesitate about theatre are already doomed.
+JASPER (angry): I'm standing right here! She's walking through me! That's my good coat!
+* She stops. She's looking at the third row, seat eleven. Just for a second, the car park goes out of her face.
+MINNIE (whisper): Did you see that? She's been here before. That's a person who once cried in seat eleven.
+? What do you do?
+> Ask Delphine about seat eleven -> 4
+> Ask for one week to put on a show -> 5
+EPISODE 3: The Last Scene
+* It's called The Lighthouse at Midday. It's four hours long. Nobody in it ever stops explaining their feelings. The awful thing is that by page ninety, you're crying.
+JASPER (soft): He's on the rocks. She's on the boat. He has to say the one thing that will make her turn around. And then I've just written, sandbag. No. That was the sandbag.
+@ JASPER (tense): What does he say to her? What would you say, to make somebody turn around?
++ Oh, that's good. Oh, I hate you. That's so much shorter than mine.
+- No, no. She'd row faster.
+= Yes, I got stuck there too. It's been ninety six years, and I've got as far as Um.
+MINNIE (calm): Here's a thought. Who was it for? You don't write four hours at somebody in general.
+JASPER (quiet): There was someone. Third row. Seat eleven. Every single night. I never learned their name. I was going to, after the last scene.
+? What do you do?
+> Find out who sat in seat eleven -> 4
+> Put the play on, unfinished -> 5
+EPISODE 4: Seat Eleven
+* The old ticket ledgers are in the boiler room. Seat eleven. Every night for a season. Signed for in a small neat hand. P. Mercer.
+DELPHINE (shock): Percy. That's my great grandfather. He used to bring my gran. She used to bring my mother. She used to bring me. Nobody ever told me why it had to be that seat.
+@ DELPHINE (sad): He never talked about it. He just used to say he was waiting to hear how it ended. Is that stupid?
++ It isn't, is it? Damn. I had a whole car park planned.
+- Thank you, I know it's stupid. I've got something in my eye. It's the damp.
+= You're looking at somebody behind me. Is he there? Is he really there? What's he doing?
+JASPER (broken): Percy. His name was Percy. I'd have guessed something with more syllables. It suits him. Oh, it suits him very well.
+MINNIE (whisper): So the last line. It was never about the lady in the boat, was it?
+? What do you do?
+> Help Jasper say it to Delphine's family -> 6
+> Give Delphine the part of the one who turns around -> 7
+EPISODE 5: Opening Night
+* One week. One set, painted by one person, on one energy drink. You have sold forty one tickets. Eleven of them were to Minnie's mum.
+MINNIE (tense): Our lead's got food poisoning. The understudy's also our lead. Somebody's going to have to go on. It's you. I've already sewn it.
+@ JASPER (warm): I'll be right beside you. I'll whisper every line. Are you frightened?
++ Good! So was I, every night of my life! It's how you know you're not upholstery.
+- Liar. Magnificent! Use it! Half of acting is just lying with better posture.
+= Breathe from the knees. No one knows what that means, but it helps.
+* For four hours it goes gloriously wrong. The lighthouse falls over. A man in row F applauds the lighthouse. And then you're at the end, and there's nothing on the page.
+JASPER (scared): There's no line. I never wrote the line. They're all looking at you. Oh, my dear, I am so sorry.
+* And in the third row, in seat eleven, in a bold red blazer, somebody's leaning forward.
+? What do you do?
+> Let Jasper speak through you -> 6
+> Ask seat eleven how it should end -> 7
+EPISODE 6: The Line
+* Everybody in the house can see him. Nobody will ever agree on why. He's a little transparent, and he's standing very straight.
+JASPER (soft): I had four pages here. They had the word tempest in them. I think it was only ever this. I saw you. Every night. I looked for you before I looked at the lights.
+@ JASPER (quiet): Was that all right? Was it too much?
++ Just right. Ninety six years for a just right. Do you know, I'd do it again.
+- Not enough? It's supposed to be not enough. That's what makes them come back tomorrow.
+= They've gone so quiet. Is that good? I've forgotten whether that's good.
+* And from seat eleven, where Delphine's sitting very still, another voice, old fashioned, and shy, and not hers at all, says: Well, it took you long enough.
+MINNIE (broken): I'm not crying. I've got glitter in both my eyes.
+* The ghost light goes out. It has never gone out before. When the bulbs come up, there are two programmes on the stage, and nobody holding them.
+DELPHINE (soft): Heated seats. I could do heated seats. How much do you want for just the roof?
+END: The Curtain Up Ending
+EPISODE 7: Audience Participation
+DELPHINE (shock): Me? I'm in car parks!
+* But she's already standing. She's already on the stairs. You don't sit in a seat like that for four generations without knowing the way to the stage.
+@ DELPHINE (scared): I don't know any lines. What do I do?
++ Just turn around? That's it? All right. All right. I'm turning around.
+- That's no help at all! Right. I'll do what I do in meetings. I'll stand here until somebody gives in.
+= Fine. I'll make it up. That's all anybody's doing anyway.
+DELPHINE (sad): He waited for you, you daft peacock. He came every night until he was eighty one. He told us all that you were the best he ever saw. He said that the ending was going to be wonderful.
+JASPER (broken): It is. It is, though. Tell him it is.
+* He takes his bow. It goes on for a very long time. He's never been any good at leaving a stage. And then there's only a coat, and then there isn't a coat.
+MINNIE (warm): He's left you a note. It says, second night is always better. It says, fire the lighthouse.
+DELPHINE (warm): I've had a thought about the car park. Underneath. People could come up in a lift, straight to the bar. What do you say, partner?
+END: The Second Night Ending

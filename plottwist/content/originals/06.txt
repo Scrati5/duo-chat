@@ -1,0 +1,107 @@
+TITLE The Midnight Bakery
+GENRE VAMP
+LOGLINE It only opens for people who are about to make the worst mistake of their lives. You have just walked in, and the baker is already wrapping your order.
+YOU somebody about to make a terrible mistake
+LOVE August Bell|m|38 year old Black man, short beard, warm brown eyes, flour on his rolled denim shirt and apron
+VILLAIN Mr. Sallow|m|55 year old white man, thin face, pale eyes, long grey coat and grey gloves
+FRIEND Odette Finch|f|68 year old white woman, wild white curls, purple shawl, big amber earrings
+PLACE_A a tiny old bakery at midnight, copper lamps, shelves of golden bread
+PLACE_B a foggy cobbled street at night with one lit shop window
+CLUE a small paper bag tied with red string
+EPISODE 1: One Customer
+* You had your coat on. You had the letter in your pocket. You were nine steps from doing it. And then there was the smell of bread.
+AUGUST (warm): Door's open. Mind the step. It isn't always there.
+@ AUGUST (calm): Don't tell me what you came in for. Tell me what's in your pocket.
++ A letter. Mm. They usually are. Paper's the most dangerous thing there is, after custard.
+- Suit yourself. The last fellow said nothing too. He bought eleven croissants and cried in all of them.
+= That's a very good answer to a different question. Sit. It's warm by the oven.
+ODETTE (smile): Is this the new mistake? Oh, they've got a lovely face. What is it, dear? Marriage? Murder? A perm?
+AUGUST (calm): One rule. You choose something from the shelf and you eat it here. Then you go and make your mistake, or you don't. I never tell anyone which.
+* Two loaves are cooling on the board. One has your name on it. So does the other.
+? What do you choose?
+> The dark loaf that smells of the past -> 2
+> The bright bun that smells of tomorrow -> 3
+EPISODE 2: The Dark Loaf
+* One bite, and you are seven years old, on a kitchen floor, and someone who loves you is humming with their back to you.
+AUGUST (soft): That one's always the kitchen. For me it was a boat.
+@ AUGUST (soft): Who was humming?
++ You kept them. Good. People think they've lost someone, and then it turns out they've only stopped baking.
+- All right. Some doors we knock on. We don't kick.
+= You don't know, and you're smiling. That's my favourite kind.
+ODETTE (calm): I came in here in 1974. I was going to marry a dentist. I had a bun, and I sat down, and do you know, I've never quite got round to leaving.
+* The bell above the door rings. A man in grey gloves is standing where the fog was.
+SALLOW (calm): Good evening, August. I believe that one is mine.
+? He is looking at the letter in your pocket. What do you do?
+> Ask him what he wants with it -> 4
+> Get behind the counter with August -> 5
+EPISODE 3: Tomorrow's Bun
+* One bite, and it is ten years from now. You are laughing at something. There is a scar on your hand you don't have yet. Somebody is calling you in to dinner.
+ODETTE (tense): Whose voice was it? Quick, before it goes! You have to grab it by the ankle!
+@ AUGUST (calm): Did you look happy? I don't mean smiling. Did you look like you'd stopped checking?
++ Then that's on the menu. That's all it ever tells you. It's on the menu.
+- It isn't a promise. I'd never sell you a promise. They go stale by morning.
+= Not sure is honest. You'd be amazed how many people see ten years ahead, and only look at the furniture.
+* There was one odd thing. In that kitchen, on the shelf, there was a paper bag tied with red string. It had never been opened.
+SALLOW (calm): It never is. Good evening. I've come for what you were about to throw away.
+? The man in grey gloves holds out his hand. What do you do?
+> Ask him what he wants with it -> 4
+> Get behind the counter with August -> 5
+EPISODE 4: The Man in Grey Gloves
+SALLOW (calm): I collect regrets. I buy them the moment before they happen. It is a perfectly respectable trade. I pay in quiet.
+@ SALLOW (calm): Think of it. You would never lie awake again. What would that be worth to you?
++ So much honesty. That is what makes them such a good vintage. Shall we say, everything?
+- Oh, you're awake. How tiresome. The sleepy ones are so much easier.
+= Take your time. It is the one thing I have too much of.
+AUGUST (tense): Tell them the rest, Sallow. Tell them what else goes when the regret goes.
+SALLOW (quiet): The reason for it, naturally. One can't regret what one never loved. They come out together, like a tooth.
+ODETTE (sad): He offered me the dentist. I nearly took it. I'd have forgotten that I hate dentists and that I love dancing, and it would all have been terribly quiet.
+? The letter weighs almost nothing. What do you do?
+> Sell him the regret -> 6
+> Read the letter aloud to him instead -> 7
+EPISODE 5: Behind the Counter
+* Behind the counter there are hundreds of small paper bags, tied with red string. Each one has a date.
+AUGUST (sad): Everybody who ever decided not to. I give them a bag, and tell them to open it if they're ever sorry. They almost never come back. That's how I know.
+@ AUGUST (soft): There's one up there with my name on it. Do you want to know what I was about to do?
++ I was going to stop. That's all. Just stop everything. And there was this smell of bread, and nobody here, and an apron on a hook.
+- Fair. You came for bread, not for the baker.
+= You've gone careful with me. It's nice. It's been a while since somebody was careful with me.
+SALLOW (cold): How touching. He has never opened it, you know. A baker who is afraid of his own bread.
+ODETTE (whisper): He's right, the horrid man. Forty years I've been dusting that bag. Go on, dear. You ask him. He won't do it for me.
+? What do you do?
+> Ask August to open his bag with you -> 8
+> Give Sallow your letter to make him leave -> 6
+EPISODE 6: Paid in Quiet
+* It comes out like a splinter. You feel it leave, and then you can't remember what it was that you felt.
+SALLOW (calm): There. Listen to that. Not a sound.
+@ AUGUST (sad): Hey. Do you still know why you came in here tonight?
++ That's not the reason. But it's a start. You keep hold of that one. I'll hold the other end.
+- No. All right. Then I'll be somebody new. My name's August. This is a bakery.
+= You're looking for it. You're patting your pockets. That's good. That means there's still a shape where it was.
+* For a year it is very quiet. You sleep. You are polite. And then one midnight you are walking home, and you smell bread, and you begin to cry, and you have absolutely no idea why.
+ODETTE (warm): There you are! He's kept it warm. He's kept it warm every single night. He said you'd follow your nose.
+AUGUST (soft): You don't have to remember. We'll make a new one. Wash your hands.
+END: The Long Way Back Ending
+EPISODE 7: Read Aloud
+* You unfold the letter. Your voice shakes on the first line, and then it doesn't.
+SALLOW (tense): Stop that. It loses its value if you say it out loud.
+@ SALLOW (scared): Why would you keep it? It hurts. I can smell how much it hurts. Why would anybody keep that?
++ Because it's yours. How extraordinary. I've bought ten thousand, and I don't think I have ever had one of my own.
+- Don't pity me. I don't care for it. It's warm. Take it away.
+= You don't know, and you're keeping it anyway. That isn't a trade. I don't know what that is.
+* He sits down. He takes off one grey glove. The hand under it is only a hand, and it is cold. August puts a bun in it.
+SALLOW (whisper): It tastes of... there was a dog. I had a dog. Oh, dear. Oh, I should have been so much kinder to that dog.
+ODETTE (warm): There it is. That's your first. They're awful, aren't they? Budge up.
+AUGUST (warm): I think you've made your mistake, by the way. It was thinking you had to send that letter. You only had to read it to somebody.
+END: The First Regret Ending
+EPISODE 8: Red String
+AUGUST (scared): Forty years I've told people it's only bread. Will you hold the string?
+* It isn't bread. It's a key, a tram ticket, and a note in his own hand. It says: If you're reading this, you were sorry. Good. Now go outside.
+@ AUGUST (soft): I don't think I know how. What's out there now? What's it like?
++ You make it sound like it needs feeding. All right. All right. I'll get my coat.
+- That bad? Ha. Then they'll need a baker.
+= You're going to have to do better than that. You could show me.
+SALLOW (tense): If he leaves, the door closes. There has to be somebody in the apron. There's always somebody in the apron.
+ODETTE (warm): Oh, give it here. I've only been waiting for somebody to ask since 1974. You, grey man. You can wash up.
+* He stops on the step. It's there, tonight. The fog is lifting, and it is nearly morning, and neither of you has any idea what happens next.
+AUGUST (soft): What were you about to do, before me? Never mind. You can tell me at breakfast.
+END: The Breakfast Ending

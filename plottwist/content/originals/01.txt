@@ -1,0 +1,117 @@
+TITLE The Last Voicemail
+GENRE THR
+LOGLINE You answer emergency calls on the night shift. The woman on line six has been dead for eleven years, and she needs your help before dawn.
+YOU a night dispatcher
+LOVE Nora Quill|f|33 year old white woman, damp auburn hair, freckles, grey wool cardigan
+VILLAIN Sergeant Cole Maddox|m|52 year old white man, silver crew cut, weathered face, dark police jacket
+FRIEND Bea Okafor|f|45 year old Black woman, short natural hair, round glasses, headset around her neck, mustard sweater
+PLACE_A a small emergency dispatch room at night, wall of glowing screens, rain on the window
+PLACE_B the kitchen of an isolated farmhouse at night, storm outside, one hanging lamp
+CLUE an old answering machine with a blinking red light
+EPISODE 1: Line Six
+* 2:17 in the morning. Rain on the roof. Line six has been disconnected for eleven years, and it is ringing.
+NORA (whisper): Oh thank God. Please don't hang up. There's someone downstairs.
+@ NORA (whisper): He cut the lights. I'm in the kitchen now. Who am I talking to?
++ Okay. Okay, I believe you. Just keep talking, your voice is the only thing in here that isn't dark.
+- Please. I know how it sounds. But if you put this phone down, I don't think I'll be here when the next one rings.
+= You sound far away. Like you're at the bottom of a well. Are you still there?
+NORA (calm): My name is Nora Quill. Four Alder Road. I bake for the church. I'm nobody, I don't know why he's here.
+* You type the name. The screen gives you one result. Nora Quill, thirty three. Died at Four Alder Road. The date is tonight's date, eleven years ago.
+BEA (sad): Honey, you've gone grey. Which line are you on? Six? Six isn't plugged into anything.
+? Nora is waiting. Bea is staring at you. What do you do?
+> Tell Nora the truth about the date -> 2
+> Keep it from her and ask what she can see -> 3
+EPISODE 2: Eleven Years
+NORA (quiet): Say that again. Slowly.
+NORA (sad): No. I have bread rising. I have a dentist appointment on Thursday. You don't have bread rising if you're dead.
+@ NORA (sad): If it's true, then you know how it ends. Tell me. Do I at least get to hit him?
++ Good. Then let's give your paperwork a different ending. What do I do first?
+- Then be cruel later. Right now I need you to be useful.
+= I'm going to choose to laugh at that. If I stop laughing I'll start screaming.
+BEA (whisper): I pulled the old file. They said she fell on the stairs. One officer attended. He signed it alone.
+* She turns the page toward you. The signature belongs to the man who brings you coffee every night.
+NORA (whisper): He's on the stairs. He's whistling. Who whistles?
+* Behind you, the door of the dispatch room opens. Someone is whistling the same tune.
+? Cole Maddox puts a warm cup beside your hand and smiles. What do you do?
+> Act normal and let him talk -> 4
+> Turn your screen so he sees her name -> 5
+EPISODE 3: What Nora Sees
+NORA (whisper): A man's boots by the back door. Big ones. He took them off so I wouldn't hear him. Isn't that polite?
+NORA (calm): There's a radio on his belt. It's saying numbers. Four, Adam, twelve.
+* Four Adam Twelve. You have said that call sign every night for six years.
+@ NORA (whisper): You went quiet. You know who that is, don't you?
++ Then you know him better than I do. What is he afraid of?
+- Don't you protect him. Not to me. Not tonight.
+= That's the kind of silence people have at funerals. Whose is it?
+BEA (sad): Maddox was the first on the scene the night she died. He told me once it was the only call he ever dreams about.
+* Behind you, the door opens. Cole Maddox, two coffees, wet jacket. He is whistling.
+NORA (scared): That tune. That's the tune. How can I hear it in your room?
+? He is six feet away. What do you do?
+> Act normal and let him talk -> 4
+> Turn your screen so he sees her name -> 5
+EPISODE 4: Coffee With Cole
+COLE (warm): Milk, no sugar. Six years, I've never once got it wrong. You look like you've seen a ghost.
+@ COLE (calm): Slow night. Who've you got on the line?
++ See, that's why I like you. You never make a fuss. Fuss is what gets people hurt.
+- Easy. I asked a question. People who answer questions with that face usually have something under it.
+= Funny. Six isn't lit on my board. Six hasn't been lit since a night I don't care to talk about.
+COLE (quiet): You ever do one bad thing? Not a wicked thing. A tired thing. And then spend eleven years being kind to make up for it?
+BEA (whisper): Nora had a ledger. Church money. Somebody was skimming the flood relief fund. She was going to read out the name on Sunday.
+NORA (whisper): The ledger? It's in the flour tin. Nobody ever looks in the flour tin. I'm going to read his name out loud. Do you want to hear it?
+? Cole is watching your lips. What do you tell Nora?
+> Tell her to run for the storm cellar with the ledger -> 6
+> Tell her to say his name on the recorded line -> 7
+EPISODE 5: Her Name on the Screen
+* You turn the monitor. The blue light finds every line in his face.
+COLE (cold): Where did you get that?
+COLE (broken): She was going to ruin forty people over four thousand dollars. I only went to talk. She stepped back. There's a step there. There shouldn't be a step there.
+@ COLE (sad): You believe me, don't you? You know me.
++ Then turn it off. Please. Let her be dead. It took me so long to let her be dead.
+- No. I suppose I wouldn't either.
+= I've been waiting eleven years for somebody to look at me like that. It's almost a relief.
+NORA (scared): I can hear him. I can hear him twice. He's in my hall and he's in your room.
+BEA (angry): Cole. Step away from the desk.
+* Two of him. One old and sorry. One young, on the stairs, with his boots off. You can only reach one of them.
+? What do you do?
+> Put the old Cole on the phone with the young one -> 8
+> Tell Nora about the step -> 6
+EPISODE 6: The Step
+* You tell her. Behind you there is a step that should not be there. Do not go back. Go down.
+NORA (tense): Okay. Cellar door. It sticks. It always sticks. My father said, kick it like it owes you money.
+NORA (shout): It's open! He's shouting. Oh, it's dark. Keep talking to me, keep talking!
+@ NORA (scared): What do you see on your screen? Am I still dead?
++ I can feel that. Like somebody took a hand off my throat. Keep going!
+- Then I'll just have to surprise your computer.
+= Read it to me when it changes. Promise you'll read it to me.
+* The line goes to rain. The record flickers. The word Died blinks once, twice, and is gone.
+* On your desk, the coffee is missing. So is the photograph of Cole on the wall, and nobody in the room remembers there was one.
+BEA (warm): Four Alder Road? That's the bakery, honey. She's been sending us rolls every Christmas for ten years. Card always says the same thing. For whoever is on line six.
+NORA (warm): You sound exactly the same. I've waited eleven years to call you back.
+END: The Bakery Ending
+EPISODE 7: On the Record
+NORA (calm): My name is Nora Quill. It is two fifty one in the morning. The man in my house is Officer Cole Maddox, and this call is being recorded.
+* She says it in the past. It plays, tonight, from every speaker in the building.
+COLE (shock): Turn that off.
+BEA (cold): I'm not touching a thing.
+@ COLE (broken): I brought you coffee every night. Does that count for nothing?
++ It counts for coffee. I know. I know.
+- No. I didn't think so. I hoped, that's all.
+= I used to think if I was good enough for long enough, it would turn into the truth.
+* He puts his badge on your desk, very gently, as if it might wake someone.
+NORA (soft): Did it work? I can hear him crying. I can't tell which one.
+NORA (soft): I don't think I get out of this kitchen, do I? That's all right. You wrote it down. You're the first person who ever wrote it down right.
+* The line closes at 2:58. It never rings again. But the file on Four Alder Road is four pages longer, and it has her voice in it.
+END: The Truth Ending
+EPISODE 8: The Same Man Twice
+* You hold out the headset. He takes it like something hot.
+COLE (whisper): Cole. Son. Don't go up another step. You don't know me. Yes, you do.
+COLE (broken): You're going to say it was an accident. It will be. And you'll never sleep again. Put your boots on. Put your boots on and go outside and be sick in the grass and be a better man than me.
+@ COLE (sad): He's not answering. What do I say to him? What would you want to hear?
++ Yes. That. Son, listen. It isn't too late. It's the last minute that it isn't too late.
+- Fair enough. Son? Somebody here thinks you're a coward. Prove them wrong.
+= I'll tell him about the coffee. Son, one day you'll have a friend. Don't make them find out.
+* Far away, on a line that is not plugged in, a pair of boots goes out of a door.
+NORA (shock): He's gone. He put four hundred dollars on my table and he was crying, and he's gone. Who are you people?
+* Nobody died on Alder Road. In the morning there is a retired officer on the evening news, turning himself in for a theft no one had ever noticed. He is whistling.
+NORA (warm): Hello, line six. I kept your number.
+END: The Mercy Ending
