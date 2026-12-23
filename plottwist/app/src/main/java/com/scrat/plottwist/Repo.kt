@@ -30,7 +30,7 @@ object Repo {
         if (::ctx.isInitialized) return
         ctx = c.applicationContext
         catalog = Catalog.parse(ctx.assets.open("shows.txt").bufferedReader().readText())
-        originals = ctx.assets.list("originals")!!.filter { it.endsWith(".txt") }.sorted().map { Original.parse(it.removeSuffix(".txt"), ctx.assets.open("originals/$it").bufferedReader().readText()) }
+        originals = ctx.assets.list("originals")!!.let { all -> all.filter { it.endsWith(".txt") && it.replace(".txt", ".webp") in all } }.sorted() /* a film is listed once it has its poster */.map { Original.parse(it.removeSuffix(".txt"), ctx.assets.open("originals/$it").bufferedReader().readText()) }
         val f = File(ctx.filesDir, "state.json")
         if (f.exists()) runCatching { _state.value = Codec.decode(f.readText()) }.onFailure {
             Log.e("PTTEST", "state unreadable, kept a copy", it); f.copyTo(File(ctx.filesDir, "state.broken.json"), true)

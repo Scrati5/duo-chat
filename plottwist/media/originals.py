@@ -68,7 +68,7 @@ def jobs(s):
             return f"the {'man' if s.cast[m[1]]['g']=='m' else 'woman'} from image {r.index(m[1])+1}"
         t=re.sub(r"\[([LVF])\]",ref,t); o.append((f"shot{i:02d}",t[0].upper()+t[1:]+" "+FILM,[x+"_calm" for x in r]))
     a=lambda k:"man" if s.cast[k]["g"]=="m" else "woman"
-    o.append(("poster",f"Dramatic movie poster photograph. The {a('L')} from image 1 stands in front, looking into the lens. Behind, half in shadow, the {a('V')} from image 2. Setting: {s.places['A']}. Bold light, deep colour contrast. {FILM}",["L_calm","V_calm"]))
+    o.append(("poster",f"Dramatic clean photograph with no lettering. The {a('L')} from image 1 stands in front, looking into the lens. Behind, half in shadow, the {a('V')} from image 2. Setting: {s.places['A']}. Bold light, deep colour contrast. {FILM}",["L_calm","V_calm"]))
     return o
 def mine(xs):
     i,n=map(int,sys.argv[3].split("/")); return xs[i::n]
