@@ -13,7 +13,7 @@ go player --ei show 41 --es typed "slap\ him\ and\ grab\ the\ letter"; sleep 7; 
 for i in $(seq 1 60); do adb logcat -d | grep -qE "playing the filmed scene|film (limit reached|failed) on https://lightricks" && break; sleep 2; done; for t in 2 3 4 5; do snap 2$t-typed; sleep 1; done
 adb logcat -d | grep -q "playing the filmed scene" || echo "::warning::the typed scene was not filmed in this run"
 go choice --ei show 7; sleep 8; snap 30-choice
-# The originals: a filmed episode, then a question that is answered live with the on-device voice, mouth and a small stand-in model.
+# The originals, starting with The Memory Broker: a filmed episode, then a question that is answered live with the on-device voice, mouth and a small stand-in model.
 has() { adb logcat -d | grep -q "$1"; }
 O=3; go cinema --ei show $O --ez kit true; for t in 1 2 3 4 5 6; do sleep 5; snap 4$t-film; done
 for i in $(seq 1 60); do has "kit MOUTH ready" && break; sleep 5; done
