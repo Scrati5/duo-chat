@@ -1,0 +1,99 @@
+TITLE Snowed In With the Suspects
+GENRE CAM
+LOGLINE Four strangers, one blocked mountain road, and a body in the sauna. The killer has confessed. The trouble is, so have two of the others.
+YOU a travelling insurance clerk taken for a famous detective
+LOVE Dr. Elena Marsh|f|38 year old Latina woman, long dark hair in a braid, cream cable knit sweater
+VILLAIN Colonel Rupert Thorne|m|67 year old white man, white moustache, red cheeks, green hunting jacket
+FRIEND Kit Bellamy|m|31 year old Black man, short twists, tortoiseshell glasses, burgundy bow tie and waistcoat
+PLACE_A a cosy alpine lodge lounge at night, roaring fireplace, snow against the windows
+PLACE_B a snowy lodge veranda at dawn with mountains behind
+CLUE a silver hip flask lying in the snow
+EPISODE 1: Three Confessions
+* The snow came down at six. The phone went at seven. At eight they found Mr. Gorringe in the sauna, extremely dead, and at nine they decided that you were a detective.
+KIT (tense): I'm just the hotel manager, it's my first week, and the brochure said tranquil. You are a detective, aren't you? You've got the coat.
+@ KIT (scared): Please say you know what to do. What do we do first?
++ Oh, thank goodness. That sounded so official. I'll fetch a notebook. I'll fetch biscuits.
+- You're not? Don't tell them that. They've only stopped screaming because of the coat.
+= Thinking. Yes. Detectives do that. I'll stand here and look thought about.
+THORNE (shout): No need for any of this! It was me. I did it. Shot the fellow. Any more of that brandy?
+ELENA (calm): He wasn't shot, Colonel. And I'm afraid it can't have been you, because it was me.
+KIT (shock): But I've just written a confession! It's under your door! It took me ages!
+? Three killers, one corpse. What do you do?
+> Question Dr. Marsh -> 2
+> Question the Colonel -> 3
+EPISODE 2: The Doctor
+ELENA (calm): I gave him the wrong pills. It's quite simple. I'm very careless. Ask anybody.
+* There are eleven pens in her pocket, sorted by colour.
+@ ELENA (tense): Don't you believe me?
++ Then you'd be the first person today who's been polite about it. Yes. I did it. Write it down, please.
+- Damn. I practised that in the mirror. What gave it away? Was it the pens?
+= You've got a very annoying silence. I use it on patients.
+ELENA (quiet): Fine. When I got to the sauna, he'd already been dead for an hour. And the door had been wedged shut, from outside, with something small. I saw who picked it up. I'm not going to tell you. He's got nobody.
+* From the window you can see something silver in the snow. It's a hip flask, bent nearly double. Just the size to wedge a door.
+? What do you do?
+> Go out and get the flask -> 4
+> Ask who Mr. Gorringe really was -> 5
+EPISODE 3: The Colonel
+THORNE (warm): Sit down, sit down. Shot him clean through the, where was he shot? Somewhere fatal, I expect.
+@ THORNE (tense): You're looking at me as though I'm a silly old man. Out with it. What have you spotted?
++ My hands. Yes. They've shaken since '82. Couldn't hit a barn if I was locked inside it. You'll keep that to yourself?
+- Nothing? Ha! Then you're a worse detective than I'm a murderer.
+= Go carefully. I've been stared at by generals.
+THORNE (sad): That boy Kit. First week, wearing his father's bow tie. He'd got the only key to the sauna. I'm sixty seven. I've had my dinner. You see how a fellow might do the sum.
+* So he's protecting Kit. The doctor's protecting the Colonel. And Kit confessed on hotel notepaper. This isn't a murder. It's a queue.
+THORNE (whisper): Gorringe was a swine, though. He'd got something on every one of us. Came up here to collect.
+? What do you do?
+> Look for the thing that wedged the door -> 4
+> Search Gorringe's room -> 5
+EPISODE 4: The Flask
+* It's engraved. To R.T., from the men who came back. You bring it in, and put it on the table, and the Colonel's face goes out like a lamp.
+THORNE (broken): Lost it on Tuesday. I'd wondered where it went.
+ELENA (tense): I saw him pick it up. I thought, that's that. I thought that he'd done it. So I said it was me.
+KIT (shock): And I thought it was the Doctor, because of the pills, and so I said that it was me! We've all been confessing at each other!
+@ KIT (tense): So if none of us did it, then who wedged the door?
++ Himself? From the outside? No, wait. Wait. There's a second door. There's a service hatch. I read it in the fire plan!
+- You don't know? Please keep that to yourself, they're all looking at you.
+= You've got the look. The books always say there's a look.
+* The dead man's coat is on the hook. His hat is on the hook. And his snow boots, that ought to be there, are gone.
+? What do you do?
+> Go back to the sauna and check the body -> 6
+> Gather everyone by the fire and accuse the only one missing -> 7
+EPISODE 5: What Gorringe Knew
+* It's a suitcase full of envelopes. Each has a name, and a price. Yours is there too. It says: Insurance clerk. Afraid of his own life. Ten pounds.
+ELENA (sad): I lost a patient. Years ago. I changed a time on a chart, because I couldn't bear his mother to know that I'd been asleep. That's what he's got. I've paid him every Christmas.
+@ ELENA (quiet): Do you think less of me?
++ You don't? You must have a very big heart, or a very small envelope. What did it say in yours?
+- Good. I'd have been suspicious of you otherwise. Everyone's so nice to me about it.
+= You needn't answer. Nobody's ever stayed in the room this long.
+KIT (tense): There's another envelope. It's thicker. It's a life insurance form. He took it out on himself, last week. Half a million. And you're an insurance clerk! What does it mean?
+* For the first time tonight, somebody has asked you a question that you actually know the answer to.
+? What do you do?
+> Go and check whether the body's really dead -> 6
+> Call them all to the fire and explain it, like in the books -> 7
+EPISODE 6: Mr. Gorringe, Deceased
+* The sauna is cold now. The body's lying under a towel. You lift up the corner. It's a very good dummy. It's from the ski safety course.
+ELENA (shock): I took its pulse. I took its pulse and I felt sad.
+KIT (shout): He's on the veranda! He's got my skis!
+@ THORNE (tense): He's getting away with the lot, damn him, the money and the envelopes! What's the plan?
++ Ha! Simple! I like it! Kit, the brandy tray! Doctor, with me!
+- No plan? Best sort. Never had one that lasted past breakfast.
+= Then I'll shout, and you look clever. That's worked so far.
+* He gets eleven yards. He's wearing the boots of a man who's lied about being able to ski. The avalanche is small, and quite polite, and it stops just under his chin.
+ELENA (calm): I'd dig him out. But I'm very careless.
+* You burn the envelopes, one by one, without opening them. It takes the whole night, and it's the warmest you've ever been. Yours goes in last.
+ELENA (warm): The road's open at noon. I don't have to be anywhere. Do you? You never told me what a clerk does when he isn't solving murders.
+END: The Eleven Yards Ending
+EPISODE 7: By the Fire
+* You put your back to the fire. You've always wanted to do this. You've practised in the bath.
+KIT (whisper): You have to say, I suppose you're wondering why I've called you all here. You have to.
+@ THORNE (calm): Well? We're all ears. Who's the murderer?
++ Nobody? Then who the devil have I been covering for?
+- One of us? Don't be an ass, we've all confessed. You can't accuse a man who's confessed.
+= He's drawing it out. Splendid. They always draw it out.
+* You tell them. The policy. The dummy. The boots. The hatch. And, as you say his name, the grandfather clock sneezes.
+KIT (shock): He's in the clock. He's been in the clock this whole time. He's heard everything.
+ELENA (cold): Then he's heard three people offer to go to prison for somebody they met on Tuesday. I hope that he was listening.
+THORNE (warm): Come out, you wretched man. There's soup. You look half frozen. We'll have you arrested after the soup.
+* He comes out. He's crying, a little. Nobody has ever confessed to anything on his behalf. In the spring, a postcard arrives, from the prison library. It says: Not one of you did it for the money. I keep thinking about that.
+KIT (warm): We're full up for next winter. They all want the murder weekend. They all want the detective.
+END: The Grandfather Clock Ending

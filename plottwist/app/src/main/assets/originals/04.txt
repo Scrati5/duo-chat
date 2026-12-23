@@ -1,0 +1,108 @@
+TITLE Dinner With the Harrows
+GENRE THR
+LOGLINE You are meeting your fiancé's family for the first time. There are nine chairs, eight Harrows, and a game they play every year with the newest guest.
+YOU the new fiancé of Julian Harrow
+LOVE Julian Harrow|m|35 year old white man, dark wavy hair, green eyes, charcoal dinner jacket
+VILLAIN Augusta Harrow|f|66 year old white woman, silver hair in a high twist, emerald earrings, black silk dress
+FRIEND Tamsin Harrow|f|30 year old mixed-race woman, curly dark hair, red lipstick, burgundy velvet suit
+PLACE_A a grand candlelit dining room in an old manor, long table, dark oil portraits
+PLACE_B a dusty attic nursery with a rocking horse, moonlight through a round window
+CLUE a small silver bell on a white tablecloth
+EPISODE 1: Nine Chairs
+* The house has forty windows, and a light in exactly one. It goes out as you look at it.
+JULIAN (warm): They'll love you. And if they don't, they'll be so polite about it that you won't find out for years.
+AUGUSTA (calm): So this is the one. Turn to the candle, dear. Yes. You have a very honest face. That will be inconvenient.
+@ AUGUSTA (calm): Tell me something true about yourself. We only ask for true things at this table.
++ How brave. Most of them say they enjoy walking.
+- Ah. A locked door. Good. I was afraid we would be bored before the soup.
+= That was almost true. Julian, darling, this one edits.
+TAMSIN (whisper): When she rings the little bell, don't say his name. Whatever you hear. Pass the salt if you understood me.
+* Augusta lifts a small silver bell and sets it by your plate, very gently, as if it were asleep.
+AUGUSTA (smile): Every year the newest guest plays a game. You have until the candles burn down to answer one question. Which of us is not a Harrow?
+? Eight faces turn to you. What do you do?
+> Follow Tamsin when she leaves the table -> 2
+> Stay, and ask Julian about the ninth portrait -> 3
+EPISODE 2: The Nursery
+TAMSIN (whisper): Quick. She counts how long people take to powder their noses.
+TAMSIN (sad): You're the fourth. Did he tell you that? Three nice people have sat in that chair. They were all so honest. And not one of them came to the wedding.
+@ TAMSIN (tense): Do you love him? Actually love him? I need to know how gently to say this.
++ Then I'm sorry. I really am. Sit on the horse, it's the only thing up here that won't collapse.
+- Good. Keep hold of that. You're going to need a bit of dislike tonight.
+= That's the answer the third one gave. She had a lovely scarf.
+* On the wall, pencil marks. The children's heights, year by year. Augusta. Tamsin. A cousin. Another. There is no mark for Julian anywhere.
+TAMSIN (whisper): He turned up when I was twelve. Everyone remembered him. Everyone had always remembered him. I'm the only one who keeps a diary.
+? Downstairs, the bell rings once. What do you do?
+> Go back and give Julian's name as the answer -> 4
+> Ask to read the diary first -> 5
+EPISODE 3: The Ninth Portrait
+JULIAN (calm): That one? Great uncle somebody. The paint's gone dark. They all go dark in the end.
+* It has not gone dark. Someone has painted over the face, and the hands beneath it are wearing Julian's ring.
+@ JULIAN (soft): You're looking at me as if we've just met. What is it?
++ That's why I chose you. You always ask before you're frightened.
+- Careful. You'll hurt my feelings, and then where will we be?
+= It's an old house. It puts ideas in people. Eat something.
+AUGUSTA (quiet): He never lets them get as far as the portrait. You must be unusually dear to him. Or unusually quick.
+AUGUSTA (tense): I am old, and I am not permitted to say certain things in front of him. So I invented a game. Do you understand me? It has only ever been a game.
+* You look at the bell. It was never a threat. It is an alarm.
+? The candles are half gone. What do you do?
+> Say aloud that Julian is not a Harrow -> 4
+> Slip away and find Tamsin's diary -> 5
+EPISODE 4: The Answer
+* You say his name. Every candle leans toward him, as though the room had breathed in.
+JULIAN (sad): Oh, my love. You were doing so well.
+AUGUSTA (cold): A hundred and forty years. He came in out of the snow, and my great grandmother was kind to him. That is all he needs. He marries kindness, and then there is less of it.
+@ JULIAN (soft): I'm not a monster. I get lonely, that's all. Haven't I been good to you?
++ I have. I was. You can feel that it was real, can't you? That's the awful part. It always is.
+- You've gone cold. They never go cold so quickly. How interesting. How it hurts.
+= You can't decide. I love that about people. I've never once been able to not decide.
+TAMSIN (shout): The bell! He can't stay in a room where he's been asked to leave three times. But it has to be someone he loves. It has to be you!
+? He is holding out his hand. What do you do?
+> Ring the bell and send him away -> 6
+> Take his hand and ask what he really needs -> 7
+EPISODE 5: Tamsin's Diary
+TAMSIN (whisper): Here. The ninth of December. It says, there is a new cousin and nobody is surprised. I was twelve. I underlined nobody.
+* And under it, years later, in the same careful hand. He is only ever as old as the person who loves him. He is never in a photograph. He cries at weddings, and the crying is real.
+@ TAMSIN (sad): I used to be so scared of him. Now mostly I think, what if nobody ever told him he could just be a guest? What do you think he is?
++ That's kinder than anything in here. Write it down. Go on, I'll lend you the pen.
+- Maybe. But the other three had names. I wrote those down too.
+= I've had eighteen years and I haven't got further than that.
+AUGUSTA (tense): There you are. The candles are nearly down. He is asking for you, and he is asking very nicely. That is when I am most afraid.
+* On the last page there are three addresses. All in this county. All three are still alive. They are only very tired, and cannot remember why.
+? So nobody is dead. Not yet. What do you do?
+> Ring the bell and send him away for good -> 6
+> Offer him a chair instead of a bride -> 8
+EPISODE 6: Three Times
+* You pick up the bell. It is heavier than silver ought to be.
+JULIAN (soft): Don't. Please. I'll be better. I'll be so much better.
+@ JULIAN (sad): You'll have to say it. Not her. You. Say you want me to go.
++ You're crying. Nobody has ever cried while they did it. Thank you for that.
+- There it is. Clean as a knife. I did choose well.
+= That isn't quite a no. But I think I'm tired enough to hear it as one.
+* Once. The windows rattle. Twice. The portraits have nine faces, and then eight. Three times. There is snow on the floor, and nobody standing in it.
+AUGUSTA (warm): A hundred and forty years. And it wanted only a person who could be kind and still say no. Do sit down, my dear. The soup is terrible. We can finally admit it.
+TAMSIN (warm): You should know the other three have started ringing up. One of them wants her scarf back.
+END: The Empty Chair Ending
+EPISODE 7: The Hungry Guest
+JULIAN (quiet): Nobody asks that. They ask what I want. I want everything. What I need is... I don't know. To be let in without having to take anything.
+AUGUSTA (cold): Do not listen. That is precisely how he sounds.
+@ JULIAN (soft): If you stay, there will be a little less of you every year. I can't help it. Would you still?
++ You would. You actually would. Oh no. Oh, I can't. I can't do that to you. What have you done to me?
+- Good. Good. I think I would have hated you, if you had said yes.
+= You're trying to find a way that saves everybody. I can feel it. It's like standing near a stove.
+* He takes off the ring. It has been on so long that the hand under it is younger.
+JULIAN (warm): It's a strange thing. I'm full.
+* In the morning there is a man in the garden, quite ordinary, with grey at his temples that wasn't there last night. He is cold. He has never been cold before. He is delighted.
+END: The Mortal Ending
+EPISODE 8: The Ninth Chair
+* You walk back in. You do not touch the bell. You pull out the empty chair, the ninth, and you wait.
+AUGUSTA (shock): What are you doing? That chair has been empty since before I was born.
+@ JULIAN (tense): I don't understand. What's this for?
++ For me. Not for a husband. Not for a cousin. Just... for me?
+- You don't trust me at all, and you're still holding the chair. I don't think I've ever been so flattered.
+= Nobody has ever run out of things to say to me. Go on. I'll wait.
+TAMSIN (warm): House rules. You come for dinner on Sundays. You don't marry anyone. You help with the washing up.
+AUGUSTA (sad): All these years I kept a bell on this table. It never occurred to me to set another place.
+* He sits. He is very careful with the cutlery. Halfway through the soup he says, quietly, that it is the worst thing he has ever eaten, and Augusta laughs until she has to hold the table.
+JULIAN (soft): The wedding's off, then?
+* It is. But you still go every Sunday. Somebody has to bring the bread.
+END: The Sunday Ending

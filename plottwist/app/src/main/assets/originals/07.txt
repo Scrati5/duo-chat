@@ -1,0 +1,107 @@
+TITLE Nine Keys to the Belvedere
+GENRE UND
+LOGLINE Three thieves, one hotel, and a safe that has never been opened. You are the new member of the crew, and one of them has already sold you out.
+YOU the safecracker who is new to the crew
+LOVE Lucia Ferrante|f|37 year old Mediterranean woman, dark brown hair in a loose bun, gold hoop earrings, white tuxedo jacket
+VILLAIN Victor Lang|m|50 year old East Asian man, silver streaked hair, rimless glasses, midnight blue suit
+FRIEND Moses Tate|m|63 year old Black man, white beard, flat cap, brown tweed waistcoat
+PLACE_A a glamorous grand hotel lobby at night, marble, chandeliers, brass elevators
+PLACE_B a hidden steel vault room with a huge round safe door, single spotlight
+CLUE an old brass hotel key with the number 9
+EPISODE 1: Room 909
+* Everybody in this hotel is pretending to be somebody. You are pretending to be a pianist.
+LUCIA (calm): You're late, you're underdressed, and you're standing like a man who's looking for the exits. I like you already.
+MOSES (warm): Belvedere safe. Nine keys, nine locks, one minute. My brother tried it in '81. Lovely funeral.
+@ LUCIA (smile): So, before I trust you with my neck. What's the biggest thing you ever stole?
++ Ha! Moses, did you hear that? Keep them. I haven't laughed on a job since Lisbon.
+- Secretive. Fine. Secretive people don't talk in custody.
+= That's either a lie or the saddest thing I've ever heard. Either way, you're hired.
+MOSES (whisper): Word in your ear. The last crew got caught because somebody rang the front desk. Somebody with a nice voice. It wasn't me. That's all I'll say.
+* Across the lobby, Victor Lang, who owns the hotel and everything under it, raises his glass. He raises it to exactly one of you. You can't tell which.
+? What do you do?
+> Go and talk to Victor Lang -> 2
+> Follow Lucia to the vault -> 3
+EPISODE 2: The Man Who Owns the Night
+VICTOR (calm): You play the piano as though it owed you money. Sit. I dislike drinking with people I am about to be robbed by. It feels rushed.
+@ VICTOR (calm): Tell me. What did she say is in my safe?
++ Diamonds. She always says diamonds. She is very considerate. She knows people sleep better after diamonds.
+- Loyal. For how many days? Two? It is charming. I was loyal for eleven years.
+= You don't know. You are about to risk ten years for a box, and nobody has told you what's in the box.
+VICTOR (quiet): Her father built that safe. He put something in it, and then he had a heart attack in my elevator. I have never opened it. I can't. Nobody can. I am as curious as you are.
+* He turns over a brass key on the table. Number nine. He leaves it there, and he looks out of the window for a very long time.
+VICTOR (calm): I find I have forgotten something. How careless of me.
+? He is letting you take it. Why is he letting you take it?
+> Take the key and tell the crew everything -> 5
+> Take the key and tell nobody -> 4
+EPISODE 3: The Vault
+* The door is taller than a church. Lucia puts her palm flat on it, the way you would with a horse.
+LUCIA (soft): He used to bring me down here when I was six. He said, Lulu, any fool can lock a thing up. The art is in who you leave the key with.
+@ LUCIA (sad): It isn't diamonds. I should've told you that at the start. Are you angry?
++ Good. Because I need you, and I'm not very good at saying so.
+- You should be. Be angry after. I'll buy you dinner and you can shout.
+= That's a very expensive silence. I'll have it itemised.
+MOSES (tense): Eight keys I've got. Eight. Took me eleven years. The ninth one's on Victor Lang's watch chain, and he bathes with it.
+* You look at the keyholes. There is a scratch by the ninth. Tiny letters. They say: Ask him nicely.
+? What do you do?
+> Go and ask Victor Lang nicely -> 5
+> Crack the ninth lock by ear -> 4
+EPISODE 4: One Minute
+MOSES (tense): Eight in. Clock's running. Fifty five. Fifty four. Don't look at me, look at the door!
+LUCIA (tense): Somebody's called the lifts. They're coming down. All of them. Somebody told them which floor.
+@ LUCIA (cold): It was one of us. Say it to my face. Was it you?
++ I believe you. I don't know why. I never believe anybody. Keep going.
+- Don't you dare turn it round on me. This is my father's door.
+= Forty seconds and you're being mysterious. Unbelievable.
+MOSES (broken): It was me. It was me, Lu. In '81 as well. They had my boy. They've always had my boy. I'm so tired of being sorry.
+* The ninth lock turns, with a sound like a held breath let go. And behind you, slowly, all the lifts open at once.
+? What do you do?
+> Open the door and let everyone see what's inside -> 6
+> Cover for Moses and take the blame -> 7
+EPISODE 5: Asking Nicely
+VICTOR (shock): You are asking me. In thirty years of being robbed, nobody has ever thought of that.
+LUCIA (angry): You let him die in a lift.
+VICTOR (sad): I held his hand in a lift. For forty minutes. I have never told you, because you never asked. You only ever sent burglars.
+@ VICTOR (quiet): He said one thing at the end. Should I tell her? You know her better than I do tonight.
++ Thank you. He said, Lulu has the ninth key, she just thinks I didn't notice her stealing it.
+- No? Perhaps you are right. I have kept it so long it has got quite comfortable.
+= You are looking at her, not at me. Yes. That is the right answer.
+MOSES (shock): Hang on. The number nine. The room number on your necklace, Lu. The little brass one. You've had it since you were six!
+* She takes it off. Her hand is shaking. There were always two ninth keys. One for his enemy. One for his daughter. The safe only opens with both.
+? What do you do?
+> Turn both keys together, now -> 6
+> Give them the room and stand guard outside -> 8
+EPISODE 6: What Was in the Safe
+* Four tons of steel swing open without a sound. Inside there is a small table, two chairs, and a chess set, halfway through a game.
+VICTOR (broken): That is our game. That's from the week before. He was winning. He said he had put it somewhere safe.
+@ LUCIA (shock): All this. All these years. For a game of chess?
++ You think so? You think he knew we'd both have to be in the room? Oh, that sneaky, wonderful man.
+- Don't laugh. All right, laugh. I'm going to laugh in a second and I may not stop.
+= Neither do I. I don't know what to say either.
+MOSES (warm): Well, don't just stand there. Whose move is it?
+VICTOR (soft): Black. It is black to move. It has been my turn for nineteen years.
+* She sits in her father's chair. It is a long game. Around four in the morning the police arrive, and Victor Lang tells them, without looking up, that these people are his guests.
+LUCIA (warm): Check. Oh, don't make that face. You left the exits open.
+END: The Black to Move Ending
+EPISODE 7: The Pianist Did It
+* You step into the light with your hands up. You are, after all, nobody they have ever heard of.
+VICTOR (calm): You planned this. Alone. A pianist.
+@ VICTOR (quiet): Think carefully. If you say yes, I must believe you. Did you do it alone?
++ How disappointing. And how very well done. Your playing was dreadful, by the way. This was not.
+- Then I have a problem, because I think I would rather believe the first version.
+= Hm. I shall take that as whatever is the kindest thing it could mean.
+MOSES (broken): You don't know me. You've known me two days. Why would you do that?
+LUCIA (soft): Because that's what a crew is, you daft old man. Go home. Go and get your boy.
+* You serve eight months. The food is terrible. On the day you get out there's a white car, a woman in a tuxedo jacket, and an old man holding a sign that says PIANIST.
+LUCIA (smile): So. There's this safe in Lisbon.
+END: The Good Thief Ending
+EPISODE 8: Outside the Door
+* You wait with Moses in the corridor. Through four tons of steel you can hear two people not shouting. Then you can hear two people laughing.
+MOSES (sad): I've got something to tell her when she comes out. It's a bad one. I sold them out in '81. I've been trying to buy it back ever since.
+@ MOSES (scared): Should I tell her? She's happy. Listen to her. Should I go and spoil that?
++ Yeah. Yeah, I thought you'd say that. Stand near me, will you? Don't do anything. Just stand near me.
+- I could keep it. I've got so good at keeping it. But that's the trouble, isn't it?
+= You're a rotten priest, you know that? But you're good company in a corridor.
+LUCIA (soft): I know, Moses. I've known since I was twenty. I kept waiting for you to say it, so I could say it's all right. It's all right.
+* He doesn't say anything. He takes off his flat cap and holds it in both hands.
+VICTOR (warm): We are one short for cards. Do any of you people actually know how to play the piano?
+END: The House Always Forgives Ending

@@ -11,4 +11,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: gh release view plottwist-models >/dev/null 2>&1 || gh release create plottwist-models --prerelease --title "Plot Twist on-device models" --notes "Downloaded by the Plot Twist app. Do not delete."
-      - run: pip install -q huggingface_hub && python3 plottwist/live/models.py
+      - run: pip install -q onnx numpy && python3 plottwist/live/models.py

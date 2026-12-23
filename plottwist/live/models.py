@@ -1,21 +1,24 @@
-"""Copies the free on-device models from Hugging Face to the plottwist-models release, and lists voices to choose from."""
-import subprocess,os,json,urllib.request as u
-from huggingface_hub import list_repo_tree,hf_hub_download
-def up(f): print(subprocess.run(["gh","release","upload","plottwist-models",f,"--clobber"],capture_output=True,text=True))
-for r in("vnalex/wav2lip-256-onnx","litert-community/gemma-4-E2B-it-litert-lm","litert-community/Qwen3-0.6B","litert-community/gemma-4-E4B-it-litert-lm"):
-    try: print(r,[(f.path,getattr(f,"size",0)>>20) for f in list_repo_tree(r)])
-    except Exception as e: print("ERR",r,str(e)[:200])
-f=[x.path for x in list_repo_tree("vnalex/wav2lip-256-onnx") if x.path.endswith(".onnx")]
-for x in f: up(hf_hub_download("vnalex/wav2lip-256-onnx",x))
-v=[x.path for x in list_repo_tree("kyutai/tts-voices",recursive=True) if x.path.endswith(".wav")]
-from collections import Counter; print(Counter(x.split("/")[0] for x in v))
-for d in("alba-mackenna","voice-zero","voice-donations","unmute-prod-website"): print(d,[x for x in v if x.startswith(d)][:90])
-os.makedirs("v",exist_ok=True); import shutil
-pick=[x for x in v if x.startswith(("alba-mackenna","voice-zero","vctk")) and "enhanced" not in x]
-for x in pick:
-    try: shutil.copy(hf_hub_download("kyutai/tts-voices",x),"v/"+x.replace("/","__"))
-    except Exception as e: print(x,str(e)[:80])
-subprocess.run("tar czf voices.tgz v",shell=True); print(len(pick),os.path.getsize("voices.tgz")>>20); up("voices.tgz")
-for a in("com/google/ai/edge/litertlm/litertlm-android","com/google/mlkit/genai-prompt","com/google/android/gms/play-services-mlkit-face-detection"):
-    try: print(a,u.urlopen(f"https://dl.google.com/dl/android/maven2/{a}/maven-metadata.xml").read().decode()[-500:])
-    except Exception as e: print(a,e)
+"""Prepares the free on-device models for the plottwist-models release: the voice, and the mouth model with its weights stored at half size."""
+import subprocess, os, zipfile, tarfile, sys, urllib.request as u
+import numpy as np, onnx
+from onnx import helper, numpy_helper, TensorProto
+def up(f):
+    r=subprocess.run(["gh","release","upload","plottwist-models",f,"--clobber"],capture_output=True,text=True); print(f,os.path.getsize(f)>>20,"MB",r.stderr); assert r.returncode==0
+def halve(src,dst):
+    """Stores the weights as 16-bit numbers and widens them when the model loads, so it runs exactly as fast as before."""
+    m=onnx.load(src); g=m.graph; casts=[]
+    for i in list(g.initializer):
+        a=numpy_helper.to_array(i)
+        if a.dtype!=np.float32 or a.size<1024: continue
+        n=i.name; g.initializer.remove(i); g.initializer.append(numpy_helper.from_array(a.astype(np.float16),n+"_h")); casts.append(helper.make_node("Cast",[n+"_h"],[n],to=TensorProto.FLOAT))
+        for x in [x for x in g.input if x.name==n]: g.input.remove(x)
+    nodes=list(g.node); del g.node[:]; g.node.extend(casts+nodes); onnx.save(m,dst)
+if __name__=="__main__":
+    B="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2"
+    u.urlretrieve(B,"p.tbz"); tarfile.open("p.tbz").extractall("p",filter="data"); d=[x for x in os.listdir("p") if not x.startswith(".")][0]
+    with zipfile.ZipFile("pocket.zip","w",zipfile.ZIP_DEFLATED) as z:
+        for f in "lm_flow.int8.onnx lm_main.int8.onnx encoder.onnx decoder.int8.onnx text_conditioner.onnx vocab.json token_scores.json".split(): z.write(f"p/{d}/{f}",f)
+    up("pocket.zip"); subprocess.run(["gh","release","download","plottwist-models","-p","wav2lip_256.onnx","--clobber"],check=True); halve("wav2lip_256.onnx","mouth.onnx"); up("mouth.onnx")
+    for a in("com/google/ai/edge/litertlm/litertlm-android","com/google/mlkit/genai-prompt","com/google/mlkit/genai-common"):
+        try: print(a,u.urlopen(f"https://dl.google.com/dl/android/maven2/{a}/maven-metadata.xml").read().decode()[-900:])
+        except Exception as e: print(a,e)

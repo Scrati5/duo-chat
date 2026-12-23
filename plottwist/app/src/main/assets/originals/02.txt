@@ -1,0 +1,109 @@
+TITLE The King's Spare Face
+GENRE ROY
+LOGLINE You are an out of work actor with one useful talent. You look exactly like the king, and the king has just gone missing three days before his wedding.
+YOU a travelling actor who looks exactly like the king
+LOVE Princess Isaura Vell|f|31 year old South Asian woman, black hair pinned with pearls, dark green embroidered gown
+VILLAIN Chancellor Aldous Pryce|m|58 year old white man, grey beard, hooded eyes, black velvet robes with gold chain
+FRIEND Wren Tolliver|m|40 year old Black man, close cropped hair, scar on his eyebrow, worn leather guard uniform
+PLACE_A a candlelit royal study with tapestries and a map table
+PLACE_B a moonlit palace garden with a marble fountain
+CLUE a gold signet ring on dark velvet
+EPISODE 1: The Audition
+* They take you from the tavern in the middle of your best death scene. The crown fits. That is the first bad sign.
+WREN (calm): Chin up. He never looks at his feet. He thinks floors are for other people.
+PRYCE (cold): Three days. You smile, you wave, you marry her, and then you are a very rich nobody. Do it badly and you are a very quiet one.
+@ PRYCE (calm): Let me hear it, then. Tell me, as the king would, to leave the room.
++ Hm. Kinder than he ever was. We shall have to train that out of you.
+- Oh, that is good. That is unpleasantly good. For a moment I nearly bowed.
+= No. He would never use so many words on a servant. Again, with boredom.
+WREN (whisper): Something you should know. The king didn't go missing. His horse came back. His boots came back. He takes his boots off for nobody.
+* The door opens without a knock. The bride has come early.
+ISAURA (cold): Your Majesty. You promised me an answer.
+? You have no idea what the question was. What do you do?
+> Bluff, and hope kings are often forgetful -> 2
+> Ask to speak with her alone in the garden -> 3
+EPISODE 2: A Bluff in Velvet
+ISAURA (smile): How interesting. The last time we spoke of this, you threw a candlestick.
+ISAURA (calm): I asked whether you meant to go through with it. Closing the river. Eleven villages, no water, because one of them laughed at your hat.
+@ ISAURA (tense): So. Will you close the river?
++ Good. Then somebody has finally taught you manners, or somebody has finally replaced you.
+- There he is. For a second I thought I had been promised a human being.
+= You are sweating, my lord. You never sweat. You have people for that.
+WREN (whisper): She knows. She absolutely knows. Stop touching the crown.
+PRYCE (cold): Her Highness is tired. The king will sign the river order tonight. Won't you, sire?
+* He slides the paper across. The seal ring is already warm from his own hand.
+? The pen is in your fingers. What do you do?
+> Refuse to sign it -> 4
+> Sign with the wrong name on purpose -> 5
+EPISODE 3: The Fountain
+ISAURA (calm): You held the door for me. In four years, he has never once noticed that doors are heavy.
+@ ISAURA (soft): So before I scream for the guards, who are you?
++ An actor. Of course. I have been engaged to a bad one for years, why not try a good one.
+- Lie again and I scream. I have excellent lungs. I was raised in the mountains.
+= That is not an answer, but it is the most honest face I have seen in this palace.
+ISAURA (sad): I came here to stop a war by marrying a cruel man. I have written two speeches. One for the wedding. One for his funeral. I like the second one better.
+WREN (tense): Highness. Forgive me. They found something in the fountain drain. It's his ring.
+* It is still on the finger's worth of silk he used to wrap it in. Someone took it off gently. Someone he let close.
+? Only one person is ever allowed to touch the king's hand. What do you do?
+> Confront the Chancellor in his study -> 4
+> Set a trap using the river order -> 5
+EPISODE 4: The Man Who Holds the Pen
+PRYCE (cold): You were hired to have a face, not a spine.
+PRYCE (calm): Shall I tell you what a king is? A hat. I have been the man under it for thirty years. I fed that boy. I taught him to read. He thanked me by planning to starve a valley over a joke.
+@ PRYCE (quiet): If you had been in my chair, and the river was closing at dawn, what would you have done?
++ Then you understand me better than I would like. Sit down. You had better hear the rest.
+- How clean your hands must be. Come back when someone has asked you to choose.
+= Everyone asks for time. The river does not give it.
+WREN (shock): You. It was you. I stood outside that door all night guarding nothing.
+PRYCE (sad): He is alive. I am not a butcher. He is in the old monastery, having his dinner brought by nuns who are not impressed by him.
+* The king is alive. The king is a monster. You are standing in his shoes, and they are beginning to feel like yours.
+? What do you do?
+> Bring the real king back and stand aside -> 6
+> Keep the crown and rule honestly with Isaura -> 7
+EPISODE 5: The Wrong Name
+* You sign it the way you signed tavern bills. Beneath the royal seal, in fine black ink, it says: See overleaf, paid in turnips.
+ISAURA (laugh): You signed an act of war as Turnips.
+PRYCE (shock): This has been read aloud in the square. They are cheering. They think it is a repeal.
+@ PRYCE (angry): Do you have any idea what you have done?
++ You have made a joke, and it has fed more people than I have in ten years. God help me.
+- Insolent. He was insolent too. But nobody ever cheered for it.
+= They are asking for you at the window. By name. The turnip name.
+WREN (warm): Sir. I've guarded that balcony for nine years. I've never once seen them wave back.
+PRYCE (sad): Then I will tell you where he is. And you can decide whether this country gets its king again, or keeps its actor.
+? The crowd is singing. What do you do?
+> Bring the real king back and stand aside -> 6
+> Tell the crowd exactly who you are -> 8
+EPISODE 6: Exit, Pursued by a King
+* You ride to the monastery yourself. The king is peeling potatoes, badly, and complaining to a nun who is reading.
+ISAURA (cold): Three days without a servant and he has learned one thing. How to peel a potato. It is a start.
+WREN (calm): Give him back the crown and he'll have your head for a paperweight. You know that.
+@ ISAURA (soft): You could have stayed. You were better at it. Why bring him back?
++ Then I was wrong. There was a king here all along. He was just in the wrong job.
+- Honest to the end. It suits you more than the velvet did.
+= I will think about that for the rest of my life, probably at dull dinners.
+* The king returns to a square full of people holding turnips. He looks at them for a long time. The river stays open.
+ISAURA (smile): I broke the engagement. It turns out that peace only needed someone to be polite. I hear your company needs a leading lady.
+END: The Curtain Call Ending
+EPISODE 7: Long Live Whoever
+ISAURA (calm): One rule. In that room you may be the king. In this garden you will be you. If I ever cannot tell the difference, I leave.
+@ ISAURA (soft): And what do I call you? Not the crown. You.
++ That is a much better name than his. I am going to keep it where nobody can tax it.
+- Then I shall call you Turnips until you tell me.
+= You have forgotten it already. Oh, my dear. That is how it starts. I will remember it for you.
+PRYCE (sad): I taught one boy to be a king and he became a hat. I should like to try once more. With your permission.
+WREN (warm): Never thought I'd say it to an actor. Your Majesty.
+* You rule for thirty one years. Historians call it an unusually gentle reign, and note that the king never once performed on a stage, though he always seemed to know where the light was.
+END: The Long Performance Ending
+EPISODE 8: The Truest Speech
+* You step onto the balcony. You take off the crown. Without it, the crowd gets very quiet.
+PRYCE (whisper): Do not do this. They will tear you apart.
+@ WREN (tense): They're waiting. What do you want to tell them, sir?
++ Say it just like that. No accent. No arms. Just that.
+- Bold. All right. If they rush the stairs, get behind me.
+= Then start with your name. People forgive a lot after a name.
+* So you tell them. Actor. Tavern. Three days. A king in a monastery peeling potatoes. There is a silence you could lose a country in.
+ISAURA (shout): This man opened your river. Which of the people with crowns ever did that?
+* It begins at the back, with one old woman, holding up a turnip.
+PRYCE (sad): Thirty years I have been afraid of them finding out they do not need a king. Listen to that. They sound happy.
+ISAURA (warm): They have asked you to stand for election. I have asked what an election is. Apparently it is an audition.
+END: The Turnip Republic Ending

@@ -1,0 +1,108 @@
+TITLE The Memory Broker
+GENRE SCI
+LOGLINE You sold one memory, years ago, and you do not know which. Tonight you have come to buy it back, and the woman behind the counter is begging you not to.
+YOU someone who sold a memory and forgot it
+LOVE Iris Calloway|f|36 year old East Asian woman, black bob, silver earpiece, dark teal high collared coat
+VILLAIN Dorian Voss|m|47 year old mixed-race man, slicked back greying hair, sharp cheekbones, white minimalist suit
+FRIEND Pip Sandoval|m|29 year old Latino man, messy curls, stubble, patched orange jacket
+PLACE_A a dim shop lined with shelves of softly glowing glass vials, neon sign through the window
+PLACE_B a rooftop above a rainy futuristic city at night, neon reflections
+CLUE a small glass vial glowing pale blue
+EPISODE 1: The Pale Blue One
+* The shop sells first kisses by the ounce. Nobody comes here for the good ones. The good ones are cheap.
+IRIS (calm): We're closed. Oh. It's you.
+@ IRIS (quiet): You don't remember me, do you? What exactly do you remember?
++ That's more than last time. You're getting better at asking. I'm not getting better at saying no.
+- Good. Angry is good. Angry people sleep at night.
+= Same coat. Same question. You've been in this shop four times, and this is the first time it's rained.
+IRIS (sad): You sold me something six years ago. You paid me to take it. And you made me swear that if you ever came back for it, I'd lie.
+* She does not lie. She puts it on the counter. Pale blue. There is a label, in your own handwriting. It says: Please don't.
+PIP (whisper): Psst. Hey. Don't look round. There's a man across the street who's bought every memory with your face in it. Every single one but that.
+? The vial is warm. What do you do?
+> Drink it now -> 2
+> Find out who is buying you -> 3
+EPISODE 2: One Swallow
+* It tastes like rain on a hot road. Then you are somewhere else, and you are running.
+* A laboratory. An alarm. Your own hands, shaking, holding a door shut. Someone is on the other side of it, knocking politely.
+IRIS (shout): That's enough! You only take half. If you take it all at once you'll stop knowing which one is now.
+@ IRIS (scared): Look at me. What did you see?
++ The door. You saw the door. Then you know somebody was behind it.
+- Don't shut me out as well. You've done quite enough of that with doors.
+= Breathe. Tell me one thing that's in this room. Good. Now another one.
+PIP (tense): I know that lab. Everyone my age knows that lab. It burned down with eleven people in it. They never found out who locked the door.
+* You look at your hands. They remember something you don't.
+? What do you do?
+> Drink the other half -> 5
+> Go and face the man across the street -> 4
+EPISODE 3: The Collector
+PIP (calm): His name's Dorian Voss. Owns the towers, owns the trains. He pays triple for anything with you in it. I sold him one of you eating noodles. Sorry. It was a nice one.
+@ PIP (tense): So what did you do to him? Honestly?
++ Yeah. See, that's what a decent person would say. Which is why this is so weird.
+- Okay, okay! I'm just the noodles guy.
+= You really don't know. Wow. That must be like living in a house with a locked room.
+* On the roof, the rain is pink and green. He is waiting under an umbrella, holding a second one out for you.
+DORIAN (calm): You look well. I have eleven hundred hours of you and you still look different in person.
+DORIAN (sad): You were the last one to see my daughter. I have bought everything you ever forgot, and none of it is her.
+? He is not angry. That is worse. What do you do?
+> Tell him about the vial -> 4
+> Lie, and go back to Iris -> 5
+EPISODE 4: The Father
+DORIAN (quiet): Her name was Juniper. She was nineteen. She had an internship and terrible shoes.
+@ DORIAN (sad): There is a door in your file. A door that was locked. I only want to know one thing. Was it you?
++ Thank you. Nobody has said that to me in six years. They say accident. They say closure.
+- You are frightened. Good. So am I. Let us be frightened, and honest.
+= You do not know. You paid to not know. Do you understand how much I envy you?
+IRIS (tense): Dorian, stop. If they take the rest in front of you, it can't be put back. Not for any of us.
+PIP (whisper): Um. What if it's worse than he thinks? What if it's better? Nobody ever sells a good one to forget it. Do they?
+* The half vial glows in your fist. It lights three faces, and all of them are waiting.
+? What do you do?
+> Drink it, and say everything out loud -> 6
+> Give the vial to Dorian -> 7
+EPISODE 5: Iris Tells the Truth
+IRIS (sad): Stop. Before you do. I should have said this the first time. I was there too.
+IRIS (sad): I ran the memory trial. It was mine. There was a leak, something in the air, and it was in the people behind that door. If it had opened, it would have been in the whole city.
+@ IRIS (broken): You held it shut. I told you to. Do you hate me?
++ You said that then, too. Word for word. I've been living on it.
+- You should. I'd sleep better if you did.
+= That's what your face did last time. Exactly that. And then you asked me to take it away.
+* So it was not murder. It was worse than murder. It was arithmetic.
+IRIS (whisper): There was a girl who knocked. She figured it out before we did. She stopped knocking, and she said something to you through the door. You never told me what.
+? The last mouthful is hers. What do you do?
+> Drink it, with Dorian there to hear -> 6
+> Destroy it, and carry only what you know -> 8
+EPISODE 6: What Juniper Said
+* You drink. The door is cold under your hands. The knocking stops. And then a girl's voice, quite steady, close to the wood.
+* She says: It's okay. I've seen the numbers. Don't you dare open this. She says: tell my dad the shoes were worth it.
+DORIAN (broken): The shoes. We fought about the shoes. It was the last thing I ever said to her.
+@ DORIAN (sad): Say it again. Please. Exactly the way she said it.
++ Yes. Yes, that's her. That's exactly how she lets you off the hook.
+- Then don't. You have carried it this far. I can take it from here.
+= I have eleven hundred hours of you. I would give all of them for that one minute. You have just given it to me for nothing.
+IRIS (soft): You're still here. You kept it. How does it feel?
+* It feels like a house with every door open. It is cold, and there is a great deal of light.
+PIP (warm): He's giving them all back, you know. Your noodles and everything. He kept one. Guess which.
+END: The Open Door Ending
+EPISODE 7: A Gift for the Collector
+* You put it in his hand. He looks at it the way people look at the sea.
+IRIS (shock): If he takes that, he becomes you. He'll be the one holding the door shut. Against his own child.
+@ DORIAN (quiet): Would you do it? If she were yours, and it was the only way to hear her voice again?
++ I thought so. Hold my umbrella.
+- Wise. I was never wise. I was only rich.
+= No answer is also an answer. It is the one I have been getting for six years.
+* He drinks. He stands with both hands flat against the rain, holding shut a door that isn't there. And he hears her.
+DORIAN (broken): She forgave me. No. She forgave you. I was you. Oh, you poor soul. How did you bear it?
+PIP (soft): You didn't. That's what the shop's for.
+* He never asks you another question. Every year, on one date, a pair of terrible shoes arrives at your door. You never find out why. It makes you cry anyway.
+END: The Borrowed Grief Ending
+EPISODE 8: Broken Glass
+* You close your hand. It is such a small sound, for something you have paid for twice.
+IRIS (shock): That was the only copy. That was all that was left of her.
+@ IRIS (sad): Why?
++ To stop running from it and stop kneeling to it. Yes. I can live next door to that.
+- You're allowed to be angry with me. You're not allowed to leave. Not this time.
+= You don't have to have a reason. You just have to stay long enough to find one.
+DORIAN (cold): Then she is really gone.
+PIP (calm): No. Listen. You knew her for nineteen years, and you've got none of it here, in none of these jars. You never sold a minute. That's the most I've ever heard anyone say about love.
+* It takes Dorian a long time to put the umbrella down.
+IRIS (soft): Come in from the rain. I'll shut the shop. I'm tired of selling people the way out. Tell me something you want to keep.
+END: The Keeping Ending
