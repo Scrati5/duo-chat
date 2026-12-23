@@ -1,0 +1,15 @@
+name: Plot Twist mind
+# Asks the downloadable model the questions of the app.
+on:
+  push:
+    paths: ["plottwist/live/mind.py"]
+permissions: {contents: read}
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q litert-lm; python plottwist/live/mind.py

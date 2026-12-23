@@ -19,6 +19,7 @@ class Brain(private val ctx: Context, private val key: String?) : AutoCloseable 
     var source = "none"; private set
 
     suspend fun open() = withContext(Dispatchers.IO) {
+        if (script != null) { source = "script"; return@withContext }
         if (key != null) { source = "key"; return@withContext }
         try {
             val m = Generation.getClient(); val s = withTimeoutOrNull(8000) { m.checkStatus() }
@@ -29,7 +30,8 @@ class Brain(private val ctx: Context, private val key: String?) : AutoCloseable 
         } catch (e: CancellationException) { throw e } catch (e: Throwable) { Log.i("PTTEST", "no phone model: $e") }
         val f = Kit.file(ctx, Kit.Piece.MIND)
         if (f.exists()) try {
-            engine = make(f, Backend.GPU())?.also { onGpu = true } ?: make(f, Backend.CPU()); if (engine != null) source = "download"
+            val chip = runCatching { System.loadLibrary("OpenCL") }.isSuccess   // without it the engine starts, and then fails at the first answer
+            engine = (if (chip) make(f, Backend.GPU())?.also { onGpu = true } else null) ?: make(f, Backend.CPU()); if (engine != null) source = "download"
         } catch (e: CancellationException) { throw e }
     }
 
@@ -39,6 +41,7 @@ class Brain(private val ctx: Context, private val key: String?) : AutoCloseable 
 
     /** An answer that takes too long is no conversation. Then the filmed reactions take over, also while a late answer is still being worked out. */
     suspend fun ask(prompt: String): String? {
+        script?.let { return it }
         if (busy) return null
         busy = true
         val work = background.async {
@@ -70,6 +73,8 @@ class Brain(private val ctx: Context, private val key: String?) : AutoCloseable 
     companion object {
         /** The longest pause before a character answers, in milliseconds. */
         var patience = 20_000L
+        /** A fixed answer, for testing the voice and the mouth on devices that are too slow for a model. */
+        var script: String? = null
         private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }
