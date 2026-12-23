@@ -8,7 +8,7 @@ import com.scrat.plottwist.data.Tone
 data class Reply(val text: String, val feeling: Original.Kind)
 
 /** What a deed of the viewer leads to: what is seen, what the character says, and what could be done next. */
-data class Turn(val see: String, val say: String, val next: List<String>, val name: String? = null)
+data class Outcome(val see: String, val say: String, val next: List<String>, val name: String? = null)
 
 /** The words that go to the model, and what comes back. */
 object Lines {
@@ -62,12 +62,12 @@ NAME: a title for this ending, two to four words"""
     private val label = Regex("\\b(SEE|SAY|ONE|TWO|NAME)\\b\\**\\s*:")
 
     /** Reads the labelled lines. Null when the model did not keep to them, or wrote something that does not belong in the film. */
-    fun turn(raw: String?): Turn? {
+    fun turn(raw: String?): Outcome? {
         val t = (raw ?: return null).replace(Regex("(?s)<think>.*?(</think>|$)"), " "); val at = label.findAll(t).toList(); val m = HashMap<String, String>()
         at.forEachIndexed { i, l -> m.putIfAbsent(l.groupValues[1], t.substring(l.range.last + 1, at.getOrNull(i + 1)?.range?.first ?: t.length).replace(Regex("[*_#\"“”]"), "").replace('’', '\'').replace(Regex(" ?[—–] ?"), ", ").replace(Regex("\\s+"), " ").trim().trimEnd('-', ' ')) }
         val see = m["SEE"]?.takeIf { it.length in 8..400 } ?: return null; val say = read(m["SAY"], "")?.text ?: return null
         if (assistant.containsMatchIn(see) || young.containsMatchIn(see) || !com.scrat.plottwist.data.Scene.filmable(see)) return null
-        return Turn(see, say, listOfNotNull(m["ONE"], m["TWO"]).map { it.trimEnd('.') }.filter { it.length in 4..90 && !young.containsMatchIn(it) && com.scrat.plottwist.data.Scene.filmable(it) }.distinct(), m["NAME"]?.trimEnd('.')?.takeIf { it.length in 3..40 })
+        return Outcome(see, say, listOfNotNull(m["ONE"], m["TWO"]).map { it.trimEnd('.') }.filter { it.length in 4..90 && !young.containsMatchIn(it) && com.scrat.plottwist.data.Scene.filmable(it) }.distinct(), m["NAME"]?.trimEnd('.')?.takeIf { it.length in 3..40 })
     }
 
     // The cast are adults. A model that gives one of them a younger age has it wrong.

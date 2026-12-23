@@ -123,7 +123,7 @@ fun CinemaScreen(route: Route.Cinema, back: () -> Unit) {
     }
 
     /** Films what the viewer does, and lets the story follow from it. [plan] writes what comes of it while the camera runs. A tapped choice only uses footage that is there. */
-    suspend fun perform(w: Char, look: String, did: String, live: Boolean, plan: suspend () -> Turn?): Turn? = coroutineScope {
+    suspend fun perform(w: Char, look: String, did: String, live: Boolean, plan: suspend () -> Outcome?): Outcome? = coroutineScope {
         val out = Film.file(ctx, o, j.said.size, did); val idea = async { plan() }
         val voice = async { val t = idea.await(); if (t != null && Kit.ready(ctx)) runCatching { talk.narrator(t.see) }.getOrNull() else null }
         val stop = CompletableDeferred<Unit>().also { skip = it }; if (route.say != null && route.quick) stop.complete(Unit)
@@ -140,7 +140,7 @@ fun CinemaScreen(route: Route.Cinema, back: () -> Unit) {
     }
 
     /** What the character says after a deed. */
-    suspend fun answerTo(w: Char, look: String, did: String, t: Turn?) {
+    suspend fun answerTo(w: Char, look: String, did: String, t: Outcome?) {
         val (text, k) = t?.let { it.say to Tone.of(it.say) } ?: Acts.answer(Acts.of(did), off)
         idle(w, look); j = j.copy(trust = j.trust + when (k) { Original.Kind.WARM -> 1; Original.Kind.COLD -> -1; else -> 0 })
         if (Kit.ready(ctx)) { beat = Beat.THINKING; if (sayLive(w, look, text)) j = j.say("${o.name(w)}: $text") }
