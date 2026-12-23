@@ -40,7 +40,7 @@ class OriginalTest {
     @Test fun modelTextBecomesSpokenWords() {
         val r = com.scrat.plottwist.live.Lines.read("**WARM:** \"You really mean that?\" *smiles* Then stay — please.", "x")!!
         assertEquals(Original.Kind.WARM, r.feeling); assertEquals("You really mean that? Then stay, please.", r.text)
-        for (t in listOf("Sure! If you're looking to create a game, here's a quick guide", "I can't help. Could you share the question you'd like to ask?", "OTHER: As an AI, I have no memories.", "Fourteen. Fourteen years old, at times.")) assertNull(com.scrat.plottwist.live.Lines.read(t, "x"))
+        for (t in listOf("Sure! If you're looking to create a game, here's a quick guide", "I can't help. Could you share the question you'd like to ask?", "OTHER: As an AI, I have no memories.", "Which one resonates best depends on the exact nuance you want.", "Fourteen. Fourteen years old, at times.")) assertNull(com.scrat.plottwist.live.Lines.read(t, "x"))
         assertEquals("Sure. Whatever you say.", com.scrat.plottwist.live.Lines.read("COLD: Sure. Whatever you say.", "x")!!.text)
         assertEquals("No.", com.scrat.plottwist.live.Lines.read("COLD: Nora Quill: No.", "x")!!.text); assertNull(com.scrat.plottwist.live.Lines.read("  ", "x"))
     }

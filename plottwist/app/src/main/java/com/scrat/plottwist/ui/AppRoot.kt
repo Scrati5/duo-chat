@@ -109,7 +109,7 @@ private fun Hero(key: String, title: String, logline: String, art: (android.cont
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.35f to Color.Transparent, 1f to Ink)))
         Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
             Text(title, style = MaterialTheme.typography.headlineMedium, color = Cream)
-            Text(logline, Modifier.padding(top = 6.dp, bottom = 12.dp), color = Cream, fontSize = 15.sp, lineHeight = 21.sp)
+            Text(logline, Modifier.padding(top = 6.dp, bottom = 12.dp), color = Cream, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             BigButton("Play today's pick", onClick = open)
         }
     }

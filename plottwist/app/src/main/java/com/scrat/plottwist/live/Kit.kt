@@ -19,7 +19,7 @@ object Kit {
         VOICE("pocket", "https://github.com/Scrati5/duo-chat/releases/download/plottwist-models/pocket.zip", 104),
         MOUTH("mouth.onnx", "https://github.com/Scrati5/duo-chat/releases/download/plottwist-models/mouth.onnx", 102),
         MIND("mind.litertlm", "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm", 2366),
-        BIG_MIND("bigmind.litertlm", "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm", 3491),
+        BIG_MIND("bigmind.litertlm", "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm", 3325),
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

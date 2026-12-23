@@ -40,7 +40,7 @@ Which numbered way forward is closest to what the viewer wants? Answer with the 
     // The cast are adults. A model that gives one of them a younger age has it wrong.
     private val young = Regex("\\b(1[0-7]|[1-9]|(four|fif|six|seven)teen|ten|eleven|twelve|thirteen)\\b( years old|, at|\\.|$)|\\b(schoolgirl|schoolboy|underage|minor)\\b", RegexOption.IGNORE_CASE)
     // Signs that a model has stepped out of the scene. The filmed reaction is better then.
-    private val assistant = Regex("language model|\\bAI\\b|(can|may) I (help|assist) you|(input|question) you'd like|1\\. ", RegexOption.IGNORE_CASE)
+    private val assistant = Regex("language model|option \\d|nuance|you want to emphasize|\\bAI\\b|(can|may) I (help|assist) you|(input|question) you'd like|1\\. ", RegexOption.IGNORE_CASE)
     private val eager = Regex("^(sure|certainly|absolutely|here's|here is|here are)\\b", RegexOption.IGNORE_CASE)
 
     /** Cleans up what a model wrote so that only words that can be spoken are left. */
