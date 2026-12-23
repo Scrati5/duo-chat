@@ -46,7 +46,7 @@ def embed(path):
             with torch.inference_mode(): e=te(t.input_ids,attention_mask=t.attention_mask)[0]
             out[k+x]=(e.to(torch.bfloat16).clone(),t.attention_mask.bool().clone()); log("embedded",k,x)
     torch.save(out,path)
-STEPS=[1.0,.9937,.9875,.9812,.975,.9094,.725,.4219]
+STEPS=[1.0,.975,.9094,.725,.4219]   # five of the eight distilled steps: hard to tell apart and much faster
 class Stills:
     def __init__(s):
         from diffusers import DiffusionPipeline
