@@ -149,11 +149,11 @@ def voice(s):
 def key(s,k):
     if k.startswith("shot"): return "place"
     return "listen_"+k.split("_")[1]+("man" if s.cast[k[0]]["g"]=="m" else "woman")
+def there(): return set(sh("gh","release","view",TAKES,"--json","assets","-q",".assets[].name").stdout.split())
 def clips(s):
     os.environ.setdefault("TRACE",""); argv=sys.argv; sys.argv=["g","1","x"]; import generate as g; from PIL import Image; sys.argv=argv
     # Every part starts at its own place in the list and carries on past its share, so fast servers help slow ones.
     i,n=map(int,argv[3].split("/")); g.W,g.H=640,1056; names=[j[0] for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")]; q=i*len(names)//n; names=names[q:]+names[:q]; names.sort(key=lambda k:f"{s.n}:{k}" in open("plottwist/media/originals.txt").read().split())   # pictures being shot again right now come last
-    def there(): return set(sh("gh","release","view",TAKES,"--json","assets","-q",".assets[].name").stdout.split())
     left=lambda a:[k for k in names if f"{CAST}{s.n}-clip-{k}.zip" not in a]
     if not left(there()): return log("nothing to do")
     get("plottwist-media","emb.pt"); c=g.Clips("emb.pt"); t=time.time()
@@ -221,6 +221,10 @@ def cut(s):
     """Edits the finished scenes: every line with its own voice, matched lips, framing and room, packed per episode."""
     import numpy as np, soundfile as sf, librosa, cv2
     from PIL import Image
+    want={f"{CAST}{s.n}-clip-{j[0]}.zip" for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")}; t=time.time()
+    while want-there():
+        if time.time()-t>7200: raise SystemExit("clips are missing")
+        time.sleep(45)
     unpack(f"{CAST}{s.n}-stills-*.zip","st"); unpack(f"{CAST}{s.n}-clip-*.zip","cl"); unpack(f"b{s.n}-voice-*.zip","vo"); lip=Lips(); base={}; boxes={}; ref={k:lip.open_mouth(k) for k in s.cast}
     for k in s.cast:
         for m in LOOKS: F=frames(f"cl/{k}_{m}.mp4"); base[k,m]=F; boxes[f"{k}_{m}"]=lip.boxes(F)
