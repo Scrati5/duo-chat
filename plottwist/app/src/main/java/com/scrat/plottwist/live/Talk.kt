@@ -55,7 +55,8 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
     /** Says [text]. [begin] runs at the moment the actor starts to speak, with the length in milliseconds. */
     suspend fun say(who: Char, look: String, text: String, begin: suspend (Long) -> Unit) = coroutineScope {
         open(); val t0 = System.currentTimeMillis()
-        val shot = async(Dispatchers.Default) { take(who, look) }
+        // The lines of a smile around a talking mouth look wrong, so warm words are spoken with a calm face, as in the filmed scenes.
+        val shot = async(Dispatchers.Default) { take(who, if (look == "warm") "calm" else look) }
         val voice = withContext(Dispatchers.Default) {
             val like = voices.getOrPut(who) { Speech.read(Reels.voice(ctx, o, who)) }; val v = speech!!.say(text, like); val pad = v.rate / 4
             Speech.Voice(FloatArray(v.pcm.size + pad * 2) { i -> v.pcm.getOrElse(i - pad) { 0f } }, v.rate)

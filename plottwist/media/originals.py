@@ -238,8 +238,8 @@ def cut(s):
             if who=="N":
                 c=f"cl/shot{x['shot']:02d}.mp4"; sh("ffmpeg","-y","-loglevel","error","-i",c,"-vf","setpts=2*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1","-crf","12","slow.mp4"); F=frames("slow.mp4") or frames(c); F=F+F[-2:0:-1]
                 G=(frame(F[t%len(F)],1.02+.05*t/max(N,1),.5,.45) for t in range(N))
-            else:
-                m=mel(librosa.resample(w,orig_sr=r,target_sr=16000)); look=MOODS[x["mood"]]; F=base[who,look]; B=boxes[f"{who}_{look}"]; k=turn[who]=turn.get(who,-1)+1; at=(q*37)%len(F)
+            else:   # a smiling face keeps its smile lines around a talking mouth, which looks wrong, so warm words are spoken with a calm face
+                m=mel(librosa.resample(w,orig_sr=r,target_sr=16000)); look=MOODS[x["mood"]]; look="calm" if look=="warm" else look; F=base[who,look]; B=boxes[f"{who}_{look}"]; k=turn[who]=turn.get(who,-1)+1; at=(q*37)%len(F)
                 Z=1.3 if x["kind"]=="ask" or x["mood"] in("whisper","broken","shout","shock") else (1.0,1.18,1.08)[k%3]; h,wd=F[0].shape[:2]; C=np.array(B,"float32"); cx=(C[:,0]+C[:,2]).mean()/2/wd; cy=(C[:,1]+C[:,3]).mean()/2/h
                 G=(frame(lip.speak(F[(at+t)%len(F)],B[(at+t)%len(F)],m,int(t*80/24),ref[who]),Z+.045*t/max(N,1),cx,cy) for t in range(N))
             write(f,G,"a.wav"); out.append(f)

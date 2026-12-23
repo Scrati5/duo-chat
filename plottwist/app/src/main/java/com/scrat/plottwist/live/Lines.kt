@@ -46,10 +46,15 @@ ${ep.choices.mapIndexed { i, c -> "${i + 1}. ${c.first}" }.joinToString("\n")}
 The viewer answered: "${said.take(300)}"
 Which numbered way forward is closest to what the viewer wants? Answer with the number only."""
 
+    // Signs that a model has stepped out of the scene. The filmed reaction is better then.
+    private val assistant = Regex("language model|\\bAI\\b|(can|may) I (help|assist) you|(input|question) you'd like|1\\. ", RegexOption.IGNORE_CASE)
+    private val eager = Regex("^(sure|certainly|absolutely|here's|here is|here are)\\b", RegexOption.IGNORE_CASE)
+
     /** Cleans up what a model wrote so that only words that can be spoken are left. */
     fun read(raw: String?, said: String): Reply? {
         var t = (raw ?: return null).replace(Regex("(?s)<think>.*?(</think>|$)"), " ").replace(Regex("<[^>]*>"), " ").replace(Regex("\\*[^*]*\\*|\\([^)]*\\)|\\[[^]]*]"), " ").replace('’', '\'').replace(Regex("[\"“”*_#]"), "").replace(Regex("\\s+"), " ").trim()
         val f = Regex("^(WARM|COLD|OTHER)\\b[\\s:.-]*", RegexOption.IGNORE_CASE).find(t)
+        if (assistant.containsMatchIn(t) || f == null && eager.containsMatchIn(t)) return null
         val feel = when (f?.groupValues?.get(1)?.uppercase()) { "WARM" -> Original.Kind.WARM; "COLD" -> Original.Kind.COLD; "OTHER" -> Original.Kind.OTHER; else -> Tone.of(said) }
         if (f != null) t = t.substring(f.range.last + 1)
         t = t.replace(Regex("^[A-Z][A-Za-z. ]{1,24}: "), "").replace(Regex(" ?[—–] ?"), ", ").trim()
