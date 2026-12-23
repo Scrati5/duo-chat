@@ -1,0 +1,9 @@
+# Plot Twist
+
+Interactive vertical dramas. 240 original shows; type anything and the story changes. Write your own shows too.
+
+- `content/shows*.txt`: the shows, one per line. Run `python3 content/build_shows.py` after an edit to refresh `app/src/main/assets/shows.txt`.
+- `content/make_audio.py`: synthesises the score and stings.
+- `media/generate.py` and `media/request.txt`: the footage. Commit `images all`, then `video all`, or name show numbers, to (re)make packs. They go to the `plottwist-media` release, which the app downloads from, so do not delete that release. Posters and faces go to `plottwist-art` and are committed under `app/src/main/assets`.
+- `app/.../data`: story engine, typed-input reader, script format. `ai`: Gemini story, voices and live video, with the viewer's own key. `media`: packs, voices, sound, live filming.
+- CI: `.github/workflows/build-plottwist.yml` tests, builds, plays an episode on an emulator and publishes `plottwist-latest`.

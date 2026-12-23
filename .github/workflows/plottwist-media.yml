@@ -1,0 +1,38 @@
+name: Plot Twist footage
+# Runs when media/request.txt changes. It says "images" or "video", then the show numbers or "all"; or "redo" with 12:two style picture names.
+on:
+  push:
+    paths: ["plottwist/media/request.txt"]
+permissions:
+  contents: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { shards: "${{ steps.p.outputs.shards }}", mode: "${{ steps.p.outputs.mode }}" }
+    env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          for t in plottwist-media plottwist-art; do gh release view $t >/dev/null 2>&1 || gh release create $t --prerelease --title "Plot Twist footage ($t)" --notes "Downloaded by the Plot Twist app. Do not delete."; done
+          python3 - <<'P' >> $GITHUB_OUTPUT
+          import json
+          w=open("plottwist/media/request.txt").read().split(); ids=list(range(1,241)) if w[1]=="all" else w[1:]
+          k=min(17,len(ids)); print("mode="+w[0]); print("shards="+json.dumps([",".join(map(str,ids[i::k])) for i in range(k)]))
+          P
+  make:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 17
+      matrix: { ids: "${{ fromJson(needs.plan.outputs.shards) }}" }
+    env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo swapoff -a; sudo fallocate -l 16G /swp && sudo chmod 600 /swp && sudo mkswap /swp && sudo swapon /swp; sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q diffusers "transformers<5" accelerate sentencepiece protobuf safetensors
+      - run: python plottwist/media/generate.py "${{ matrix.ids }}" "${{ needs.plan.outputs.mode }}"

@@ -1,0 +1,136 @@
+"""Makes the footage for the catalog on ordinary CI machines: stills with a distilled image model, then clips with a distilled
+image-to-video model that starts from those stills. Output per show: N.zip (clips + stills), plus a poster and three faces for the APK.
+usage: generate.py first,second,... images|video"""
+import sys, os, gc, time, zipfile, subprocess, json
+import torch
+from PIL import Image
+HERE=os.path.dirname(os.path.abspath(__file__))
+SHOWS={}
+for l in open(HERE+"/../app/src/main/assets/shows.txt",encoding="utf-8"):
+    f=l.rstrip("\n").split("|")
+    if len(f)==17: SHOWS[int(f[0])]=f
+SPECS=sys.argv[1].split(","); IDS=[int(x.split(":")[0]) for x in SPECS]
+torch.set_num_threads(os.cpu_count()); torch.manual_seed(0)
+W,H=448,768
+def noun(g): return "man" if g.endswith("m") else "woman"
+def prompts(f):
+    n,g,title,log,h,hl,l,ll,v,vl,a,b,sec,sch,clue,tw,tone=f
+    q=f"photograph, natural skin texture, movie still, {tone}, sharp focus"
+    period="period drama, " if g=="ROY" else ""
+    who=lambda look:("handsome " if " man," in look else "elegant mature ")+look
+    short=lambda look:look.split(", wearing ")[0]
+    return {
+     "hero":f"{period}close-up portrait of a {who(hl)}, determined eyes, fully dressed, {q}",
+     "love":f"{period}close-up portrait of a {who(ll)}, intense longing gaze, fully dressed, {q}",
+     "villain":f"{period}close-up portrait of a {who(vl)}, cold cruel smile, fully dressed, {q}",
+     "two":f"two people, a couple, {short(hl)} and {short(ll)}, facing each other in profile, faces close, both faces visible, medium close-up, {period}{q}",
+     "a":f"{period}wide shot of {a}, empty, no people, dramatic, cinematic film still, {tone}, photorealistic",
+     "b":f"{period}wide shot of {b}, empty, no people, dramatic, cinematic film still, {tone}, photorealistic",
+     "clue":f"{period}macro close-up of {clue} on a dark table, single beam of light, mysterious, cinematic film still, photorealistic"}
+MOTION={
+ "hero":"The {x} looks up slowly and speaks with emotion, lips moving, blinking, hair moving slightly. Slow cinematic push-in, realistic motion, shallow depth of field.",
+ "love":"The {x} speaks softly, lips moving, eyes searching, a small breath. Slow cinematic push-in, realistic motion, shallow depth of field.",
+ "villain":"The {x} speaks slowly with a cold smile, lips moving, head tilting slightly. Slow cinematic push-in, realistic motion, dramatic light.",
+ "two":"The two people lean closer to each other and hold the look, breathing, light flickering. Slow cinematic orbit, realistic motion.",
+ "a":"Slow cinematic camera glide forward through the scene, drifting light and haze, realistic motion, no people.",
+ "b":"Slow cinematic camera glide sideways through the scene, moving shadows and mist, realistic motion, no people."}
+def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)
+def embed(path):
+    from transformers import T5EncoderModel, T5Tokenizer
+    B="Lightricks/LTX-Video"; tk=T5Tokenizer.from_pretrained(B,subfolder="tokenizer")
+    te=T5EncoderModel.from_pretrained(B,subfolder="text_encoder",torch_dtype=torch.bfloat16,low_cpu_mem_usage=True).eval(); log("t5 ready")
+    out={}
+    for k,m in MOTION.items():
+        for x in ("man","woman") if "{x}" in m else ("",):
+            t=tk(m.format(x=x),padding="max_length",max_length=128,truncation=True,return_tensors="pt")
+            with torch.inference_mode(): e=te(t.input_ids,attention_mask=t.attention_mask)[0]
+            out[k+x]=(e.to(torch.bfloat16).clone(),t.attention_mask.bool().clone()); log("embedded",k,x)
+    torch.save(out,path)
+STEPS=[1.0,.975,.9094,.725,.4219]   # five of the eight distilled steps: hard to tell apart and much faster
+class Stills:
+    def __init__(s):
+        from diffusers import DiffusionPipeline
+        s.p=DiffusionPipeline.from_pretrained("SimianLuo/LCM_Dreamshaper_v7",torch_dtype=torch.float32); s.p.set_progress_bar_config(disable=True)
+    def make(s,prompt,seed,steps=4):
+        for k in range(4):   # the safety checker blacks out anything unsuitable, so try another seed
+            r=s.p(prompt,width=W,height=H,num_inference_steps=steps,guidance_scale=8.0,generator=torch.manual_seed(seed+k*1000)); im=r.images[0]
+            if max(im.convert("L").resize((8,8)).getdata())>12: return im
+        return im
+class Clips:
+    def __init__(s,emb):
+        from diffusers import LTXImageToVideoPipeline, LTXVideoTransformer3DModel, AutoencoderKLLTXVideo, FlowMatchEulerDiscreteScheduler
+        from huggingface_hub import hf_hub_download
+        DT=torch.bfloat16 if "avx512_bf16" in open("/proc/cpuinfo").read() else torch.float32; log("dtype",DT)   # half precision is emulated, and crawls, on older chips
+        s.emb=torch.load(emb); s.emb={k:(e.to(DT),m) for k,(e,m) in s.emb.items()}; cfg="Lightricks/LTX-Video-0.9.5"
+        f=hf_hub_download("Lightricks/LTX-Video","ltxv-2b-0.9.8-distilled.safetensors"); log("checkpoint")
+        class Distilled(FlowMatchEulerDiscreteScheduler):   # the fixed steps that this model was distilled for
+            def set_timesteps(self,num_inference_steps=None,device=None,sigmas=None,mu=None,timesteps=None):
+                v=torch.tensor(STEPS); self.timesteps=v*1000; self.sigmas=torch.cat([v,torch.zeros(1)])
+                self.num_inference_steps=len(v); self._step_index=None; self._begin_index=None
+        tr=LTXVideoTransformer3DModel.from_single_file(f,config=cfg,subfolder="transformer",torch_dtype=DT); gc.collect(); log("transformer")
+        s.vae=AutoencoderKLLTXVideo.from_single_file(f,config=cfg,subfolder="vae",torch_dtype=DT); gc.collect(); log("vae",s.vae.config.timestep_conditioning)
+        s.pipe=LTXImageToVideoPipeline(scheduler=Distilled.from_pretrained(cfg,subfolder="scheduler"),vae=s.vae,text_encoder=None,tokenizer=None,transformer=tr)
+        s.pipe.tokenizer_max_length=128; s.pipe.set_progress_bar_config(disable=True)
+    def make(s,im,key,seed,out,frames=57):
+        pe,pm=s.emb[key]; t=time.time()
+        with torch.inference_mode():
+            v=s.pipe(image=im,prompt_embeds=pe,prompt_attention_mask=pm,width=W,height=H,num_frames=frames,frame_rate=24,num_inference_steps=len(STEPS),
+                guidance_scale=1.0,decode_timestep=0.05,decode_noise_scale=0.025,generator=torch.manual_seed(seed),output_type="np",callback_on_step_end=lambda p,i,ts,k:(log("step",i),k)[1] if os.environ.get("TRACE") else k).frames[0]; log("decoded")
+        a=(v*255).clip(0,255).astype("uint8"); a=__import__("numpy").concatenate([a,a[-2:0:-1]])   # there and back, so it loops without a jump
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","24","-i","-","-c:v","libx264","-profile:v","main","-preset","slow","-crf","25","-pix_fmt","yuv420p","-movflags","+faststart",out],input=a.tobytes(),check=True)
+        log("clip",out,round(time.time()-t),"s",os.path.getsize(out)//1024,"KB")
+STILLS=("hero","love","villain","two","a","b","clue"); CLIPS=("hero","love","villain","two")
+def gh(*a): return subprocess.run(["gh","release",*a],capture_output=True,text=True)
+def upload(tag,f):
+    for k in range(5):
+        r=gh("upload",tag,f,"--clobber")
+        if r.returncode==0: return
+        log("upload retry",r.stderr[:200]); time.sleep(8*(k+1))
+    raise SystemExit("upload failed "+f)
+def pack(n,d):
+    with zipfile.ZipFile(f"{n}.zip","w",zipfile.ZIP_STORED) as z:
+        for f in sorted(os.listdir(d)): z.write(f"{d}/{f}",f)
+    upload("plottwist-media",f"{n}.zip"); log("published",n,os.path.getsize(f"{n}.zip")//1024,"KB")
+def trim(im):
+    """The image model sometimes paints a pale paper border along the top or bottom. Cut it off and keep the shape."""
+    import numpy as np
+    a=np.asarray(im.convert("L"),dtype="float32"); h,w=a.shape; flat=(a.std(1)<14)&(a.mean(1)>120); lim=h//6; t=b=0
+    while t<lim and flat[t]: t+=1
+    while b<lim and flat[h-1-b]: b+=1
+    if t<3: t=0
+    if b<3: b=0
+    if not t and not b: return im
+    t+=5 if t else 0; b+=5 if b else 0; nh=h-t-b; nw=int(w*nh/h); x=(w-nw)//2
+    return im.crop((x,t,x+nw,h-b)).resize((w,h),Image.LANCZOS)
+def redo():
+    """Remakes single pictures with another seed. usage: generate.py 12:two,34:love:2 redo"""
+    s=Stills()
+    for spec in SPECS:
+        n,k,*r=spec.split(":"); n=int(n); r=int(r[0]) if r else 1; d=f"p{n}"; os.makedirs(d,exist_ok=True)
+        gh("download","plottwist-media","-p",f"{n}.zip","--clobber")
+        with zipfile.ZipFile(f"{n}.zip") as z: z.extractall(d)
+        i=STILLS.index(k); s.make(prompts(SHOWS[n])[k],n*10+i+50000*r,6).save(f"{d}/{k}.webp",quality=88); pack(n,d)
+def images():
+    s=Stills(); os.makedirs("art",exist_ok=True); shard=IDS[0]
+    for n in IDS:
+        d=f"p{n}"; os.makedirs(d,exist_ok=True); t=time.time()
+        for i,(k,p) in enumerate(prompts(SHOWS[n]).items()):
+            im=s.make(p,n*10+i); im.save(f"{d}/{k}.webp",quality=88)
+            if k=="two": w=int(H*.62); im.crop(((W-min(w,W))//2,0,(W+min(w,W))//2,int(min(w,W)/.66))).resize((380,576),Image.LANCZOS).save(f"art/{n}.webp",quality=74)
+            if k in("hero","love","villain"): im.crop((24,40,424,540)).resize((176,220),Image.LANCZOS).save(f"art/{n}_{k}.webp",quality=70)
+        log("show",n,round(time.time()-t),"s"); pack(n,d)
+    with zipfile.ZipFile(f"art-{shard}.zip","w") as z: [z.write("art/"+f,f) for f in os.listdir("art")]
+    upload("plottwist-art",f"art-{shard}.zip")
+def video():
+    global W,H
+    W,H=384,640; gh("download","plottwist-probe","-p","emb.pt"); c=Clips("emb.pt")
+    have={a["name"] for a in json.loads(gh("view","plottwist-media","--json","assets").stdout)["assets"]}
+    for n in IDS:
+        if f"v{n}.zip" in have: continue
+        gh("download","plottwist-media","-p",f"{n}.zip","--clobber"); d=f"p{n}"; o=f"v{n}"; os.makedirs(d,exist_ok=True); os.makedirs(o,exist_ok=True)
+        with zipfile.ZipFile(f"{n}.zip") as z: z.extractall(d)
+        f=SHOWS[n]; g={"hero":noun(f[4]),"love":noun(f[6]),"villain":noun(f[8])}
+        for i,k in enumerate(CLIPS): c.make(trim(Image.open(f"{d}/{k}.webp").convert("RGB")),k+g.get(k,""),n*10+i,f"{o}/{k}.mp4",41)
+        with zipfile.ZipFile(f"v{n}.zip","w",zipfile.ZIP_STORED) as z: [z.write(f"{o}/{k}.mp4",f"{k}.mp4") for k in CLIPS]
+        upload("plottwist-media",f"v{n}.zip"); log("published clips",n)
+if __name__=="__main__": {"images":images,"video":video,"redo":redo}[sys.argv[2]]()
