@@ -10,7 +10,9 @@ object Scene {
     /** Which picture of the cast the new scene starts from. */
     fun from(show: Show, typed: String): Visual {
         val m = Intents.read(typed, show)
-        return if (m.target == Role.LOVE && m.spoken == null && show.hasTwoShot) Visual.TWO else Visual.HERO
+        // "him" can mean either man. The one standing next to the hero is the better guess.
+        val near = m.target == Role.LOVE || (m.target == null && Regex(if (show.love.gender == 'm') "\\b(him|his|he)\\b" else "\\b(her|she)\\b", RegexOption.IGNORE_CASE).containsMatchIn(typed))
+        return if (near && m.spoken == null && show.hasTwoShot) Visual.TWO else Visual.HERO
     }
 
     fun prompt(show: Show, typed: String): String {

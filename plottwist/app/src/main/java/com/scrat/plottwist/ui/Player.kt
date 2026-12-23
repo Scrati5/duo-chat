@@ -87,7 +87,7 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
             // The new scene starts from a picture of the cast, so a first visit needs the show's pictures.
             val shoot = async { for (k in Packs.missing(ctx, show)) if (!Packs.ready(ctx, k)) Packs.fetch(ctx, k); Repo.film(show, before, t) }
             val (p, wrote) = next.await()
-            if (willFilm) { status = "Filming your scene. This usually takes 10 to 40 seconds"; filming = shoot }
+            if (willFilm) { status = "Filming your scene. This usually takes 10 to 60 seconds"; filming = shoot }
             shoot.join(); filming = null
             val n = wrote ?: if (shoot.isCancelled) null else shoot.await()
             Log.i("PTTEST", "typed '$t' -> episode ${p.current.n} ${p.current.title} ai=${p.current.byAi}")

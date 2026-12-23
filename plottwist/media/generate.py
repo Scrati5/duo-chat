@@ -142,5 +142,6 @@ def video(takes=CLIPS,letter="v"):
         with zipfile.ZipFile(z0,"w",zipfile.ZIP_STORED) as z: [z.write(f"{o}/{k}.mp4",f"{k}.mp4") for k in takes]
         upload("plottwist-media",z0); log("published clips",z0)
 def moods(): video(MOODS,"m")
+def clips(): video(); moods()
 def embeddings(): embed("emb.pt"); upload("plottwist-media","emb.pt")
-if __name__=="__main__": {"images":images,"video":video,"moods":moods,"redo":redo,"embed":embeddings}[sys.argv[2]]()
+if __name__=="__main__": {"images":images,"video":video,"moods":moods,"clips":clips,"redo":redo,"embed":embeddings}[sys.argv[2]]()

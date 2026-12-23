@@ -152,6 +152,7 @@ class AiAndSaveTest {
         val act = Scene.prompt(show, "slap him and grab the letter"); assertTrue("slap him and grab the letter" in act && show.hero.short in act)
         assertTrue("says out loud: \"I never loved you\"" in Scene.prompt(show, "\"I never loved you\""))
         assertEquals(Visual.HERO, Scene.from(show, "\"I never loved you\"")); assertEquals(Visual.TWO, Scene.from(show, "kiss ${show.love.short}"))
+        val twoMen = shows.first { it.love.gender == 'm' && it.villain.gender == 'm' }; assertEquals(Visual.TWO, Scene.from(twoMen, "slap him and grab the letter")); assertEquals(Visual.HERO, Scene.from(twoMen, "punch ${twoMen.villain.short}"))
         assertFalse(Scene.filmable("she is naked")); assertTrue(Scene.filmable("escape through Essex and get a grape soda")); assertTrue(Scene.filmable("I tear up the contract"))
     }
 
