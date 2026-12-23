@@ -39,8 +39,8 @@ def look(rnd,name,g,role,genre):
     k={"h":0,"l":2,"v":4}[role]+(g=="m")
     return f"{age} year old {e} {'man' if g=='m' else 'woman'}, {hair}, wearing {WARD[genre][k]}"
 # The shows that ship. The numbers are fixed because the footage is stored under them; add one here to bring a show back.
-KEEP={2,3,7,11,16, 21,22,23,25,28, 41,42,43,44,49, 61,62,63,65,69, 81,83,84,85,86, 111,112,114,115,118, 128,131,132,135,137, 141,142,143,151,154,
-167,168,171,172,176, 183,184,187,193,194, 201,202,204,211,215, 221,226,228,236,237}
+KEEP={2,3,7,11,16, 31,22,23,25,28, 41,42,43,44,49, 61,62,63,66,69, 81,83,84,85,86, 111,112,114,115,118, 122,131,132,135,137, 141,148,143,151,154,
+167,168,171,172,176, 183,184,189,193,194, 201,202,204,211,215, 221,226,228,238,237}
 n=0; out=[]
 for f in sorted(glob.glob(here+"/shows?.txt")):
     for l in open(f,encoding="utf-8"):
