@@ -44,19 +44,22 @@ object Film {
         if (out.exists()) return@withContext
         val still = Packs.still(c, show, Scene.from(show, typed)) ?: throw IOException("no picture of the cast yet")
         val jpg = jpeg(still); val prompt = Scene.prompt(show, typed); val began = System.currentTimeMillis()
-        var last: IOException? = null
-        for (s in servers) {
+        var limit: FilmLimit? = null; var failed: IOException? = null
+        // A crashed worker is common enough on a shared server that the best one gets a second try.
+        for ((i, s) in (listOf(servers[0]) + servers).withIndex()) {
+            if (i == 1 && limit != null) continue
             try {
                 val tmp = File(out.path + ".part"); film(s, prompt, jpg, token, tmp)
                 if (seconds(tmp) <= 0f) throw IOException("the clip was empty")
                 tmp.renameTo(out); tidy(c)
                 Log.i("PTTEST", "filmed '$typed' in ${(System.currentTimeMillis() - began) / 1000}s on ${s.host}, ${out.length()} bytes")
                 return@withContext
-            } catch (e: FilmLimit) { Log.i("PTTEST", "film limit reached on ${s.host}: ${e.detail}"); last = e } // the next server may ask for less time
-            catch (e: IOException) { ensureActive(); Log.i("PTTEST", "film failed on ${s.host}: $e"); if (last !is FilmLimit) last = e }
-            catch (e: org.json.JSONException) { Log.i("PTTEST", "film answer unreadable on ${s.host}: $e"); last = IOException(e) }
+            } catch (e: FilmLimit) { Log.i("PTTEST", "film limit reached on ${s.host}: ${e.detail}"); if (limit == null) limit = e } // the next server may ask for less time
+            catch (e: IOException) { ensureActive(); Log.i("PTTEST", "film failed on ${s.host}: $e"); failed = e }
+            catch (e: org.json.JSONException) { Log.i("PTTEST", "film answer unreadable on ${s.host}: $e"); failed = IOException(e) }
         }
-        throw last ?: IOException("no video server")
+        // A failure may work next time, so the wait only starts when every server is out of free time.
+        throw failed ?: limit ?: IOException("no video server")
     }
 
     fun seconds(f: File): Float {
