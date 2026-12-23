@@ -29,11 +29,10 @@ jobs:
     env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          pip install -q huggingface_hub
-          U=$(gh api repos/leejet/stable-diffusion.cpp/releases/latest --jq '.assets[].browser_download_url' | grep -iE 'linux.*x86_64.*zip' | grep -viE 'vulkan|rocm|cuda' | head -1)
-          curl -sL "$U" -o sd.zip && unzip -q sd.zip -d sd; export SD=$(realpath $(find sd -type f \( -name sd-cli -o -name sd \) | head -1)); chmod +x $SD; export LD_LIBRARY_PATH=$(dirname $SD)
-          python plottwist/media/originals.py stills ${{ matrix.j.s }} ${{ matrix.j.p }}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc; sudo swapoff -a; sudo fallocate -l 16G /swp && sudo chmod 600 /swp && sudo mkswap /swp && sudo swapon /swp; pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q -U diffusers transformers accelerate sentencepiece safetensors pillow
+      - run: python plottwist/media/originals.py stills ${{ matrix.j.s }} ${{ matrix.j.p }}
   voice:
     needs: plan
     if: needs.plan.outputs.voice != '[]'

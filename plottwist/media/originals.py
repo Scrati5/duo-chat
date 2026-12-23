@@ -73,26 +73,36 @@ def unpack(pat,d):
     for f in sorted(os.listdir("zips")):
         if fnmatch.fnmatch(f,pat): zipfile.ZipFile("zips/"+f).extractall(d)
 
+class Camera:
+    """FLUX.2 klein through PyTorch, which uses the matrix units of the build server and is many times faster there than ggml."""
+    def __init__(s,prompts):
+        import torch, gc
+        from diffusers import Flux2KleinPipeline
+        s.torch=torch; torch.set_num_threads(os.cpu_count()); cpu=open("/proc/cpuinfo").read(); D=torch.bfloat16 if "avx512_bf16" in cpu or "amx_bf16" in cpu else torch.float32
+        R="black-forest-labs/FLUX.2-klein-4B"; log("dtype",D); p=Flux2KleinPipeline.from_pretrained(R,transformer=None,vae=None,torch_dtype=D); s.words={}
+        with torch.inference_mode():
+            for t in prompts: s.words[t]=p.encode_prompt(prompt=t,device="cpu",num_images_per_prompt=1,max_sequence_length=256)[0].clone()
+        log("read",len(prompts),"prompts"); del p; gc.collect()
+        s.p=Flux2KleinPipeline.from_pretrained(R,text_encoder=None,tokenizer=None,torch_dtype=D); s.p.set_progress_bar_config(disable=True); log("camera ready")
+    def shoot(s,t,seed,refs=(),W=576,H=960):
+        with s.torch.inference_mode(): return s.p(image=list(refs) or None,prompt_embeds=s.words[t],width=W,height=H,num_inference_steps=4,guidance_scale=1.0,generator=s.torch.manual_seed(seed)).images[0]
 def stills(s):
-    """Portraits come from part 0, so the other parts wait for them."""
-    from huggingface_hub import hf_hub_download as hd
+    """The first portraits are shared out over the first parts. Everything that shows those people again waits for them."""
+    from PIL import Image
     i,n=map(int,sys.argv[3].split("/")); d="st"; unpack(f"{s.n}-stills-*.zip",d); have=lambda k:os.path.exists(f"{d}/{k}.png")
     base=[j for j in jobs(s) if j[0].endswith("_calm")]; rest=[j for j in jobs(s) if not j[0].endswith("_calm")][i::n]
     if i<3: rest=base[i::min(n,3)]+rest
     rest=[j for j in rest if not have(j[0])]
     if not rest: return log("nothing to do")
-    R="manishdashsharma/flux2-klein-4b-gguf"; m=[hd(R,f) for f in("flux-2-klein-4b-q8_0.gguf","Qwen3-4B-Q4_K_S.gguf","flux2-vae.safetensors")]
-    exe=os.environ["SD"]
+    c=Camera([p for _,p,_ in rest])
     for k,p,r in rest:
         t=time.time()
-        while r and not all(have(x) for x in r):
+        while not all(have(x) for x in r):
             if time.time()-t>5400: raise SystemExit("no portraits")
-            time.sleep(45); unpack(f"{s.n}-stills-*.zip",d)
-        t=time.time(); a=[exe,"--diffusion-model",m[0],"--llm",m[1],"--vae",m[2],"--cfg-scale","1.0","--steps","4","--diffusion-fa","-W","576","-H","960","-s",str(int(s.n)*100+7+int(os.environ.get("TAKE","0"))*1000),"-p",p,"-o",f"{d}/{k}.png"]
-        for x in r: a+=["-r",f"{d}/{x}.png"]
-        q=sh(*a)
-        if not have(k): log(q.stdout[-1500:],q.stderr[-1500:]); raise SystemExit("no picture "+k)
-        log("still",s.n,k,round(time.time()-t),"s"); pack(f"{s.n}-stills-{k}.zip",[f"{d}/{k}.png"])
+            time.sleep(30); unpack(f"{s.n}-stills-*.zip",d)
+        t=time.time(); small=not k.endswith(("warm","dark","sad"))   # a face is enough to recognise someone in a wider shot
+        refs=[(lambda m:m.crop((60,60,516,700)).resize((320,448),Image.LANCZOS) if small else m)(Image.open(f"{d}/{x}.png").convert("RGB")) for x in r]
+        c.shoot(p,int(s.n)*100+7+int(os.environ.get("TAKE","0"))*1000,refs).save(f"{d}/{k}.png"); log("still",s.n,k,round(time.time()-t),"s"); pack(f"{s.n}-stills-{k}.zip",[f"{d}/{k}.png"])
 
 def lines(s):
     return [(f"{e}_{i}",x) for e,L in s.eps.items() for i,x in enumerate(L)]
