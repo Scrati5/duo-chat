@@ -95,6 +95,8 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
         }
     }
 
+    LaunchedEffect(note, phase) { if (note != null && phase == Phase.PLAYING) { delay(7000); note = null } }
+
     LaunchedEffect(Unit) { route.typed?.let { decide(it) } }
 
     LaunchedEffect(run, turn) {

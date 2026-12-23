@@ -98,7 +98,7 @@ object Repo {
     suspend fun film(show: Show, play: Play, typed: String): String? {
         val s = state.value.settings; val now = System.currentTimeMillis()
         if (!s.film) return null
-        if (now < s.filmAgain) return "Today's free filmed scenes are used up, so this episode uses the show's ready-made footage. New scenes from ${clock(s.filmAgain)}."
+        if (now < s.filmAgain) return "Today's free filmed scenes are used up. New ones from ${clock(s.filmAgain)}."
         if (!Scene.filmable(typed)) return "That moment happens off camera, so it is told with the show's own footage."
         return try {
             withTimeout(150_000) { Film.shoot(ctx, show, typed, s.filmToken, Film.file(ctx, show, play.seed, play.current.n, typed)) }
@@ -106,9 +106,9 @@ object Repo {
             null
         } catch (e: FilmLimit) {
             // The allowance returns a day after its first use. When that is unknown, look again in a few hours.
-            val again = if (now - s.filmFirst < DAY) s.filmFirst + DAY else now + DAY / 8
+            val again = if (e.wait != null) now + e.wait else if (now - s.filmFirst < DAY) s.filmFirst + DAY else now + DAY / 8
             settings { it.copy(filmAgain = again) }
-            "Today's free filmed scenes are used up, so this episode uses the show's ready-made footage. New scenes from ${clock(again)}." + if (s.filmToken.isBlank()) " A free token in Settings gives you more." else ""
+            "Today's free filmed scenes are used up. New ones from ${clock(again)}." + if (s.filmToken.isBlank()) " Settings shows how to get more." else ""
         } catch (e: TimeoutCancellationException) { "The video server is busy, so this scene uses the show's ready-made footage."
         } catch (e: java.io.IOException) { "The video server could not film this scene, so it uses the show's ready-made footage." }
     }

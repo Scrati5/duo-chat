@@ -54,7 +54,7 @@ fun SettingsScreen() {
                 Toggle("Film what I type", "Every choice becomes a brand-new AI video scene, free.", s.film) { v -> Repo.settings { it.copy(film = v) } }
                 if (s.film) {
                     var token by remember { mutableStateOf(s.filmToken) }
-                    Note("You get about 3 new scenes a day without an account. A free Hugging Face token gives you more. Create a fine-grained token and leave every permission unticked. Your typed line, a picture of the cast and the token go to a public video server at Hugging Face.")
+                    Note("You get about 3 new scenes a day without an account. A free Hugging Face token gives you more. Make it a fine-grained token with every permission unticked. Your typed line, a picture of the cast and the token go to a public video server there.")
                     OutlinedTextField(token, { token = it.trim() }, Modifier.fillMaxWidth(), label = { Text("Hugging Face token (optional)") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         // A different account has its own allowance, so the wait starts over.

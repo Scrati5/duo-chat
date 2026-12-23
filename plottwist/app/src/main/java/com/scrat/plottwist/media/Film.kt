@@ -16,7 +16,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** The free allowance is used up until later. */
-class FilmLimit(val detail: String) : IOException("The free filming allowance is used up for now.")
+class FilmLimit(val detail: String) : IOException("The free filming allowance is used up for now.") {
+    /** How long the server says to wait, in milliseconds, when it says so. */
+    val wait: Long? = Regex("again in (\\d+):(\\d+):(\\d+)").find(detail)?.destructured?.let { (h, m, s) -> ((h.toLong() * 60 + m.toLong()) * 60 + s.toLong()) * 1000 }
+}
 
 /**
  * Films a brand-new scene from the viewer's words on a free public video server (Hugging Face Spaces running LTX-2.5).
@@ -27,10 +30,10 @@ object Film {
     private const val H = 896
     private const val SECONDS = 5
 
+    // Both run the same model. The first reserves less time per scene, so the free allowance gives three scenes instead of two.
     private class Server(val host: String, val call: String)
 
-    // The model maker's own server first, then a copy of it.
-    private val servers = listOf(Server("https://lightricks-ltx-2-5.hf.space", "run"), Server("https://upsampler-ltx-2-5.hf.space", "generate_video"))
+    private val servers = listOf(Server("https://upsampler-ltx-2-5.hf.space", "generate_video"), Server("https://lightricks-ltx-2-5.hf.space", "run"))
 
     private fun dir(c: Context) = File(c.filesDir, "films").apply { mkdirs() }
 
