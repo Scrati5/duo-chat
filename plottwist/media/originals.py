@@ -2,6 +2,7 @@
 usage: originals.py stills|voice|clips|cut 01 part/parts"""
 import sys, os, re, json, time, zipfile, subprocess, shutil
 HERE=os.path.dirname(os.path.abspath(__file__)); DIR=HERE+"/../content/originals/"
+CAST="b"   # change this when the cast changes, so that takes of earlier actors are never reused
 TAKES="plottwist-takes"; MEDIA="plottwist-originals"
 def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)
 def sh(*a,**k): return subprocess.run(a,capture_output=True,text=True,**k)
@@ -90,7 +91,7 @@ class Camera:
 def stills(s):
     """The first portraits are shared out over the first parts. Everything that shows those people again waits for them."""
     from PIL import Image
-    i,n=map(int,sys.argv[3].split("/")); d="st"; unpack(f"{s.n}-stills-*.zip",d); have=lambda k:os.path.exists(f"{d}/{k}.png")
+    i,n=map(int,sys.argv[3].split("/")); d="st"; unpack(f"{CAST}{s.n}-stills-*.zip",d); have=lambda k:os.path.exists(f"{d}/{k}.png")
     base=[j for j in jobs(s) if j[0].endswith("_calm")]; rest=[j for j in jobs(s) if not j[0].endswith("_calm")][i::n]
     if i<3: rest=base[i::min(n,3)]+rest
     rest=[j for j in rest if not have(j[0])]
@@ -100,10 +101,10 @@ def stills(s):
         t=time.time()
         while not all(have(x) for x in r):
             if time.time()-t>5400: raise SystemExit("no portraits")
-            time.sleep(30); unpack(f"{s.n}-stills-*.zip",d)
+            time.sleep(30); unpack(f"{CAST}{s.n}-stills-*.zip",d)
         t=time.time(); small=not k.endswith(("warm","dark","sad","talk"))   # a face is enough to recognise someone in a wider shot
         refs=[(lambda m:m.crop((60,60,516,700)).resize((320,448),Image.LANCZOS) if small else m)(Image.open(f"{d}/{x}.png").convert("RGB")) for x in r]
-        c.shoot(p,int(s.n)*100+7+int(os.environ.get("TAKE","0"))*1000,refs).save(f"{d}/{k}.png"); log("still",s.n,k,round(time.time()-t),"s"); pack(f"{s.n}-stills-{k}.zip",[f"{d}/{k}.png"])
+        c.shoot(p,int(s.n)*100+7+int(os.environ.get("TAKE","0"))*1000,refs).save(f"{d}/{k}.png"); log("still",s.n,k,round(time.time()-t),"s"); pack(f"{CAST}{s.n}-stills-{k}.zip",[f"{d}/{k}.png"])
 
 def lines(s):
     return [(f"{e}_{i}",x) for e,L in s.eps.items() for i,x in enumerate(L)]
@@ -121,7 +122,7 @@ def voice(s):
     import torch, torchaudio, numpy as np, soundfile as sf
     from faster_whisper import WhisperModel
     from chatterbox.tts import ChatterboxTTS
-    i,n=map(int,sys.argv[3].split("/")); z=f"{s.n}-voice-{i}of{n}.zip"
+    i,n=map(int,sys.argv[3].split("/")); z=f"{CAST}{s.n}-voice-{i}of{n}.zip"
     if get(TAKES,z,"zips"): return log("already made")
     torch.set_num_threads(os.cpu_count()); get("plottwist-models","voices.tgz"); subprocess.run("tar xzf voices.tgz",shell=True,check=True)
     m=ChatterboxTTS.from_pretrained("cpu"); ear=WhisperModel("small.en",device="cpu",compute_type="int8"); os.makedirs("vo",exist_ok=True); out=[]; tot=[]
@@ -144,12 +145,12 @@ def key(s,k):
     return "listen_"+k.split("_")[1]+("man" if s.cast[k[0]]["g"]=="m" else "woman")
 def clips(s):
     os.environ.setdefault("TRACE",""); argv=sys.argv; sys.argv=["g","1","x"]; import generate as g; from PIL import Image; sys.argv=argv
-    g.W,g.H=640,1056; unpack(f"{s.n}-stills-*.zip","st"); unpack(f"{s.n}-clip-*.zip","cl"); todo=[k for k,_,_ in mine([j for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")]) if not os.path.exists(f"cl/{k}.mp4")]
+    g.W,g.H=640,1056; unpack(f"{CAST}{s.n}-stills-*.zip","st"); unpack(f"{CAST}{s.n}-clip-*.zip","cl"); todo=[k for k,_,_ in mine([j for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")]) if not os.path.exists(f"cl/{k}.mp4")]
     if not todo: return log("nothing to do")
     get("plottwist-media","emb.pt"); c=g.Clips("emb.pt")
     for k in todo:
         im=Image.open(f"st/{k}.png").convert("RGB"); h=max(1056,round(im.height*640/im.width)); im=im.resize((640,h),Image.LANCZOS).crop((0,0,640,1056)); shot=k.startswith("shot")
-        c.make(im,key(s,k),int(s.n)*31+7,f"cl/{k}.mp4",int(os.environ.get("FRAMES","65")),crf=16,loop=not shot); pack(f"{s.n}-clip-{k}.zip",[f"cl/{k}.mp4"])
+        c.make(im,key(s,k),int(s.n)*31+7,f"cl/{k}.mp4",int(os.environ.get("FRAMES","65")),crf=16,loop=not shot); pack(f"{CAST}{s.n}-clip-{k}.zip",[f"cl/{k}.mp4"])
 OW,OH=640,1040
 def mel(w):
     import numpy as np, librosa
@@ -206,7 +207,7 @@ def cut(s):
     """Edits the finished scenes: every line with its own voice, matched lips, framing and room, packed per episode."""
     import numpy as np, soundfile as sf, librosa, cv2
     from PIL import Image
-    unpack(f"{s.n}-stills-*.zip","st"); unpack(f"{s.n}-clip-*.zip","cl"); unpack(f"{s.n}-voice-*.zip","vo"); lip=Lips(); base={}; boxes={}; ref={k:lip.open_mouth(k) for k in s.cast}
+    unpack(f"{CAST}{s.n}-stills-*.zip","st"); unpack(f"{CAST}{s.n}-clip-*.zip","cl"); unpack(f"{CAST}{s.n}-voice-*.zip","vo"); lip=Lips(); base={}; boxes={}; ref={k:lip.open_mouth(k) for k in s.cast}
     for k in s.cast:
         for m in LOOKS: F=frames(f"cl/{k}_{m}.mp4"); base[k,m]=F; boxes[f"{k}_{m}"]=lip.boxes(F)
     i,n=map(int,sys.argv[3].split("/")); os.makedirs("out",exist_ok=True)
