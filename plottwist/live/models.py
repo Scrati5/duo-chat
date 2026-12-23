@@ -18,6 +18,10 @@ if __name__=="__main__":
     u.urlretrieve(B,"p.tbz"); tarfile.open("p.tbz").extractall("p",filter="data"); d=[x for x in os.listdir("p") if not x.startswith(".")][0]
     with zipfile.ZipFile("pocket.zip","w",zipfile.ZIP_DEFLATED) as z:
         for f in "lm_flow.int8.onnx lm_main.int8.onnx encoder.onnx decoder.int8.onnx text_conditioner.onnx vocab.json token_scores.json".split(): z.write(f"p/{d}/{f}",f)
+        # Voices for the catalogue shows, by gender: real recordings that were given away for this use.
+        subprocess.run(["gh","release","download","plottwist-models","-p","voices.tgz","--clobber"],check=True); tarfile.open("voices.tgz").extractall("r",filter="data")
+        for g,l in dict(f="p294 p301 p341 p330 p306 p333 p299 p300 p318 p361 p267 p229",m="p345 p311 p334 p360 p302 p316 p226 p254 p278 p347 p363 p287").items():
+            for k,x in enumerate(l.split()): subprocess.run(["ffmpeg","-y","-v","error","-i",f"r/v/vctk__{x}_023.wav","-ac","1","-ar","24000","-t","11","-c:a","pcm_s16le",f"ref_{g}{k:02d}.wav"],check=True); z.write(f"ref_{g}{k:02d}.wav")
     up("pocket.zip"); subprocess.run(["gh","release","download","plottwist-models","-p","wav2lip_256.onnx","--clobber"],check=True); halve("wav2lip_256.onnx","mouth.onnx"); up("mouth.onnx")
     for a in("com/google/ai/edge/litertlm/litertlm-android","com/google/mlkit/genai-prompt","com/google/mlkit/genai-common"):
         try: print(a,u.urlopen(f"https://dl.google.com/dl/android/maven2/{a}/maven-metadata.xml").read().decode()[-900:])

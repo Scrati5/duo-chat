@@ -112,8 +112,8 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
             phase = if (episode.ending != null) Phase.ENDED else Phase.CHOICE; return@LaunchedEffect
         }
         status = "Getting the cast on set"
-        val lines = if (s.voices) voices.prepare(show, episode.shots, s.key.takeIf { it.isNotBlank() && s.aiVoices }) else episode.shots.map { null }
-        Log.i("PTTEST", "episode ${episode.n} shots=${episode.shots.size} clips=${episode.shots.count { Packs.clip(ctx, show, it.visual, it.mood) != null }} voiced=${lines.count { it != null }}")
+        val lines = if (s.voices) voices.prepare(show, episode.shots, s.key.takeIf { it.isNotBlank() && s.aiVoices }) else episode.shots.map { CompletableDeferred<File?>(null) }
+        Log.i("PTTEST", "episode ${episode.n} shots=${episode.shots.size} clips=${episode.shots.count { Packs.clip(ctx, show, it.visual, it.mood) != null }} voiced=${lines.count { it.isCompleted && it.await() != null }}")
         phase = Phase.PLAYING
         sound.play(R.raw.sfx_whoosh)
         // The viewer's own words come first, as a scene that was filmed for them.
@@ -144,7 +144,7 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
             if (shot.mood == Mood.HIT) sound.play(R.raw.sfx_hit, .6f)
             val mySkip = skip
             val job = launch {
-                val f = lines[i]
+                val f = lines[i].await()
                 when {
                     f != null -> { sound.speak(f); delay(if (shot.mood == Mood.HIT) 380 else 220) }
                     else -> delay(900L + 62L * shot.line.length)

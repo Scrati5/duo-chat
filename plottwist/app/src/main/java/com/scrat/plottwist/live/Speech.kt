@@ -26,6 +26,12 @@ class Speech(dir: File) : AutoCloseable {
     override fun close() = tts.release()
 
     companion object {
+        fun write(v: Voice, f: File) {
+            val b = ByteBuffer.allocate(44 + v.pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN); val n = v.pcm.size * 2
+            b.put("RIFF".toByteArray()).putInt(36 + n).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(v.rate).putInt(v.rate * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(n)
+            for (x in v.pcm) b.putShort((x * 32767).toInt().coerceIn(-32768, 32767).toShort()); f.writeBytes(b.array())
+        }
+
         /** Reads a plain 16-bit mono WAV. */
         fun read(f: File): Voice {
             val b = ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN); var at = 12; var rate = 24000

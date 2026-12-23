@@ -8,6 +8,8 @@ import android.speech.tts.Voice
 import android.util.Log
 import com.scrat.plottwist.ai.Gemini
 import com.scrat.plottwist.data.*
+import com.scrat.plottwist.live.Kit
+import com.scrat.plottwist.live.Speech
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -38,10 +40,33 @@ class Voices(private val ctx: Context) {
         dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(400)?.forEach { it.delete() }
     }
 
-    fun close() { tts?.shutdown() }
+    private val actors = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var speech: Speech? = null
+    private var acting: Job? = null
 
-    /** Prepares audio for the whole episode. Missing lines stay null and play as timed subtitles. */
-    suspend fun prepare(show: Show, shots: List<Shot>, key: String?): List<File?> = coroutineScope {
+    fun close() { tts?.shutdown(); val s = speech; speech = null; val a = acting; actors.launch { a?.cancelAndJoin(); s?.close() } }
+
+    /** Audio for every line of the episode. With the downloaded voices each line is acted a little ahead of when it is heard. */
+    suspend fun prepare(show: Show, shots: List<Shot>, key: String?): List<Deferred<File?>> {
+        if (key != null || !Kit.has(ctx, Kit.Piece.VOICE)) return ready(show, shots, key).map { CompletableDeferred(it) }
+        acting?.cancelAndJoin(); val out = shots.map { CompletableDeferred<File?>() }
+        acting = actors.launch {
+            shots.forEachIndexed { i, s -> out[i].complete(try { act(show, s) } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.i("PTTEST", "acted voice: $e"); null } ?: ready(show, listOf(s), null)[0]) }
+        }.also { j -> j.invokeOnCompletion { out.forEach { it.complete(null) } } }
+        out.take(2).awaitAll(); return out
+    }
+
+    private fun act(show: Show, s: Shot): File? {
+        val (g, slot) = part(show, s.speaker); val kit = Kit.file(ctx, Kit.Piece.VOICE)
+        val pool = kit.listFiles { f -> f.name.startsWith("ref_$g") }?.sortedBy { it.name }.orEmpty(); if (pool.isEmpty()) return null
+        // Neighbouring roles take neighbouring voices, so two people in one show never share one.
+        val ref = pool[(show.pack * 3 + slot) % pool.size]; val f = File(dir, "k" + Integer.toHexString("${ref.name}|${s.line}".hashCode()) + s.line.length + ".wav")
+        if (f.exists() && f.length() > 100) return f
+        val v = (speech ?: Speech(kit).also { speech = it }).say(s.line, Speech.read(ref)); val tmp = File(f.path + ".tmp"); Speech.write(v, tmp); tmp.renameTo(f); return f
+    }
+
+    /** The phone's own voices or Gemini's. Missing lines stay null and play as timed subtitles. */
+    private suspend fun ready(show: Show, shots: List<Shot>, key: String?): List<File?> = coroutineScope {
         val out = arrayOfNulls<File>(shots.size)
         val todo = shots.indices.toList()
         if (key != null) {
