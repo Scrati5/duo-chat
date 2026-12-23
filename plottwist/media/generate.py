@@ -46,6 +46,7 @@ def embed(path):
             with torch.inference_mode(): e=te(t.input_ids,attention_mask=t.attention_mask)[0]
             out[k+x]=(e.to(torch.bfloat16).clone(),t.attention_mask.bool().clone()); log("embedded",k,x)
     torch.save(out,path)
+STEPS=[1.0,.9937,.9875,.9812,.975,.9094,.725,.4219]
 class Stills:
     def __init__(s):
         from diffusers import DiffusionPipeline
@@ -62,9 +63,9 @@ class Clips:
         DT=torch.bfloat16 if "avx512_bf16" in open("/proc/cpuinfo").read() else torch.float32; log("dtype",DT)   # half precision is emulated, and crawls, on older chips
         s.emb=torch.load(emb); s.emb={k:(e.to(DT),m) for k,(e,m) in s.emb.items()}; cfg="Lightricks/LTX-Video-0.9.5"
         f=hf_hub_download("Lightricks/LTX-Video","ltxv-2b-0.9.8-distilled.safetensors"); log("checkpoint")
-        class Distilled(FlowMatchEulerDiscreteScheduler):   # the eight fixed steps that this model was distilled for
+        class Distilled(FlowMatchEulerDiscreteScheduler):   # the fixed steps that this model was distilled for
             def set_timesteps(self,num_inference_steps=None,device=None,sigmas=None,mu=None,timesteps=None):
-                v=torch.tensor([1.0,.9937,.9875,.9812,.975,.9094,.725,.4219]); self.timesteps=v*1000; self.sigmas=torch.cat([v,torch.zeros(1)])
+                v=torch.tensor(STEPS); self.timesteps=v*1000; self.sigmas=torch.cat([v,torch.zeros(1)])
                 self.num_inference_steps=len(v); self._step_index=None; self._begin_index=None
         tr=LTXVideoTransformer3DModel.from_single_file(f,config=cfg,subfolder="transformer",torch_dtype=DT); gc.collect(); log("transformer")
         s.vae=AutoencoderKLLTXVideo.from_single_file(f,config=cfg,subfolder="vae",torch_dtype=DT); gc.collect(); log("vae",s.vae.config.timestep_conditioning)
@@ -73,12 +74,12 @@ class Clips:
     def make(s,im,key,seed,out,frames=57):
         pe,pm=s.emb[key]; t=time.time()
         with torch.inference_mode():
-            v=s.pipe(image=im,prompt_embeds=pe,prompt_attention_mask=pm,width=W,height=H,num_frames=frames,frame_rate=24,num_inference_steps=8,
+            v=s.pipe(image=im,prompt_embeds=pe,prompt_attention_mask=pm,width=W,height=H,num_frames=frames,frame_rate=24,num_inference_steps=len(STEPS),
                 guidance_scale=1.0,decode_timestep=0.05,decode_noise_scale=0.025,generator=torch.manual_seed(seed),output_type="np",callback_on_step_end=lambda p,i,ts,k:(log("step",i),k)[1] if os.environ.get("TRACE") else k).frames[0]; log("decoded")
         a=(v*255).clip(0,255).astype("uint8"); a=__import__("numpy").concatenate([a,a[-2:0:-1]])   # there and back, so it loops without a jump
         subprocess.run(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","24","-i","-","-c:v","libx264","-profile:v","main","-preset","slow","-crf","25","-pix_fmt","yuv420p","-movflags","+faststart",out],input=a.tobytes(),check=True)
         log("clip",out,round(time.time()-t),"s",os.path.getsize(out)//1024,"KB")
-STILLS=("hero","love","villain","two","a","b","clue"); CLIPS=("hero","love","villain","two","a","b")
+STILLS=("hero","love","villain","two","a","b","clue"); CLIPS=("hero","love","villain","two")
 def gh(*a): return subprocess.run(["gh","release",*a],capture_output=True,text=True)
 def upload(tag,f):
     for k in range(5):
@@ -102,13 +103,15 @@ def images():
     with zipfile.ZipFile(f"art-{shard}.zip","w") as z: [z.write("art/"+f,f) for f in os.listdir("art")]
     upload("plottwist-art",f"art-{shard}.zip")
 def video():
-    gh("download","plottwist-probe","-p","emb.pt"); c=Clips("emb.pt")
+    global W,H
+    W,H=384,640; gh("download","plottwist-probe","-p","emb.pt"); c=Clips("emb.pt")
+    have={a["name"] for a in json.loads(gh("view","plottwist-media","--json","assets").stdout)["assets"]}
     for n in IDS:
-        r=gh("download","plottwist-media","-p",f"{n}.zip","--clobber"); d=f"p{n}"; os.makedirs(d,exist_ok=True)
+        if f"v{n}.zip" in have: continue
+        gh("download","plottwist-media","-p",f"{n}.zip","--clobber"); d=f"p{n}"; o=f"v{n}"; os.makedirs(d,exist_ok=True); os.makedirs(o,exist_ok=True)
         with zipfile.ZipFile(f"{n}.zip") as z: z.extractall(d)
-        if all(os.path.exists(f"{d}/{k}.mp4") for k in CLIPS): continue
         f=SHOWS[n]; g={"hero":noun(f[4]),"love":noun(f[6]),"villain":noun(f[8])}
-        for i,k in enumerate(CLIPS):
-            if not os.path.exists(f"{d}/{k}.mp4"): c.make(Image.open(f"{d}/{k}.webp").convert("RGB"),k+g.get(k,""),n*10+i,f"{d}/{k}.mp4")
-        pack(n,d)
+        for i,k in enumerate(CLIPS): c.make(Image.open(f"{d}/{k}.webp").convert("RGB"),k+g.get(k,""),n*10+i,f"{o}/{k}.mp4",41)
+        with zipfile.ZipFile(f"v{n}.zip","w",zipfile.ZIP_STORED) as z: [z.write(f"{o}/{k}.mp4",f"{k}.mp4") for k in CLIPS]
+        upload("plottwist-media",f"v{n}.zip"); log("published clips",n)
 if __name__=="__main__": {"images":images,"video":video}[sys.argv[2]]()

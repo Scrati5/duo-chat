@@ -25,21 +25,31 @@ object Packs {
     private fun dir(c: Context, pack: Int) = File(c.filesDir, "packs/$pack")
     fun ready(c: Context, pack: Int) = File(dir(c, pack), "done").exists()
 
+    /** True when the show has everything that has been published for it so far. */
+    private fun complete(c: Context, pack: Int) = ready(c, pack) && File(dir(c, pack), "clips").exists()
+
+    /** Downloads the stills, and the video clips too once they are published. False only when there is nothing to show. */
     suspend fun fetch(c: Context, pack: Int): Boolean = withContext(Dispatchers.IO) {
         lock.withLock {
-            if (ready(c, pack)) return@withLock true
-            try {
-                val d = dir(c, pack).apply { mkdirs() }
-                val con = URL("$BASE/$pack.zip").openConnection() as HttpURLConnection
-                con.connectTimeout = 12_000; con.readTimeout = 25_000
-                if (con.responseCode != 200) { Log.i("PTTEST", "pack $pack http ${con.responseCode}"); return@withLock false }
-                ZipInputStream(con.inputStream.buffered()).use { z ->
-                    while (true) { val e = z.nextEntry ?: break; if (names.matches(e.name)) File(d, e.name).outputStream().use { z.copyTo(it) } }
-                }
-                File(d, "done").writeText("1"); Log.i("PTTEST", "pack $pack ready ${d.list()?.size}"); true
-            } catch (e: java.io.IOException) { Log.i("PTTEST", "pack $pack failed $e"); false }
+            if (!ready(c, pack) && !download(c, pack, "$pack.zip", "done")) return@withLock false
+            if (!complete(c, pack)) download(c, pack, "v$pack.zip", "clips")
+            true
         }
     }
+
+    fun missing(c: Context, show: Show) = packsOf(show).filter { !complete(c, it) }
+
+    private fun download(c: Context, pack: Int, name: String, marker: String): Boolean = try {
+        val d = dir(c, pack).apply { mkdirs() }
+        val con = URL("$BASE/$name").openConnection() as HttpURLConnection
+        con.connectTimeout = 12_000; con.readTimeout = 25_000
+        if (con.responseCode != 200) { Log.i("PTTEST", "$name http ${con.responseCode}"); false } else {
+            ZipInputStream(con.inputStream.buffered()).use { z ->
+                while (true) { val e = z.nextEntry ?: break; if (names.matches(e.name)) File(d, e.name).outputStream().use { z.copyTo(it) } }
+            }
+            File(d, marker).writeText("1"); Log.i("PTTEST", "$name ready, ${d.list()?.size} files"); true
+        }
+    } catch (e: java.io.IOException) { Log.i("PTTEST", "$name failed $e"); false }
 
     /** Which files can illustrate a shot, best first. */
     private fun sources(show: Show, v: Visual): List<Pair<Int, String>> = when (v) {

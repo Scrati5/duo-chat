@@ -94,7 +94,7 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
         val s = Repo.state.value.settings
         sound.musicOn = s.music
         val zoomSeen = HashMap<Visual, Int>()
-        val need = Packs.packsOf(show).filter { !Packs.ready(ctx, it) }
+        val need = Packs.missing(ctx, show)
         if (need.isNotEmpty()) { status = "Loading the footage"; for (p in need) if (!Packs.fetch(ctx, p)) note = "Could not download this show's footage, so it plays with still pictures for now. Check your connection." }
         if (skipToChoice) {
             val last = episode.shots.last(); val b = withContext(Dispatchers.IO) { Packs.still(ctx, show, last.visual)?.asImageBitmap() }
