@@ -16,13 +16,7 @@ jobs:
       - run: sudo swapoff -a; sudo fallocate -l 20G /swp && sudo chmod 600 /swp && sudo mkswap /swp && sudo swapon /swp; free -g; df -h /; lscpu | grep -E "Model name|amx|avx512" | cut -c1-200
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q tiktoken diffusers "transformers<5" accelerate sentencepiece protobuf safetensors
       - run: |
-          cd plottwist/media
-          (timeout 1200 python -c "
-          import sys; sys.argv=['x','1']
-          import generate as g; g.embed('emb.pt')" 2>&1; gh release upload plottwist-probe emb.pt --clobber -R $GITHUB_REPOSITORY; free -g) 2>&1 | tee log1.txt
-          gh release upload plottwist-probe log1.txt --clobber
-      - run: |
-          cd plottwist/media; gh release download plottwist-probe -p 'dream*.jpg'
+          cd plottwist/media; gh release download plottwist-probe -p 'dream*.jpg' -p emb.pt
           (timeout 1800 python -c "
           import sys; sys.argv=['x','1']
           import generate as g
