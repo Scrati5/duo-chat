@@ -11,10 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {s: Upsampler/ltx-2-5, a: generate_video, t: k, d: 5, k: typed, e: 1}
-          - {s: Upsampler/ltx-2-5, a: generate_video, t: l, d: 5, k: app, e: 1}
+          - {n: "03", w: L, t: a, l: "26 year old East Asian woman, black bob, dark teal high collared coat", p: "a dim shop lined with shelves of softly glowing glass vials", d: "I smash the vial on the floor and run out the door"}
+          - {n: "04", w: V, t: b, l: "35 year old white woman, black hair in a high twist, emerald earrings, black silk dress", p: "a grand candlelit dining room in an old manor", d: "throw my wine in her face"}
     env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q requests
-      - run: python3 plottwist/live/probe.py ${{ matrix.s }} ${{ matrix.a }} ${{ matrix.t }} ${{ matrix.d }} ${{ matrix.k }} ${{ matrix.e }}
+      - run: python3 plottwist/live/probe.py "${{ matrix.n }}" "${{ matrix.w }}" "${{ matrix.t }}" "${{ matrix.l }}" "${{ matrix.p }}" "${{ matrix.d }}"
