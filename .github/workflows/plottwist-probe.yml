@@ -10,10 +10,12 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix: { which: [dream, xl, ltx] }
+      matrix: { which: [ltx] }
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q diffusers transformers accelerate sentencepiece protobuf imageio imageio-ffmpeg safetensors peft
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q tiktoken diffusers "transformers<5" accelerate sentencepiece protobuf imageio imageio-ffmpeg safetensors peft
       - run: df -h / && free -g && python plottwist/media/probe.py ${{ matrix.which }}
       - if: always()
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
