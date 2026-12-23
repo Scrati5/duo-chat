@@ -44,6 +44,7 @@ object Reels {
     fun listening(c: Context, o: Original, who: Char, look: String) = File(dir(c, cast(o)), "${who}_$look.mp4")
     fun voice(c: Context, o: Original, who: Char) = File(dir(c, cast(o)), "$who.wav")
     fun portrait(c: Context, o: Original, who: Char): Bitmap? = BitmapFactory.decodeFile(File(dir(c, cast(o)), "$who.webp").path)
+    fun openMouth(c: Context, o: Original, who: Char): IntArray = BitmapFactory.decodeFile(File(dir(c, cast(o)), "${who}_open.webp").path).let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) } }
     fun poster(c: Context, id: String): Bitmap? = runCatching { c.assets.open("originals/$id.webp").use { BitmapFactory.decodeStream(it) } }.getOrNull()
 
     fun faces(c: Context, o: Original, who: Char, look: String): List<Rect> {

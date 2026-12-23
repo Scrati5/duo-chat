@@ -52,7 +52,8 @@ def jobs(s):
     o=[]
     for k,p in s.cast.items():
         o.append((f"{k}_calm",f"Medium close-up portrait of a {p['look']}. The setting behind: {s.places[s.where[k]]}. Facing the camera straight on, head level and centered, looking directly into the lens, calm attentive expression, lips closed, head and shoulders with some space above the head. {FILM}",[]))
-        for m,t in LOOKS.items():
+        # The last one is caught in the middle of a word. The lip matching reads this person's teeth and lips from it.
+        for m,t in [*LOOKS.items(),("talk","now in the middle of speaking, mouth open a little, upper teeth clearly visible")]:
             if t: o.append((f"{k}_{m}",f"The same person from image 1 with the same face, hair, clothes, place and framing, {t}, facing the camera straight on and looking directly into the lens. {FILM}",[k+"_calm"]))
     for i,t in enumerate(s.shots):
         r=[]
@@ -100,7 +101,7 @@ def stills(s):
         while not all(have(x) for x in r):
             if time.time()-t>5400: raise SystemExit("no portraits")
             time.sleep(30); unpack(f"{s.n}-stills-*.zip",d)
-        t=time.time(); small=not k.endswith(("warm","dark","sad"))   # a face is enough to recognise someone in a wider shot
+        t=time.time(); small=not k.endswith(("warm","dark","sad","talk"))   # a face is enough to recognise someone in a wider shot
         refs=[(lambda m:m.crop((60,60,516,700)).resize((320,448),Image.LANCZOS) if small else m)(Image.open(f"{d}/{x}.png").convert("RGB")) for x in r]
         c.shoot(p,int(s.n)*100+7+int(os.environ.get("TAKE","0"))*1000,refs).save(f"{d}/{k}.png"); log("still",s.n,k,round(time.time()-t),"s"); pack(f"{s.n}-stills-{k}.zip",[f"{d}/{k}.png"])
 
@@ -143,7 +144,7 @@ def key(s,k):
     return "listen_"+k.split("_")[1]+("man" if s.cast[k[0]]["g"]=="m" else "woman")
 def clips(s):
     os.environ.setdefault("TRACE",""); argv=sys.argv; sys.argv=["g","1","x"]; import generate as g; from PIL import Image; sys.argv=argv
-    g.W,g.H=640,1056; unpack(f"{s.n}-stills-*.zip","st"); unpack(f"{s.n}-clip-*.zip","cl"); todo=[k for k,_,_ in mine([j for j in jobs(s) if j[0]!="poster"]) if not os.path.exists(f"cl/{k}.mp4")]
+    g.W,g.H=640,1056; unpack(f"{s.n}-stills-*.zip","st"); unpack(f"{s.n}-clip-*.zip","cl"); todo=[k for k,_,_ in mine([j for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")]) if not os.path.exists(f"cl/{k}.mp4")]
     if not todo: return log("nothing to do")
     get("plottwist-media","emb.pt"); c=g.Clips("emb.pt")
     for k in todo:
@@ -175,11 +176,14 @@ class Lips:
             r=s.det.detect(f)[1]; R.append(max(r,key=lambda x:x[2]*x[3])[:4] if r is not None else (R[-1] if R else None))
         if any(r is None for r in R): raise SystemExit("no face found")
         R=np.array(R,dtype="float32"); n=len(R); R=np.array([R[[(i+k)%n for k in range(-4,5)]].mean(0) for i in range(n)])
-        return [[int(v) for v in(max(0,x-.02*b),max(0,y),min(w,x+1.02*b),min(h,y+c*1.06))] for x,y,b,c in R]
-    def speak(s,f,box,m,j):
+        return [[int(v) for v in(max(0,x-.02*b),max(0,y),min(w,x+1.02*b),min(h,y+c))] for x,y,b,c in R]
+    def open_mouth(s,k):
+        import cv2
+        f=cv2.resize(cv2.imread(f"st/{k}_talk.png"),(640,1067),interpolation=cv2.INTER_AREA); x1,y1,x2,y2=s.boxes([f]*3)[0]; return cv2.resize(f[y1:y2,x1:x2],(256,256),interpolation=cv2.INTER_AREA)
+    def speak(s,f,box,m,j,ref):
         import cv2, numpy as np
         x1,y1,x2,y2=box; c=cv2.resize(f[y1:y2,x1:x2],(256,256),interpolation=cv2.INTER_AREA); k=c.copy(); k[128:]=0
-        X=np.concatenate([k,c],2).transpose(2,0,1)[None].astype(np.float32)/255; w=m[:,[min(j+t,m.shape[1]-1) for t in range(16)]]
+        X=np.concatenate([k,ref],2).transpose(2,0,1)[None].astype(np.float32)/255; w=m[:,[min(j+t,m.shape[1]-1) for t in range(16)]]
         p=(s.net.run(None,{"mel_spectrogram":w[None,None],"video_frames":X})[0][0].transpose(1,2,0)*255).clip(0,255)
         k=cv2.GaussianBlur(p,(0,0),1.1); p=(p+.45*(p-k)).clip(0,255)   # the model paints a little soft next to a sharp face
         a=cv2.resize(s.mask[...,0],(x2-x1,y2-y1))[...,None]; q=cv2.resize(p,(x2-x1,y2-y1),interpolation=cv2.INTER_CUBIC)
@@ -202,7 +206,7 @@ def cut(s):
     """Edits the finished scenes: every line with its own voice, matched lips, framing and room, packed per episode."""
     import numpy as np, soundfile as sf, librosa, cv2
     from PIL import Image
-    unpack(f"{s.n}-stills-*.zip","st"); unpack(f"{s.n}-clip-*.zip","cl"); unpack(f"{s.n}-voice-*.zip","vo"); lip=Lips(); base={}; boxes={}
+    unpack(f"{s.n}-stills-*.zip","st"); unpack(f"{s.n}-clip-*.zip","cl"); unpack(f"{s.n}-voice-*.zip","vo"); lip=Lips(); base={}; boxes={}; ref={k:lip.open_mouth(k) for k in s.cast}
     for k in s.cast:
         for m in LOOKS: F=frames(f"cl/{k}_{m}.mp4"); base[k,m]=F; boxes[f"{k}_{m}"]=lip.boxes(F)
     i,n=map(int,sys.argv[3].split("/")); os.makedirs("out",exist_ok=True)
@@ -218,7 +222,7 @@ def cut(s):
             else:
                 m=mel(librosa.resample(w,orig_sr=r,target_sr=16000)); look=MOODS[x["mood"]]; F=base[who,look]; B=boxes[f"{who}_{look}"]; k=turn[who]=turn.get(who,-1)+1; at=(q*37)%len(F)
                 Z=1.3 if x["kind"]=="ask" or x["mood"] in("whisper","broken","shout","shock") else (1.0,1.18,1.08)[k%3]; h,wd=F[0].shape[:2]; C=np.array(B,"float32"); cx=(C[:,0]+C[:,2]).mean()/2/wd; cy=(C[:,1]+C[:,3]).mean()/2/h
-                G=(frame(lip.speak(F[(at+t)%len(F)],B[(at+t)%len(F)],m,int(t*80/24)),Z+.045*t/max(N,1),cx,cy) for t in range(N))
+                G=(frame(lip.speak(F[(at+t)%len(F)],B[(at+t)%len(F)],m,int(t*80/24),ref[who]),Z+.045*t/max(N,1),cx,cy) for t in range(N))
             write(f,G,"a.wav"); out.append(f)
         with zipfile.ZipFile(z,"w",zipfile.ZIP_STORED) as a: [a.write(f,os.path.basename(f)) for f in out]
         put(MEDIA,z)
@@ -227,7 +231,7 @@ def cut(s):
         for k in s.cast:
             for m in LOOKS:
                 F=base[k,m]; h,w=F[0].shape[:2]; C=np.array(boxes[f"{k}_{m}"],"float32"); cx=(C[:,0]+C[:,2]).mean()/2/w; cy=(C[:,1]+C[:,3]).mean()/2/h; G=[frame(f,1.12,cx,cy) for f in F]; B=lip.boxes(G); f=f"out/{k}_{m}.mp4"; write(f,G,None,21); files.append(f); meta[f"{k}_{m}"]=B
-            Image.open(f"st/{k}_calm.png").convert("RGB").resize((432,720),Image.LANCZOS).save(f"out/{k}.webp",quality=82); files.append(f"out/{k}.webp")
+            Image.open(f"st/{k}_calm.png").convert("RGB").resize((432,720),Image.LANCZOS).save(f"out/{k}.webp",quality=82); files.append(f"out/{k}.webp"); cv2.imwrite(f"out/{k}_open.webp",ref[k],[cv2.IMWRITE_WEBP_QUALITY,95]); files.append(f"out/{k}_open.webp")
             get("plottwist-models","voices.tgz") if not os.path.exists("voices.tgz") else 0; subprocess.run("tar xzf voices.tgz",shell=True); w,r=librosa.load(f"v/{s.voice[k]}.wav",sr=24000); sf.write(f"out/{k}.wav",w[:24000*12],24000,subtype="PCM_16"); files.append(f"out/{k}.wav")
         json.dump(meta,open("out/boxes.json","w")); files.append("out/boxes.json"); Image.open("st/poster.png").convert("RGB").save("out/poster.webp",quality=86); files.append("out/poster.webp")
         with zipfile.ZipFile(f"o{s.n}.zip","w",zipfile.ZIP_STORED) as a: [a.write(f,os.path.basename(f)) for f in files]

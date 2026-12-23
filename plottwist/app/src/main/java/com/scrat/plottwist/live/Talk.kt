@@ -27,6 +27,7 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
     private var speech: Speech? = null
     private var mouth: Mouth? = null
     private val voices = HashMap<Char, Speech.Voice>()
+    private val opens = HashMap<Char, IntArray>()
     private var takeKey = ""; private var take: Take? = null
     private class Take(val frames: List<Bitmap>, val boxes: List<Rect>) {
         private val loop = maxOf(1, frames.size * 2 - 2)
@@ -61,7 +62,7 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
         }
         val t1 = System.currentTimeMillis(); val mel = withContext(Dispatchers.Default) { Mel.of(Mel.resample(voice.pcm, voice.rate, Mel.RATE)) }
         val film = shot.await(); val ms = voice.pcm.size * 1000L / voice.rate; val total = (ms * FPS / 1000).toInt()
-        val patches = ConcurrentHashMap<Int, Bitmap>(); fun make(i: Int) { val k = film.at(i); patches[i] = mouth!!.patch(film.frames[k], film.boxes[k], mel, i * Mel.PER_SECOND / FPS) }
+        val open = opens.getOrPut(who) { Reels.openMouth(ctx, o, who) }; val patches = ConcurrentHashMap<Int, Bitmap>(); fun make(i: Int) { val k = film.at(i); patches[i] = mouth!!.patch(film.frames[k], film.boxes[k], mel, i * Mel.PER_SECOND / FPS, open) }
         val each = withContext(Dispatchers.Default) { make(0); val a = System.nanoTime(); make(1); (System.nanoTime() - a) / 1e6 }
         // Slower phones redraw the mouth on every second or third picture, and start once the rest is sure to be ready in time.
         val gap = when { each < 34 -> 1; each < 80 -> 2; else -> 3 }; val need = (total / gap) * each * 1.15; val wait = (need - ms * .9).toLong().coerceAtLeast(gap * 6L)

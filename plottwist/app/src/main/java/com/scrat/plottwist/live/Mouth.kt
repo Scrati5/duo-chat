@@ -15,14 +15,14 @@ class Mouth(model: File) : AutoCloseable {
     private val px = IntArray(S * S); private val x = FloatBuffer.allocate(6 * S * S); private val m = FloatBuffer.allocate(80 * Mel.WINDOW)
     private val crop = Bitmap.createBitmap(S, S, Bitmap.Config.ARGB_8888); private val pen = Canvas(crop); private val soft = Paint(Paint.FILTER_BITMAP_FLAG)
 
-    /** A see-through patch to lay over [box] of [frame], for the sound that starts at [step]. */
-    @Synchronized fun patch(frame: Bitmap, box: Rect, mel: Array<FloatArray>, step: Int): Bitmap {
+    /** A see-through patch to lay over [box] of [frame], for the sound that starts at [step]. [open] shows the same face in the middle of a word, for its lips and teeth. */
+    @Synchronized fun patch(frame: Bitmap, box: Rect, mel: Array<FloatArray>, step: Int, open: IntArray): Bitmap {
         pen.drawBitmap(frame, box, Rect(0, 0, S, S), soft); crop.getPixels(px, 0, S, 0, 0, S, S)
         val n = S * S
         for (i in 0 until n) {
             val p = px[i]; val b = (p and 255) / 255f; val g = (p shr 8 and 255) / 255f; val r = (p shr 16 and 255) / 255f; val top = i < n / 2
             x.put(i, if (top) b else 0f); x.put(n + i, if (top) g else 0f); x.put(2 * n + i, if (top) r else 0f)
-            x.put(3 * n + i, b); x.put(4 * n + i, g); x.put(5 * n + i, r)
+            val q = open[i]; x.put(3 * n + i, (q and 255) / 255f); x.put(4 * n + i, (q shr 8 and 255) / 255f); x.put(5 * n + i, (q shr 16 and 255) / 255f)
         }
         val last = mel[0].size - 1
         for (b in 0 until 80) for (t in 0 until Mel.WINDOW) m.put(b * Mel.WINDOW + t, mel[b][(step + t).coerceIn(0, last)])
