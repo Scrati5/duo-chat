@@ -15,7 +15,7 @@ adb logcat -d | grep -q "playing the filmed scene" || echo "::warning::the typed
 go choice --ei show 7; sleep 8; snap 30-choice
 # The originals: a filmed episode, then a question that is answered live with the on-device voice, mouth and a small stand-in model.
 has() { adb logcat -d | grep -q "$1"; }
-O=1; go cinema --ei show $O --ez kit true; for t in 1 2 3 4 5 6; do sleep 5; snap 4$t-film; done
+O=3; go cinema --ei show $O --ez kit true; for t in 1 2 3 4 5 6; do sleep 5; snap 4$t-film; done
 for i in $(seq 1 60); do has "kit MOUTH ready" && break; sleep 5; done
 curl -sL -o mind.litertlm "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm"; ls -la mind.litertlm
 adb root; sleep 4; adb push mind.litertlm /data/local/tmp/ >/dev/null; U=$(adb shell stat -c %u /data/data/$P/files); adb shell "mv /data/local/tmp/mind.litertlm /data/data/$P/files/kit/ && chown $U:$U /data/data/$P/files/kit/mind.litertlm && restorecon /data/data/$P/files/kit/mind.litertlm"
@@ -33,6 +33,6 @@ adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in $P" | tail -40 | tee fatal.
 adb shell pidof $P || { echo "::error::app died"; exit 1; }
 grep -q "finished -> CHOICE" selftest.txt || { echo "::error::an episode never played to its decision"; exit 1; }
 grep -q "typed 'slap him and grab the letter' -> episode 2" selftest.txt || { echo "::error::typed line did not move the story"; exit 1; }
-grep -q "original 01 episode 1 mind" selftest.txt || { echo "::error::the original did not open"; exit 1; }
+grep -q "original 03 episode 1 mind" selftest.txt || { echo "::error::the original did not open"; exit 1; }
 grep -q "live line played" selftest.txt || { echo "::error::no live answer was filmed"; exit 1; }
 ! grep -q "FATAL EXCEPTION" fatal.txt
