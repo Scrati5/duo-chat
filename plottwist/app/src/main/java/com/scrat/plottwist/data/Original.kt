@@ -16,6 +16,14 @@ data class Original(
     /** What the captions call a character: the name that the script uses for them. */
     fun name(c: Char) = calls[c] ?: cast[c]?.name ?: ""
 
+    /** Who a typed deed is aimed at: the one it names, or the last one of that sex to have spoken in [ep], and otherwise [now]. */
+    fun target(typed: String, ep: Part, now: Char): Char {
+        val t = typed.lowercase(); fun has(w: String) = Regex("(?<![a-z])${Regex.escape(w.lowercase())}(?![a-z])").containsMatchIn(t)
+        cast.keys.firstOrNull { c -> has(name(c)) || cast.getValue(c).name.split(' ').any { it.length > 2 && !it.endsWith(".") && has(it) } }?.let { return it }
+        val sex = if (has("her") || has("she")) 'f' else if (has("him") || has("his") || has("he")) 'm' else return now
+        return if (cast[now]?.gender == sex) now else ep.lines.lastOrNull { cast[it.who]?.gender == sex }?.who ?: cast.entries.firstOrNull { it.value.gender == sex }?.key ?: now
+    }
+
     companion object {
         private val person = Regex("(LOVE|VILLAIN|FRIEND) (.+?)\\|(\\w)\\|(.+)")
         private val say = Regex("(@ )?([A-Z]+) \\((\\w+)\\): (.+)")

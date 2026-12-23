@@ -23,7 +23,7 @@ object Reels {
     private val lock = Mutex()
     private fun dir(c: Context, name: String) = File(c.filesDir, "$FOLDER/$name")
     /** Goes up when the films are cut again, so that phones fetch the new ones. */
-    private const val FOLDER = "reels2"
+    private const val FOLDER = "reels3"
     private fun has(c: Context, name: String) = File(dir(c, name), "done").exists()
 
     /** Removes films from before the last new cut. */

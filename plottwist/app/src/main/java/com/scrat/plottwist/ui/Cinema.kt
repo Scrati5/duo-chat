@@ -211,7 +211,7 @@ fun CinemaScreen(route: Route.Cinema, back: () -> Unit) {
     fun choose(text: String, index: Int?) {
         val end = ep
         scope.launch {
-            val w = end.lines.last { it.who != 'N' }.who; val look = Reels.look(end.lines.last { it.who != 'N' }.mood); var go = index ?: if (ideas.contains(text)) null else Tone.closest(text, end.choices.map { it.first })
+            val last = end.lines.last { it.who != 'N' }.who; val w = if (index == null) o.target(text, end, last) else last; val look = Reels.look(end.lines.last { it.who != 'N' }.mood); var go = index ?: if (ideas.contains(text)) null else Tone.closest(text, end.choices.map { it.first })
             val past = j; j = j.say("The viewer did this: $text"); val known = go
             val t = perform(w, look, text, index == null) {
                 if (!brain.awake || known != null) null else {
@@ -351,7 +351,7 @@ private fun AnswerBar(name: String, more: Boolean, question: String?, choices: L
     Column(modifier.fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, .3f to Color(0xD90E0A12))).navigationBarsPadding().imePadding().padding(18.dp, 40.dp, 18.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(question ?: if (hearing) "$name is listening" else if (doing) "What you do gets filmed" else if (more) "Keep talking, or just watch" else "$name is waiting for your answer", Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = if (question == null) TextAlign.Center else TextAlign.Start)
         note?.let { Text(it, color = Gold, fontSize = 14.sp) }
-        if (!hearing) choices.forEachIndexed { i, c -> Text(c, Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Color(0xE633253C)).clickable { send(c, i) }.padding(16.dp, 13.dp), color = Color.White, fontSize = 16.sp) }
+        if (!hearing) choices.forEachIndexed { i, c -> Text(c, Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Color(0xE633253C)).clickable { send(c, i) }.padding(16.dp, if (choices.size > 3) 10.dp else 13.dp), color = Color.White, fontSize = if (choices.size > 3) 15.sp else 16.sp) }
         if (question == null && !hearing) Row(Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xE633253C))) {
             for ((l, v) in listOf("Say it" to false, "Do it" to true)) Text(l, Modifier.clip(RoundedCornerShape(20.dp)).background(if (doing == v) Rouge else Color.Transparent).clickable { setDoing(v) }.padding(20.dp, 11.dp), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }

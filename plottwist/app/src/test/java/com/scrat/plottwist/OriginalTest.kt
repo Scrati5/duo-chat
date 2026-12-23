@@ -51,6 +51,11 @@ class OriginalTest {
         assertNull(Acts.of("think about it")); assertEquals(16, Acts.all.size); Acts.all.forEach { assertTrue(Acts.answer(it, 3).first.length > 10) }
     }
 
+    @Test fun deedsAreAimedAtTheRightPerson() {
+        val o = all.first { it.id == "03" }; val e = o.episodes.getValue(1)
+        assertEquals('L', o.target("I throw my coffee in her face", e, 'F')); assertEquals('F', o.target("push him", e, 'F')); assertEquals('V', o.target("call Dorian", e, 'L')); assertEquals('F', o.target("I open the door", e, 'F'))
+    }
+
     @Test fun aWrittenTurnIsRead() {
         val t = Lines.turn("SEE: You throw the wine, and the whole table goes silent.\nSAY: \"Well. At last, someone with a spine.\"\nONE: Climb onto the table\n**TWO:** Walk out into the snow.")!!
         assertEquals("You throw the wine, and the whole table goes silent.", t.see); assertEquals("Well. At last, someone with a spine.", t.say); assertEquals(listOf("Climb onto the table", "Walk out into the snow"), t.next)
