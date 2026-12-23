@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioTimestamp
 import android.media.AudioTrack
 import android.media.MediaMetadataRetriever
 import android.os.Build
@@ -63,7 +64,7 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
         }
         val t1 = System.currentTimeMillis(); val mel = withContext(Dispatchers.Default) { Mel.of(Mel.resample(voice.pcm, voice.rate, Mel.RATE)) }
         val film = shot.await(); val ms = voice.pcm.size * 1000L / voice.rate; val total = (ms * FPS / 1000).toInt()
-        val open = opens.getOrPut(who) { Reels.openMouth(ctx, o, who) }; val patches = ConcurrentHashMap<Int, Bitmap>(); fun make(i: Int) { val k = film.at(i); patches[i] = mouth!!.patch(film.frames[k], film.boxes[k], mel, i * Mel.PER_SECOND / FPS, open) }
+        val open = opens.getOrPut(who) { Reels.openMouth(ctx, o, who) }; val patches = ConcurrentHashMap<Int, Bitmap>(); fun make(i: Int) { val k = film.at(i); patches[i] = mouth!!.patch(film.frames[k], film.boxes[k], mel, i * Mel.PER_SECOND / FPS - LEAD, open) }
         val each = withContext(Dispatchers.Default) { make(0); val a = System.nanoTime(); make(1); (System.nanoTime() - a) / 1e6 }
         // Slower phones redraw the mouth on every second or third picture, and start once the rest is sure to be ready in time.
         val gap = when { each < 34 -> 1; each < 80 -> 2; else -> 3 }; val need = (total / gap) * each * 1.15; val wait = (need - ms * .9).toLong().coerceAtLeast(gap * 6L)
@@ -72,14 +73,16 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
         val track = AudioTrack.Builder().setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(voice.rate).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
             .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(voice.pcm.size * 4).build()
-        var late = 0
+        var late = 0; val stamp = AudioTimestamp()
         try {
             track.write(voice.pcm, 0, voice.pcm.size, AudioTrack.WRITE_BLOCKING); begin(ms); track.play(); val start = System.nanoTime(); var last = -1
             while (true) {
                 // The sound card's own clock keeps the lips on the words. The wall clock takes over where there is no sound output.
-                val heard = track.playbackHeadPosition; val wall = (System.nanoTime() - start) / 1_000_000
-                val at = if (heard > 0) heard * 1000L / voice.rate else if (wall > 600) wall else 0
-                val i = (at * FPS / 1000).toInt(); if (i >= total || wall > ms + 1500) break
+                // Its timestamp says what is leaving the speaker right now, headphones included. The position alone runs ahead by the length of the buffer.
+                val wall = (System.nanoTime() - start) / 1_000_000; val heard = track.playbackHeadPosition
+                val at = if (track.getTimestamp(stamp) && stamp.framePosition > 0) stamp.framePosition * 1000L / voice.rate + (System.nanoTime() - stamp.nanoTime) / 1_000_000
+                    else if (heard > 0) heard * 1000L / voice.rate - BUFFER_MS else if (wall > 600) wall else 0
+                val i = (at.coerceAtLeast(0) * FPS / 1000).toInt(); if (i >= total || wall > ms + 1500) break
                 if (i != last) {
                     last = i; val k = film.at(i); var p = i; while (p > 0 && patches[p] == null && p > i - 4) p--
                     if (patches[p] == null) late++
@@ -93,5 +96,10 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
 
     fun clear() { picture = null }
     override fun close() { speech?.close(); mouth?.close(); speech = null; mouth = null; take = null; picture = null }
-    companion object { const val FPS = 24; private const val WIDE = 512 }
+    companion object { const val FPS = 24
+        /** The mouth model learned from sound that starts two pictures before the picture it draws. Without this the lips run ahead of the voice. */
+        private const val LEAD = 6
+        /** A usual delay between the player and the speaker, for phones that do not report theirs. */
+        private const val BUFFER_MS = 60
+        private const val WIDE = 512 }
 }

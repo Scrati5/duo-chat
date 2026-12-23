@@ -47,6 +47,25 @@ MOTION.update({
  "listen_sad":"The {x} keeps looking straight into the camera with wet eyes, head facing forward, eyes fixed on the viewer, lips closed, blinking slowly, an unsteady breath. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
  "place":"Slow cinematic dolly forward into the scene, light, air and people moving gently and naturally, realistic motion, film grain.",
  "pair":"The two people talk quietly to each other, small natural head movements, breathing, light moving over them. Slow cinematic orbit, realistic motion."})
+# What the viewer does to them, seen through the viewer's own eyes. The app picks one of these when the viewer acts instead of talking.
+ACTS={
+ "hug":"The {x} steps close to the camera, opens both arms and wraps them around the viewer in a tight hug, eyes closing, cheek pressed beside the lens.",
+ "hand":"The {x} looks down, reaches out one hand toward the camera, takes the viewer's hand and holds it, then looks up into the lens with feeling.",
+ "tender":"The {x} leans in slowly until the face is very close to the camera, eyes half closing, a tender breath, a small loving smile.",
+ "push":"The {x} is shoved hard, stumbles backwards away from the camera, arms flying up for balance, hair whipping, shocked and hurt eyes.",
+ "threat":"The {x} freezes in fear, raises both open hands slowly in front of the chest and takes one careful step back from the camera, breathing fast.",
+ "shout":"The {x} flinches hard at a sudden shout, shoulders jumping, turns the face away for a moment, then looks back at the camera with wide eyes.",
+ "leave":"The {x} reaches one arm out toward the camera, desperate to stop the viewer from leaving, as the camera moves backwards and away, the figure getting smaller.",
+ "come":"The {x} turns, waves for the viewer to follow and walks quickly away through the room, looking back once over the shoulder, the camera following behind, handheld.",
+ "give":"The {x} reaches out toward the camera, takes a small object from the viewer's hand, lifts it to the eyes and studies it closely with surprise.",
+ "laugh":"The {x} bursts out laughing, head tipping back, shoulders shaking, covers the mouth with one hand and looks back at the camera with bright eyes.",
+ "comfort":"The {x} breaks down crying, tears running, lowers the head into both hands, then looks up at the camera with a grateful broken look.",
+ "hush":"The {x} suddenly presses one finger to the lips, eyes wide, looks sharply over the shoulder at a noise and crouches down low, tense.",
+ "search":"The {x} turns away from the camera and searches the room quickly with both hands, moving things aside, then turns back to the camera having found something.",
+ "call":"The {x} watches nervously and shakes the head no, stepping quickly toward the camera with one hand reaching to grab the viewer's phone.",
+ "drink":"The {x} raises a glass toward the camera in a toast, drinks slowly without looking away, lowers it and exhales.",
+ "break":"Glass shatters in front of the {x}, who jumps back with raised arms, pieces and dust flying through the light, then stares at the camera in disbelief."}
+MOTION.update({"act_"+k:v+" The viewer is the camera. Handheld cinematic shot, one continuous take, realistic body motion, dramatic light, shallow depth of field." for k,v in ACTS.items()})
 def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)
 def embed(path):
     from transformers import T5EncoderModel, T5Tokenizer

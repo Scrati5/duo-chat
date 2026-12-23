@@ -19,7 +19,8 @@ jobs:
           w=open("plottwist/media/originals.txt").read().split(); n={"stills":4,"voice":3,"clips":8,"cut":4}
           ids=[x for x in w if x.isdigit()] or [f"{i:02d}" for i in range(1,13)]
           print("embed="+str(int("embed" in w)))
-          for k,p in n.items(): print(k+"="+json.dumps([{"s":s,"p":f"{i}/{p}"} for i in range(p) for s in ids] if k in w else []))
+          ids=ids if any(x.isdigit() for x in w) or not any(":" in x for x in w) else sorted({x[:2] for x in w if ":" in x})
+          for k,p in n.items(): print(k+"="+json.dumps([{"s":s,"p":f"{i}/{p}","k":x} for x in ([k]+(["acts"] if k=="clips" else [])) if x in w for i in range(p) for s in ids]))
           P
   stills:
     needs: plan
@@ -70,7 +71,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: sudo swapoff -a; sudo fallocate -l 16G /swp && sudo chmod 600 /swp && sudo mkswap /swp && sudo swapon /swp; sudo apt-get install -y -qq ffmpeg >/dev/null; pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q tiktoken diffusers "transformers<5" accelerate sentencepiece protobuf safetensors
-      - run: python plottwist/media/originals.py clips ${{ matrix.j.s }} ${{ matrix.j.p }}
+      - run: python plottwist/media/originals.py ${{ matrix.j.k }} ${{ matrix.j.s }} ${{ matrix.j.p }}
   cut:
     needs: plan
     if: needs.plan.outputs.cut != '[]'

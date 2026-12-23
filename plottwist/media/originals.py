@@ -146,25 +146,31 @@ def voice(s):
         f=f"vo/{id}.wav"; sf.write(f,w,m.sr,subtype="PCM_16"); out.append(f); tot.append(best[0]); log(id,x["who"],x["mood"],"err",round(best[0],2),"takes",take+1,round(len(w)/m.sr,1),"s in",round(time.time()-t),"s",("HEARD "+best[2]) if best[0]>.12 else "")
     log("MEAN",sum(tot)/len(tot)); pack(z,out)
 
+ACTS="hug hand tender push threat shout leave come give laugh comfort hush search call drink break".split()
+def takes(s,step):
+    """The clips to film in one step: the scenes, or what each actor does when the viewer acts instead of talking."""
+    if step=="clips": return [j[0] for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")]
+    only=[x[3:] for x in open("plottwist/media/originals.txt").read().split() if x in (s.n+":L",s.n+":V",s.n+":F")]; return [f"{k}_act_{a}" for a in ACTS for k in s.cast if not only or k in only]
+def still(k): return k.split("_")[0]+"_calm" if "_act_" in k else k
 def key(s,k):
     if k.startswith("shot"): return "place"
-    return "listen_"+k.split("_")[1]+("man" if s.cast[k[0]]["g"]=="m" else "woman")
+    return ("act_"+k.split("_")[2] if "_act_" in k else "listen_"+k.split("_")[1])+("man" if s.cast[k[0]]["g"]=="m" else "woman")
 def there(): return set(sh("gh","release","view",TAKES,"--json","assets","-q",".assets[].name").stdout.split())
-def clips(s):
+def clips(s,step="clips"):
     os.environ.setdefault("TRACE",""); argv=sys.argv; sys.argv=["g","1","x"]; import generate as g; from PIL import Image; sys.argv=argv
     # Every part starts at its own place in the list and carries on past its share, so fast servers help slow ones.
-    i,n=map(int,argv[3].split("/")); g.W,g.H=640,1056; names=[j[0] for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")]; q=i*len(names)//n; names=names[q:]+names[:q]; names.sort(key=lambda k:f"{s.n}:{k}" in open("plottwist/media/originals.txt").read().split())   # pictures being shot again right now come last
+    i,n=map(int,argv[3].split("/")); g.W,g.H=640,1056; names=takes(s,step); q=i*len(names)//n; names=names[q:]+names[:q]; names.sort(key=lambda k:f"{s.n}:{k}" in open("plottwist/media/originals.txt").read().split())   # pictures being shot again right now come last
     left=lambda a:[k for k in names if f"{CAST}{s.n}-clip-{k}.zip" not in a]
     if not left(there()): return log("nothing to do")
     get("plottwist-media","emb.pt"); c=g.Clips("emb.pt"); t=time.time()
     while names:=left(a:=there()):
-        k=next((k for k in names if f"{CAST}{s.n}-stills-{k}.zip" in a),None)
+        k=next((k for k in names if f"{CAST}{s.n}-stills-{still(k)}.zip" in a),None)
         if not k:
             if time.time()-t>5400: raise SystemExit("no stills")
             time.sleep(45); continue
-        unpack(f"{CAST}{s.n}-stills-{k}.zip","st"); t=time.time(); os.makedirs("cl",exist_ok=True)
-        im=Image.open(f"st/{k}.png").convert("RGB"); h=max(1056,round(im.height*640/im.width)); im=im.resize((640,h),Image.LANCZOS).crop((0,0,640,1056)); shot=k.startswith("shot")
-        c.make(im,key(s,k),int(s.n)*31+7,f"cl/{k}.mp4",int(os.environ.get("FRAMES","65")),crf=16,loop=not shot); log("clip",k,round(time.time()-t),"s"); pack(f"{CAST}{s.n}-clip-{k}.zip",[f"cl/{k}.mp4"])
+        unpack(f"{CAST}{s.n}-stills-{still(k)}.zip","st"); t=time.time(); os.makedirs("cl",exist_ok=True)
+        im=Image.open(f"st/{still(k)}.png").convert("RGB"); h=max(1056,round(im.height*640/im.width)); im=im.resize((640,h),Image.LANCZOS).crop((0,0,640,1056)); shot=k.startswith("shot") or "_act_" in k
+        c.make(im,key(s,k),int(s.n)*31+7,f"cl/{k}.mp4",81 if "_act_" in k else 65,crf=16,loop=not shot); log("clip",k,round(time.time()-t),"s"); pack(f"{CAST}{s.n}-clip-{k}.zip",[f"cl/{k}.mp4"])
 OW,OH=640,1040
 def mel(w):
     import numpy as np, librosa
@@ -255,4 +261,4 @@ def cut(s):
         json.dump(meta,open("out/boxes.json","w")); files.append("out/boxes.json"); Image.open("st/poster.png").convert("RGB").save("out/poster.webp",quality=86); files.append("out/poster.webp")
         with zipfile.ZipFile(f"o{s.n}.zip","w",zipfile.ZIP_STORED) as a: [a.write(f,os.path.basename(f)) for f in files]
         put(MEDIA,f"o{s.n}.zip")
-if __name__=="__main__": {"stills":stills,"voice":voice,"clips":clips,"cut":cut}[sys.argv[1]](Story(sys.argv[2]))
+if __name__=="__main__": {"stills":stills,"voice":voice,"clips":clips,"acts":lambda s:clips(s,"acts"),"cut":cut}[sys.argv[1]](Story(sys.argv[2]))
