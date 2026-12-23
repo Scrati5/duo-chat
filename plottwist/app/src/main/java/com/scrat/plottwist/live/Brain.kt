@@ -28,8 +28,8 @@ class Brain(private val ctx: Context, private val key: String?) : AutoCloseable 
             // Android fetches its own model once, in the background, and then every app can use it.
             if (s == FeatureStatus.DOWNLOADABLE) background.launch { runCatching { m.download().collect { } } }
         } catch (e: CancellationException) { throw e } catch (e: Throwable) { Log.i("PTTEST", "no phone model: $e") }
-        val f = Kit.file(ctx, Kit.Piece.MIND)
-        if (f.exists()) try {
+        val f = Kit.mind(ctx)?.let { Kit.file(ctx, it) }
+        if (f != null) try {
             val chip = runCatching { System.loadLibrary("OpenCL") }.isSuccess   // without it the engine starts, and then fails at the first answer
             engine = (if (chip) make(f, Backend.GPU())?.also { onGpu = true } else null) ?: make(f, Backend.CPU()); if (engine != null) source = "download"
         } catch (e: CancellationException) { throw e }
@@ -59,7 +59,7 @@ class Brain(private val ctx: Context, private val key: String?) : AutoCloseable 
             if (!onGpu) throw e
             // Some phones only find out while answering that their graphics chip cannot run the model.
             Log.i("PTTEST", "graphics chip refused: $e"); onGpu = false; runCatching { engine?.close() }
-            engine = make(Kit.file(ctx, Kit.Piece.MIND), Backend.CPU()); engine?.reply(prompt)
+            engine = make(Kit.file(ctx, Kit.mind(ctx)!!), Backend.CPU()); engine?.reply(prompt)
         }
         else -> null
     }

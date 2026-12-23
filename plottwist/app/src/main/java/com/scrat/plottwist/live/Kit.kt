@@ -19,6 +19,7 @@ object Kit {
         VOICE("pocket", "https://github.com/Scrati5/duo-chat/releases/download/plottwist-models/pocket.zip", 104),
         MOUTH("mouth.onnx", "https://github.com/Scrati5/duo-chat/releases/download/plottwist-models/mouth.onnx", 102),
         MIND("mind.litertlm", "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm", 2366),
+        BIG_MIND("bigmind.litertlm", "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm", 3491),
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -32,6 +33,13 @@ object Kit {
 
     fun file(c: Context, p: Piece) = File(File(c.filesDir, "kit"), p.file)
     fun has(c: Context, p: Piece) = file(c, p).exists()
+    /** The mind that is on this phone. */
+    fun mind(c: Context) = listOf(Piece.BIG_MIND, Piece.MIND).firstOrNull { has(c, it) }
+    /** The mind that suits this phone. The bigger one answers far better, and needs a phone with a lot of memory. */
+    fun bestMind(c: Context): Piece {
+        val m = android.app.ActivityManager.MemoryInfo(); c.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(m)
+        return if (m.totalMem > 9_500_000_000) Piece.BIG_MIND else Piece.MIND
+    }
     fun ready(c: Context) = has(c, Piece.VOICE) && has(c, Piece.MOUTH)
 
     fun start(c: Context, pieces: List<Piece>) {

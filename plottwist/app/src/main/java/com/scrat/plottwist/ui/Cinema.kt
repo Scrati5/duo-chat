@@ -116,7 +116,7 @@ fun CinemaScreen(route: Route.Cinema, back: () -> Unit) {
             var done = false
             if (live() && said != null) {
                 beat = Beat.THINKING
-                val r = Lines.read(brain.ask(Lines.prompt(o, ep, w, mood, j, said, filmed)), said)
+                val r = Lines.read(brain.ask(Lines.prompt(o, w, mood, j, said)), said)
                 if (r != null && sayLive(w, if (r.feeling == Original.Kind.WARM) "warm" else look, r.text)) {
                     remember(o.name(w), r.text); j = j.copy(trust = j.trust + when (r.feeling) { Original.Kind.WARM -> 1; Original.Kind.COLD -> -1; else -> 0 }); done = true
                 }

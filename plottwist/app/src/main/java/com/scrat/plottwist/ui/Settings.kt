@@ -83,13 +83,14 @@ private fun Toggle(title: String, sub: String?, on: Boolean, set: (Boolean) -> U
 /** Phones with Google's built-in model need nothing here. Others can download one. */
 @Composable
 private fun MindCard() {
-    val ctx = LocalContext.current; val p by Kit.progress.collectAsState(); val has = remember(p) { Kit.has(ctx, Kit.Piece.MIND) }; var phone by remember { mutableStateOf<Boolean?>(null) }
+    val ctx = LocalContext.current; val p by Kit.progress.collectAsState(); val mine = remember(p) { Kit.mind(ctx) }; val best = remember { Kit.bestMind(ctx) }; val has = mine != null; var phone by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(Unit) { val b = Brain(ctx, null); b.open(); phone = b.source == "phone"; b.close() }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("How the cast thinks", fontWeight = FontWeight.Bold, fontSize = 18.sp)
         Note(when { phone == null -> "Checking this phone"; phone == true -> "This phone has its own AI, so characters can answer anything you say, offline and free."; has -> "The downloaded AI answers for the characters, offline and free."
-            else -> "This phone's own AI is not available right now. Without one, characters answer with the reactions that were filmed for each scene. A free Gemini key below also works, or this one-time ${"%.1f".format(Kit.Piece.MIND.mb / 1024f)} GB download." })
-        if (phone == false && !has && p == null) OutlinedButton({ Kit.start(ctx, listOf(Kit.Piece.MIND)) }, shape = RoundedCornerShape(14.dp)) { Text("Download the AI") }
-        if (has && p == null) TextButton({ Kit.file(ctx, Kit.Piece.MIND).delete(); Kit.start(ctx, emptyList()) }) { Text("Remove the download") }
+            else -> "This phone's own AI is not available right now. Without one, characters answer with the reactions that were filmed for each scene. A free Gemini key below also works, or this one-time ${"%.1f".format(best.mb / 1024f)} GB download." })
+        if (phone == false && !has && p == null) OutlinedButton({ Kit.start(ctx, listOf(best)) }, shape = RoundedCornerShape(14.dp)) { Text("Download the AI") }
+        if (phone == false && mine == Kit.Piece.MIND && best != mine && p == null) OutlinedButton({ Kit.start(ctx, listOf(best)) }, shape = RoundedCornerShape(14.dp)) { Text("Get the smarter AI (${"%.1f".format(best.mb / 1024f)} GB)") }
+        if (has && p == null) TextButton({ mine?.let { Kit.file(ctx, it).delete() }; Kit.start(ctx, emptyList()) }) { Text("Remove the download") }
     }
 }
