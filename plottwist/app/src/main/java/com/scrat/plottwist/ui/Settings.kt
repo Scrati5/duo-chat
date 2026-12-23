@@ -61,7 +61,7 @@ fun SettingsScreen() {
 
 @Composable
 private fun LiveVideo(s: Settings) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Toggle("Film my choices live", "New video of exactly what you typed, with the characters speaking. Google charges your account for this, and the key needs billing turned on.", s.liveVideo) { v -> Repo.settings { it.copy(liveVideo = v) } }
+    Toggle("Film my choices live (paid extra)", "Everything else in the app is free. This makes new video of exactly what you typed, with the characters speaking. Google charges your account for this, and the key needs billing turned on.", s.liveVideo) { v -> Repo.settings { it.copy(liveVideo = v) } }
     if (s.liveVideo) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!s.hd, { Repo.settings { it.copy(hd = false) } }, { Text("360p, cheaper") }); FilterChip(s.hd, { Repo.settings { it.copy(hd = true) } }, { Text("720p") })
