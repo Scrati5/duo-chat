@@ -33,6 +33,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo swapoff -a; sudo fallocate -l 16G /swp && sudo chmod 600 /swp && sudo mkswap /swp && sudo swapon /swp
+      - run: sudo swapoff -a; sudo fallocate -l 16G /swp && sudo chmod 600 /swp && sudo mkswap /swp && sudo swapon /swp; sudo apt-get install -y -qq ffmpeg >/dev/null
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q diffusers "transformers<5" accelerate sentencepiece protobuf safetensors
       - run: python plottwist/media/generate.py "${{ matrix.ids }}" "${{ needs.plan.outputs.mode }}"

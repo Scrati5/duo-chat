@@ -7,22 +7,26 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", TRACE: "1" }
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { steps: ["8", "5"] }
+    env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GH_REPO: "${{ github.repository }}", TRACE: "1", N: "${{ matrix.steps }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo swapoff -a; sudo fallocate -l 20G /swp && sudo chmod 600 /swp && sudo mkswap /swp && sudo swapon /swp; free -g; df -h /; lscpu | grep -E "Model name|amx|avx512" | cut -c1-200
-      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q tiktoken diffusers "transformers<5" accelerate sentencepiece protobuf safetensors
+      - run: sudo swapoff -a; sudo fallocate -l 16G /swp && sudo chmod 600 /swp && sudo mkswap /swp && sudo swapon /swp; sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q diffusers "transformers<5" accelerate sentencepiece protobuf safetensors
       - run: |
-          cd plottwist/media; gh release download plottwist-probe -p 'dream*.jpg' -p emb.pt
-          (while sleep 60; do gh release upload plottwist-probe log2.txt --clobber; done) &
-          (lscpu | grep Model; timeout 1800 python -u -c "
-          import sys; sys.argv=['x','1']
+          cd plottwist/media; gh release download plottwist-probe -p emb.pt; gh release download plottwist-media -p 57.zip -p 122.zip; unzip -qo 57.zip -d 57; unzip -qo 122.zip -d 122
+          (lscpu | grep Model; python -u -c "
+          import sys,os; sys.argv=['x','1']
           import generate as g
           from PIL import Image
+          g.W,g.H=384,640
+          if os.environ['N']=='5': g.STEPS=[1.0,.975,.9094,.725,.4219]
           c=g.Clips('emb.pt')
-          for i,k in enumerate(['herowoman','villainman','two']): 
-              im=Image.open(f'dream{i}.jpg').convert('RGB').crop((32,0,480,768)); c.make(im,k,i,f'clip{i}.mp4'); g.subprocess.run(['gh','release','upload','plottwist-probe',f'clip{i}.mp4','--clobber'])" 2>&1; free -g) 2>&1 | tee log2.txt
-          gh release upload plottwist-probe log2.txt --clobber
+          for i,(n,k,m) in enumerate([(57,'hero','herowoman'),(122,'love','loveman'),(57,'two','two')]):
+              o='s'+os.environ['N']+f'_{i}.mp4'; c.make(Image.open(f'{n}/{k}.webp').convert('RGB'),m,i,o,41); g.upload('plottwist-probe',o)" 2>&1) | tee plog$N.txt
+          gh release upload plottwist-probe plog$N.txt --clobber
