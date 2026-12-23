@@ -1,0 +1,22 @@
+name: Plot Twist face models
+# Fetches the free models that move a whole face with a voice, so that originals.py can use them.
+on:
+  push:
+    paths: ["plottwist/media/face.txt"]
+permissions: {contents: write}
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
+    steps:
+      - run: |
+          pip install -q -U "huggingface_hub[cli]"
+          python - <<'P'
+          from huggingface_hub import snapshot_download
+          snapshot_download("kingfang008/BonFrame-JoyVASA-ONNX",local_dir="joy")
+          snapshot_download("warmshao/FasterLivePortrait",local_dir="lp",allow_patterns=["liveportrait_onnx/*.onnx","*.md"],ignore_patterns=["*animal*"])
+          P
+          for r in warmshao/FasterLivePortrait jdh-algo/JoyVASA; do git clone -q --depth 1 https://github.com/$r src/$(basename $r) && rm -rf src/$(basename $r)/.git src/$(basename $r)/assets/examples/driving; done
+          find src -size +6M -delete; find joy lp -type f -exec ls -l {} +; cat joy/*.json | head -c 6000
+          tar czf face-src.tgz src; tar cf face-joy.tar joy; tar cf face-lp.tar lp; ls -l face-*
+          gh release upload plottwist-models face-src.tgz face-joy.tar face-lp.tar --clobber
