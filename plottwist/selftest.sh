@@ -13,6 +13,14 @@ go player --ei show 41 --es typed "slap\ him\ and\ grab\ the\ letter"; sleep 7; 
 for i in $(seq 1 60); do adb logcat -d | grep -qE "playing the filmed scene|film (limit reached|failed) on https://lightricks" && break; sleep 2; done; for t in 2 3 4 5; do snap 2$t-typed; sleep 1; done
 adb logcat -d | grep -q "playing the filmed scene" || echo "::warning::the typed scene was not filmed in this run"
 go choice --ei show 7; sleep 8; snap 30-choice
+# The originals: a filmed episode, then a question that is answered live with the on-device voice, mouth and a small stand-in model.
+has() { adb logcat -d | grep -q "$1"; }
+O=1; go cinema --ei show $O --ez kit true; for t in 1 2 3 4 5 6; do sleep 5; snap 4$t-film; done
+for i in $(seq 1 60); do has "kit MOUTH ready" && break; sleep 5; done
+curl -sL -o mind.litertlm "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm"; ls -la mind.litertlm
+adb root; sleep 4; adb push mind.litertlm /data/local/tmp/ >/dev/null; U=$(adb shell stat -c %u /data/data/$P/files); adb shell "mv /data/local/tmp/mind.litertlm /data/data/$P/files/kit/ && chown $U:$U /data/data/$P/files/kit/mind.litertlm && restorecon /data/data/$P/files/kit/mind.litertlm"
+go cinema --ei show $O --ez ask true --es say "Are\ you\ afraid\ of\ him?"; for i in $(seq 1 90); do has "live line ready" && break; has "live failed" && break; sleep 2; [ $i = 6 ] && snap 47-asking; done; for t in 1 2 3 4 5; do snap 5$t-live; done; sleep 6
+go original --ei show $O; sleep 5; snap 56-original
 W=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1); X=${W%x*}; Y=${W#*x}
 go detail --ei show 81; sleep 6; snap 31-detail
 go create; sleep 5; snap 32-create
@@ -25,4 +33,6 @@ adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in $P" | tail -40 | tee fatal.
 adb shell pidof $P || { echo "::error::app died"; exit 1; }
 grep -q "finished -> CHOICE" selftest.txt || { echo "::error::an episode never played to its decision"; exit 1; }
 grep -q "typed 'slap him and grab the letter' -> episode 2" selftest.txt || { echo "::error::typed line did not move the story"; exit 1; }
+grep -q "original 01 episode 1 mind" selftest.txt || { echo "::error::the original did not open"; exit 1; }
+grep -q "live line played" selftest.txt || { echo "::error::no live answer was filmed"; exit 1; }
 ! grep -q "FATAL EXCEPTION" fatal.txt

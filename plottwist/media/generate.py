@@ -41,10 +41,10 @@ MOTION={
  "two_soft":"The two people close their eyes and share a gentle kiss, light flickering. Slow cinematic push-in, realistic motion."}
 # For the originals: the actor looks straight at the viewer. The mouth is replaced later, to match the recorded line.
 MOTION.update({
- "listen_calm":"The {x} looks straight into the camera and listens closely, lips closed, blinking, small natural head movements. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
- "listen_warm":"The {x} looks straight into the camera and listens with a warm smile, lips closed, eyes bright, blinking, tilting the head a little. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
- "listen_dark":"The {x} stares straight into the camera with cold intensity, lips closed, brow low, leaning slowly closer. Slow cinematic push-in, dramatic light, realistic motion, shallow depth of field.",
- "listen_sad":"The {x} looks straight into the camera with wet eyes, lips closed, taking an unsteady breath, blinking slowly. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
+ "listen_calm":"The {x} keeps looking straight into the camera and listens closely, head facing forward, eyes fixed on the viewer, lips closed, a natural blink, small breaths, a tiny nod. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
+ "listen_warm":"The {x} keeps looking straight into the camera with a warm smile, head facing forward, eyes fixed on the viewer, lips closed, a natural blink, tilting the head a little. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
+ "listen_dark":"The {x} keeps staring straight into the camera with cold intensity, head facing forward, eyes fixed on the viewer, lips closed, a slow blink, leaning slightly closer. Slow cinematic push-in, dramatic light, realistic motion, shallow depth of field.",
+ "listen_sad":"The {x} keeps looking straight into the camera with wet eyes, head facing forward, eyes fixed on the viewer, lips closed, blinking slowly, an unsteady breath. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
  "place":"Slow cinematic dolly forward into the scene, light, air and people moving gently and naturally, realistic motion, film grain.",
  "pair":"The two people talk quietly to each other, small natural head movements, breathing, light moving over them. Slow cinematic orbit, realistic motion."})
 def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)

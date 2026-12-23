@@ -43,8 +43,11 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
         val boxes = Reels.faces(ctx, o, who, look); val n = boxes.size / 2 + 1; val m = MediaMetadataRetriever()
         try {
             m.setDataSource(Reels.listening(ctx, o, who, look).path)
-            val f = if (Build.VERSION.SDK_INT >= 28) m.getFramesAtIndex(0, n).map { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it } else listOfNotNull(m.getFrameAtTime(0))
-            return Take(f, boxes.take(f.size)).also { take = it; takeKey = "$who$look" }
+            // A few pictures at a time, made a little smaller, so that a whole take fits in memory.
+            val f = ArrayList<Bitmap>(); var k = 1f
+            fun add(b: Bitmap) { k = WIDE.toFloat() / b.width; f += Bitmap.createScaledBitmap(b, WIDE, (b.height * k).toInt(), true).let { if (it.config == Bitmap.Config.ARGB_8888) it else it.copy(Bitmap.Config.ARGB_8888, false) } }
+            if (Build.VERSION.SDK_INT >= 28) for (at in 0 until n step 8) m.getFramesAtIndex(at, minOf(8, n - at)).forEach { add(it) } else m.getFrameAtTime(0)?.let { add(it) }
+            return Take(f, boxes.take(f.size).map { Rect((it.left * k).toInt(), (it.top * k).toInt(), (it.right * k).toInt(), (it.bottom * k).toInt()) }).also { take = it; takeKey = "$who$look" }
         } finally { m.release() }
     }
 
@@ -88,5 +91,5 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
 
     fun clear() { picture = null }
     override fun close() { speech?.close(); mouth?.close(); speech = null; mouth = null; take = null; picture = null }
-    companion object { const val FPS = 24 }
+    companion object { const val FPS = 24; private const val WIDE = 512 }
 }

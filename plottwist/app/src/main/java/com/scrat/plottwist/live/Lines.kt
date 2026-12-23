@@ -37,7 +37,7 @@ Which numbered way forward is closest to what the viewer wants? Answer with the 
 
     /** Cleans up what a model wrote so that only words that can be spoken are left. */
     fun read(raw: String?, said: String): Reply? {
-        var t = (raw ?: return null).replace(Regex("<[^>]*>"), " ").replace(Regex("\\*[^*]*\\*|\\([^)]*\\)|\\[[^]]*]"), " ").replace('’', '\'').replace(Regex("[\"“”*_#]"), "").replace(Regex("\\s+"), " ").trim()
+        var t = (raw ?: return null).replace(Regex("(?s)<think>.*?(</think>|$)"), " ").replace(Regex("<[^>]*>"), " ").replace(Regex("\\*[^*]*\\*|\\([^)]*\\)|\\[[^]]*]"), " ").replace('’', '\'').replace(Regex("[\"“”*_#]"), "").replace(Regex("\\s+"), " ").trim()
         val f = Regex("^(WARM|COLD|OTHER)\\b[\\s:.-]*", RegexOption.IGNORE_CASE).find(t)
         val feel = when (f?.groupValues?.get(1)?.uppercase()) { "WARM" -> Original.Kind.WARM; "COLD" -> Original.Kind.COLD; "OTHER" -> Original.Kind.OTHER; else -> Tone.of(said) }
         if (f != null) t = t.substring(f.range.last + 1)

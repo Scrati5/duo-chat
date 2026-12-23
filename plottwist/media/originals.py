@@ -143,13 +143,13 @@ def key(s,k):
     return "listen_"+k.split("_")[1]+("man" if s.cast[k[0]]["g"]=="m" else "woman")
 def clips(s):
     os.environ.setdefault("TRACE",""); argv=sys.argv; sys.argv=["g","1","x"]; import generate as g; from PIL import Image; sys.argv=argv
-    g.W,g.H=512,832; unpack(f"{s.n}-stills-*.zip","st"); unpack(f"{s.n}-clip-*.zip","cl"); todo=[k for k,_,_ in mine([j for j in jobs(s) if j[0]!="poster"]) if not os.path.exists(f"cl/{k}.mp4")]
+    g.W,g.H=640,1056; unpack(f"{s.n}-stills-*.zip","st"); unpack(f"{s.n}-clip-*.zip","cl"); todo=[k for k,_,_ in mine([j for j in jobs(s) if j[0]!="poster"]) if not os.path.exists(f"cl/{k}.mp4")]
     if not todo: return log("nothing to do")
     get("plottwist-media","emb.pt"); c=g.Clips("emb.pt")
     for k in todo:
-        im=Image.open(f"st/{k}.png").convert("RGB"); h=int(im.height*512/im.width); im=im.resize((512,h),Image.LANCZOS).crop((0,0,512,832)); shot=k.startswith("shot")
-        c.make(im,key(s,k),int(s.n)*31+7,f"cl/{k}.mp4",int(os.environ.get("FRAMES","57")),crf=16,loop=not shot); pack(f"{s.n}-clip-{k}.zip",[f"cl/{k}.mp4"])
-OW,OH=576,936
+        im=Image.open(f"st/{k}.png").convert("RGB"); h=max(1056,round(im.height*640/im.width)); im=im.resize((640,h),Image.LANCZOS).crop((0,0,640,1056)); shot=k.startswith("shot")
+        c.make(im,key(s,k),int(s.n)*31+7,f"cl/{k}.mp4",int(os.environ.get("FRAMES","65")),crf=16,loop=not shot); pack(f"{s.n}-clip-{k}.zip",[f"cl/{k}.mp4"])
+OW,OH=640,1040
 def mel(w):
     import numpy as np, librosa
     w=np.append(w[0],w[1:]-.97*w[:-1]); S=np.abs(librosa.stft(w,n_fft=800,hop_length=200,win_length=800,pad_mode="constant"))
