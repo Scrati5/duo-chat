@@ -51,7 +51,7 @@ class Voices(private val ctx: Context) {
         if (key != null || !Kit.has(ctx, Kit.Piece.VOICE)) return ready(show, shots, key).map { CompletableDeferred(it) }
         acting?.cancelAndJoin(); val out = shots.map { CompletableDeferred<File?>() }
         acting = actors.launch {
-            shots.forEachIndexed { i, s -> out[i].complete(try { act(show, s) } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.i("PTTEST", "acted voice: $e"); null } ?: ready(show, listOf(s), null)[0]) }
+            shots.forEachIndexed { i, s -> out[i].complete(try { act(show, s) } catch (e: CancellationException) { throw e } catch (e: Throwable) { Log.i("PTTEST", "acted voice: $e"); null } ?: ready(show, listOf(s), null)[0]) }
         }.also { j -> j.invokeOnCompletion { out.forEach { it.complete(null) } } }
         out.take(2).awaitAll(); return out
     }

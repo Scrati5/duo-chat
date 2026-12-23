@@ -9,23 +9,27 @@ data class Reply(val text: String, val feeling: Original.Kind)
 
 /** The words that go to the model, and what comes back. */
 object Lines {
+    private fun who(o: Original, c: Char) = o.knows[c]?.let { " Who you are, and what you keep to yourself: $it" } ?: ""
+
     fun prompt(o: Original, ep: Original.Part, who: Char, mood: String, j: Journey, said: String): String {
         val me = o.cast.getValue(who)
-        return """You are ${me.name} in "${o.title}", a filmed drama. Story: ${o.logline}
-Other characters: ${o.cast.filterKeys { it != who }.values.joinToString { it.name }}. You are talking face to face with ${o.you}. You call them "you" and never a name.
+        return """You are ${me.name} in "${o.title}", a filmed drama.${who(o, who)}
+You are talking face to face with ${o.you}. This is how the story was told to them, so there "you" means them: ${o.logline}
+Other characters: ${o.cast.filterKeys { it != who }.values.joinToString { it.name }}. You call the person in front of you "you" and never a name.
 What has just happened, oldest first:
 ${j.said.takeLast(16).joinToString("\n")}
 Your mood: $mood. The scene must soon reach this decision: ${ep.question}
 They now say to you: "${said.take(300)}"
-Answer as ${me.name}, out loud, in one or two short natural spoken sentences, 30 words at most. React to exactly what they said, and answer a question if they asked one. Stay in the scene and in character, invent nothing that ends the story, and do not decide for them. Keep it suitable for age 13.
+Answer as ${me.name}, out loud, in one or two short natural spoken sentences, 30 words at most. React to exactly what they said, and answer a question if they asked one. Stay in the scene and in character. If they come close to your secret, hint at it or dodge like a person would, but do not tell it. If they talk about something that has nothing to do with the scene, answer briefly in character and pull them back. Do not end the story or decide for them. Keep it suitable for age 13.
 Start with one word for how their words made you feel, WARM, COLD or OTHER, then a colon, then only the words you speak."""
     }
 
     fun bridge(o: Original, ep: Original.Part, who: Char, j: Journey, said: String, next: String) =
-        """You are ${o.cast.getValue(who).name} in "${o.title}", a filmed drama. Story: ${o.logline}
+        """You are ${o.cast.getValue(who).name} in "${o.title}", a filmed drama.${who(o, who)}
+This is how the story was told to ${o.you}, the person you are with: ${o.logline}
 What has just happened, oldest first:
 ${j.said.takeLast(12).joinToString("\n")}
-The person you are with, ${o.you}, now does or says: "${said.take(300)}"
+The person you are with now does or says: "${said.take(300)}"
 React in character in one or two short spoken sentences, 30 words at most, in a way that leads into what happens next: $next
 Keep it suitable for age 13. Start with WARM, COLD or OTHER, then a colon, then only the words you speak."""
 

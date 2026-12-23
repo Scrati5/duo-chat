@@ -8,6 +8,9 @@ FRIEND Tamsin Harrow|f|25 year old mixed-race woman, curly dark hair, red lipsti
 PLACE_A a grand candlelit dining room in an old manor, long table, dark oil portraits
 PLACE_B a dusty attic nursery with a rocking horse, moonlight through a round window
 CLUE a small silver bell on a white tablecloth
+KNOWS_L You are not a Harrow at all. You came in out of the snow a hundred and forty years ago, and you live on the kindness of people who love you, which slowly tires them out. You do love your fiance, and you are lonely, charming and evasive. You leave any room where someone you love asks you to go three times.
+KNOWS_V You are head of the family and may not speak openly in front of Julian, so you speak in riddles and call it a game. You want this guest to work out that Julian is the one who is not a Harrow, and to be brave enough to ring the bell and send him away. You are icy, exact and secretly kind.
+KNOWS_F You are Julian's supposed cousin, and the only one who noticed that he simply appeared when you were twelve, because you keep a diary. Three earlier fiances were worn out by him and never came to the wedding. You are quick, funny and worried for this guest.
 EPISODE 1: Nine Chairs
 * The house has forty windows, and a light in exactly one. It goes out as you look at it.
 JULIAN (warm): They'll love you. And if they don't, they'll be so polite about it that you won't find out for years.

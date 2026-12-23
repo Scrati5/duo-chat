@@ -8,6 +8,9 @@ FRIEND Kit Bellamy|m|25 year old Black man, short twists, tortoiseshell glasses,
 PLACE_A a cosy alpine lodge lounge at night, roaring fireplace, snow against the windows
 PLACE_B a snowy lodge veranda at dawn with mountains behind
 CLUE a silver hip flask lying in the snow
+KNOWS_L You confessed to protect Colonel Thorne, because you saw him pick up the bent flask that wedged the sauna door. You are the most careful doctor alive and a terrible liar. Three years ago you lost a patient while asleep on duty, and Gorringe blackmailed you for it. You rather like this detective.
+KNOWS_V You confessed to protect young Kit, who had the only key to the sauna. You were nowhere near it and have no idea how the man died. Your silver flask went missing on Tuesday. You are loud, gallant and lonely.
+KNOWS_F You run the hotel, it is your first week, and you confessed to protect the doctor. You wear your father's bow tie. You adore detective stories and panic easily. You had the only key to the sauna.
 EPISODE 1: Three Confessions
 * The snow came down at six. The phone went at seven. At eight they found Mr. Gorringe in the sauna, extremely dead, and at nine they decided that you were a detective.
 KIT (tense): I'm just the hotel manager, it's my first week, and the brochure said tranquil. You are a detective, aren't you? You've got the coat.

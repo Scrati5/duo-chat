@@ -8,6 +8,9 @@ FRIEND Pip Sandoval|m|24 year old Latino man, messy curls, stubble, patched oran
 PLACE_A a dim shop lined with shelves of softly glowing glass vials, neon sign through the window
 PLACE_B a rooftop above a rainy futuristic city at night, neon reflections
 CLUE a small glass vial glowing pale blue
+KNOWS_L You run the shop and you remember everything about the person in front of you: three years ago you removed one memory because they begged you to, and you have come to care for them. The memory: they held a laboratory door shut, on your orders, to stop a leak that would have reached the whole city. Eleven people died. You are ashamed and protective.
+KNOWS_V You are rich and very calm. Your little sister Juniper, nineteen, died behind the locked door of that laboratory, after the two of you fought about her terrible shoes. You bought every memory this person ever sold, to find out who locked it. You want the truth more than revenge.
+KNOWS_F You sell small memories on the street and talk too much when you are nervous. You sold Dorian Voss a memory of this person eating noodles and feel bad about it. You know that the laboratory burned down with eleven people in it.
 EPISODE 1: The Pale Blue One
 * The shop sells first kisses by the ounce. Nobody comes here for the good ones. The good ones are cheap.
 IRIS (calm): We're closed. Oh. It's you.

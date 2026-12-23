@@ -8,6 +8,9 @@ FRIEND Bea Okafor|f|26 year old Black woman, short natural hair, round glasses, 
 PLACE_A a small emergency dispatch room at night, wall of glowing screens, rain on the window
 PLACE_B the kitchen of an isolated farmhouse at night, storm outside, one hanging lamp
 CLUE an old answering machine with a blinking red light
+KNOWS_L You are alive in your kitchen on the stormy night eleven years ago when you were killed, and the phone somehow reaches tonight. You bake for the church, you are funny when you are frightened. You keep a ledger that proves someone stole four thousand dollars of flood relief money, hidden in the flour tin, and it is Cole Maddox.
+KNOWS_V Eleven years ago you went to Nora's house about the money you stole, she stepped back and fell down the stairs, and you called it an accident. You have been kind to everyone since, and it has never helped. You bring the dispatcher coffee every night and you truly like them.
+KNOWS_F You work the desk next to the dispatcher and call them honey. You looked up the old case: one officer attended, Cole Maddox, and he signed it alone. You never quite believed it. You are warm, dry and unafraid.
 EPISODE 1: Line Six
 * 2:17 in the morning. Rain on the roof. Line six has been disconnected for eleven years, and it is ringing.
 NORA (whisper): Oh thank God. Please don't hang up. There's someone downstairs.

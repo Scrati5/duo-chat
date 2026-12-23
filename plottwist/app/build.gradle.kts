@@ -43,8 +43,6 @@ android {
     }
     // One file for phones, and one for the test emulator. The phone file is the one that gets published.
     splits { abi { isEnable = true; reset(); include("arm64-v8a", "x86_64"); isUniversalApk = false } }
-    // The voice engine and the mouth engine share one runtime.
-    packaging { jniLibs { pickFirsts += "**/libonnxruntime.so"; excludes += setOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so") } }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -57,11 +55,11 @@ android {
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
-/** The voice engine is only published on GitHub. */
-val voiceEngine = layout.projectDirectory.file("libs/sherpa-onnx.aar").asFile
+/** The voice engine is only published on GitHub. This build has its runtime inside, so that it cannot clash with the one that the mouth engine loads. */
+val voiceEngine = layout.projectDirectory.file("libs/sherpa-onnx-static.aar").asFile
 if (!voiceEngine.exists()) {
     voiceEngine.parentFile.mkdirs()
-    uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar").toURL().openStream().use { i -> voiceEngine.outputStream().use { i.copyTo(it) } }
+    uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-static-link-onnxruntime-2.0.3.aar").toURL().openStream().use { i -> voiceEngine.outputStream().use { i.copyTo(it) } }
 }
 
 dependencies {
@@ -77,7 +75,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
-    implementation(files("libs/sherpa-onnx.aar"))
+    implementation(files("libs/sherpa-onnx-static.aar"))
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")

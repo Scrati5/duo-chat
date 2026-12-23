@@ -100,7 +100,7 @@ fun CinemaScreen(route: Route.Cinema, back: () -> Unit) {
             scope.launch { for (p in parts) { caption = p; delay(ms * p.length / all) } }
         }
         Log.i("PTTEST", "live answer: $text"); true
-    } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.i("PTTEST", "live failed", e); false } finally { talk.clear() }
+    } catch (e: CancellationException) { throw e } catch (e: Throwable) { Log.i("PTTEST", "live failed", e); false } finally { talk.clear() }
 
     /** The viewer talks with a character until they fall silent. [filmed] are the ready-made reactions. */
     suspend fun converse(w: Char, mood: String, filmed: List<Original.Line>, film: suspend (List<Original.Line>) -> Unit) {

@@ -4,6 +4,8 @@ package com.scrat.plottwist.data
 data class Original(
     val id: String, val title: String, val genre: Genre, val logline: String, val you: String,
     val cast: Map<Char, Person>, val episodes: Map<Int, Part>, private val calls: Map<Char, String>,
+    /** What each character knows and is like. Only the live conversation reads it. */
+    val knows: Map<Char, String> = emptyMap(),
 ) {
     class Part(val n: Int, val title: String, val lines: List<Line>, val question: String, val choices: List<Pair<String, Int>>, val ending: String?)
 
@@ -45,7 +47,7 @@ data class Original(
                 }
             }
             close(null)
-            return Original(id, head.getValue("TITLE"), Genre.of(head["GENRE"] ?: ""), head["LOGLINE"] ?: "", head["YOU"] ?: "you", cast, eps, calls)
+            return Original(id, head.getValue("TITLE"), Genre.of(head["GENRE"] ?: ""), head["LOGLINE"] ?: "", head["YOU"] ?: "you", cast, eps, calls, cast.keys.mapNotNull { k -> head["KNOWS_$k"]?.let { k to it } }.toMap())
         }
     }
 }
