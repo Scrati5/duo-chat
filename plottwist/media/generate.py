@@ -41,11 +41,11 @@ MOTION={
  "two_soft":"The two people close their eyes and share a gentle kiss, light flickering. Slow cinematic push-in, realistic motion."}
 # For the originals: the actor looks straight at the viewer. The mouth is replaced later, to match the recorded line.
 MOTION.update({
- "talk_calm":"The {x} looks straight into the camera and talks quietly in conversation, blinking, small natural head movements. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
- "talk_warm":"The {x} looks straight into the camera and talks with a warm smile, eyes bright, tilting the head a little. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
- "talk_dark":"The {x} looks straight into the camera and talks with cold intensity, brow low, leaning slowly closer. Slow cinematic push-in, dramatic light, realistic motion, shallow depth of field.",
- "talk_sad":"The {x} looks straight into the camera and talks with wet eyes, taking an unsteady breath, blinking slowly. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
- "place":"Slow cinematic dolly forward into the scene, nobody is there, light and air moving gently, realistic motion, film grain.",
+ "listen_calm":"The {x} looks straight into the camera and listens closely, lips closed, blinking, small natural head movements. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
+ "listen_warm":"The {x} looks straight into the camera and listens with a warm smile, lips closed, eyes bright, blinking, tilting the head a little. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
+ "listen_dark":"The {x} stares straight into the camera with cold intensity, lips closed, brow low, leaning slowly closer. Slow cinematic push-in, dramatic light, realistic motion, shallow depth of field.",
+ "listen_sad":"The {x} looks straight into the camera with wet eyes, lips closed, taking an unsteady breath, blinking slowly. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
+ "place":"Slow cinematic dolly forward into the scene, light, air and people moving gently and naturally, realistic motion, film grain.",
  "pair":"The two people talk quietly to each other, small natural head movements, breathing, light moving over them. Slow cinematic orbit, realistic motion."})
 def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)
 def embed(path):
@@ -84,13 +84,13 @@ class Clips:
         s.vae=AutoencoderKLLTXVideo.from_single_file(f,config=cfg,subfolder="vae",torch_dtype=DT); gc.collect(); log("vae",s.vae.config.timestep_conditioning)
         s.pipe=LTXImageToVideoPipeline(scheduler=Distilled.from_pretrained(cfg,subfolder="scheduler"),vae=s.vae,text_encoder=None,tokenizer=None,transformer=tr)
         s.pipe.tokenizer_max_length=128; s.pipe.set_progress_bar_config(disable=True)
-    def make(s,im,key,seed,out,frames=57):
+    def make(s,im,key,seed,out,frames=57,crf=25,loop=True):
         pe,pm=s.emb[key]; t=time.time()
         with torch.inference_mode():
             v=s.pipe(image=im,prompt_embeds=pe,prompt_attention_mask=pm,width=W,height=H,num_frames=frames,frame_rate=24,num_inference_steps=len(STEPS),
                 guidance_scale=1.0,decode_timestep=0.05,decode_noise_scale=0.025,generator=torch.manual_seed(seed),output_type="np",callback_on_step_end=lambda p,i,ts,k:(log("step",i),k)[1] if os.environ.get("TRACE") else k).frames[0]; log("decoded")
-        a=(v*255).clip(0,255).astype("uint8"); a=__import__("numpy").concatenate([a,a[-2:0:-1]])   # there and back, so it loops without a jump
-        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","24","-i","-","-c:v","libx264","-profile:v","main","-preset","slow","-crf","25","-pix_fmt","yuv420p","-movflags","+faststart",out],input=a.tobytes(),check=True)
+        a=(v*255).clip(0,255).astype("uint8"); a=__import__("numpy").concatenate([a,a[-2:0:-1]]) if loop else a   # there and back, so it loops without a jump
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","24","-i","-","-c:v","libx264","-profile:v","main","-preset","slow","-crf",str(crf),"-pix_fmt","yuv420p","-movflags","+faststart",out],input=a.tobytes(),check=True)
         log("clip",out,round(time.time()-t),"s",os.path.getsize(out)//1024,"KB")
 STILLS=("hero","love","villain","two","a","b","clue"); CLIPS=("hero","love","villain","two"); MOODS=("hero_hit","two_soft","villain_hit","love_soft","hero_sad","love_hit","hero_soft")
 def gh(*a): return subprocess.run(["gh","release",*a],capture_output=True,text=True)

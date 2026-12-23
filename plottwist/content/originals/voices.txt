@@ -1,0 +1,13 @@
+# story | narrator | L | V | F   (reference recordings in voices.tgz)
+01|vctk__p360_023|vctk__p341_023|voice-zero__bill_boerst|vctk__p294_023
+02|voice-zero__stuart_bell|vctk__p229_023|voice-zero__peter_yearsley|vctk__p256_023
+03|vctk__p333_023|vctk__p301_023|vctk__p347_023|vctk__p311_023
+04|voice-zero__peter_yearsley|vctk__p226_023|voice-zero__caro_davy|vctk__p267_023
+05|vctk__p345_023|vctk__p318_023|vctk__p316_023|vctk__p334_023
+06|alba-mackenna__a-moment-by|vctk__p363_023|vctk__p237_023|alba-mackenna__merchant
+07|vctk__p311_023|vctk__p299_023|vctk__p278_023|voice-zero__bill_boerst
+08|vctk__p364_023|vctk__p245_023|vctk__p262_023|vctk__p283_023
+09|vctk__p330_023|vctk__p302_023|vctk__p254_023|vctk__p294_023
+10|vctk__p360_023|vctk__p306_023|vctk__p345_023|vctk__p334_023
+11|alba-mackenna__casual|vctk__p287_023|vctk__p231_023|vctk__p361_023
+12|voice-zero__stuart_bell|vctk__p333_023|voice-zero__peter_yearsley|vctk__p258_023
