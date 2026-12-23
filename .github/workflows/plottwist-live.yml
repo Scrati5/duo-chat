@@ -6,11 +6,22 @@ permissions: {contents: write}
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {s: Lightricks/LTX-2-3, d: '["IMG","PROMPT",4,false,10,true,768,512]', i: hero}
+          - {s: Lightricks/LTX-2-3, d: '["IMG","PROMPT",4,false,10,true,768,512]', i: two}
+          - {s: alexnasa/ltx-2-TURBO, d: '["IMG",null,"PROMPT",null,"Image-to-Video",false,10,true,768,512,"No LoRA",null]', i: hero}
+          - {s: Upsampler/ltx-2-5, d: '["PROMPT","IMG",768,448,4,42,"conv",false,true,false]', i: two}
+          - {s: Upsampler/ltx-2-5, d: '["PROMPT","IMG",768,448,4,42,"conv",false,true,false]', i: hero}
+          - {s: zerogpu-aoti/wan2-2-fp8da-aoti-faster, d: '["IMG","PROMPT",4,"blurry",3.5,1,1,42,true]', i: two}
     env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - run: pip install -q gradio_client
-      - run: python plottwist/live/probe.py
+      - run: pip install -q requests gradio_client; sudo apt-get install -yq ffmpeg >/dev/null
+      - run: python3 plottwist/live/probe.py '${{ matrix.s }}' generate_video '${{ matrix.d }}' ${{ matrix.i }}
+      - if: always()
+        run: |
+          python3 -c "from gradio_client import Client;import json;a=Client('Lightricks/LTX-2.5',verbose=False).view_api(return_format='dict',print_info=False)['named_endpoints'];[print(n,[(p['parameter_name'],p.get('parameter_default')) for p in e['parameters']]) for n,e in a.items()]" | cut -c1-900
