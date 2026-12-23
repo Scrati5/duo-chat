@@ -1,0 +1,29 @@
+package com.scrat.plottwist.data
+
+/** Turns the viewer's own words into directions for the AI video model. */
+object Scene {
+    private val blocked = Regex("(?<![a-z])(nud(e|ity|es)|naked|topless|undress\\w*|strip(s|ped|ping)?|sex\\w*|porn\\w*|nsfw|orgasm\\w*|moan\\w*|erotic\\w*|genital\\w*|penis|vagina|breasts?|boobs?|nipples?|fuck\\w*|cum|horny|lingerie|rap(e|es|ed|ing)|child(ren)?|kids?|minors?|teen\\w*|underage|toddler|bab(y|ies)|schoolgirl|schoolboy|gore|behead\\w*|dismember\\w*)(?![a-z])", RegexOption.IGNORE_CASE)
+
+    /** The show stays PG-13, so some lines change the story without being filmed. */
+    fun filmable(typed: String) = !blocked.containsMatchIn(typed)
+
+    /** Which picture of the cast the new scene starts from. */
+    fun from(show: Show, typed: String): Visual {
+        val m = Intents.read(typed, show)
+        return if (m.target == Role.LOVE && m.spoken == null && show.hasTwoShot) Visual.TWO else Visual.HERO
+    }
+
+    fun prompt(show: Show, typed: String): String {
+        val m = Intents.read(typed, show); val h = show.hero
+        val cast = if (from(show, typed) == Visual.TWO) "The picture shows ${h.short}, ${who(h)}, and ${show.love.short}, ${who(show.love)}."
+            else "The picture shows ${h.short}, ${who(h)}." + (if (m.target == Role.VILLAIN) " ${show.villain.short} is ${who(show.villain)}." else if (m.target == Role.LOVE) " ${show.love.short} is ${who(show.love)}." else "")
+        val act = if (m.spoken != null) "${h.short} looks furious and determined and says out loud: \"${m.spoken.take(110)}\"" else "${h.short} does this, clearly and with big emotion: ${typed.trim().trimEnd('.').take(260)}."
+        return "$cast The scene continues from this picture. $act The other people react with shock. Live-action television drama for ${show.genre.label.lowercase()}, everyone is a fully clothed adult, realistic, cinematic light, natural acting, clear voices, no captions."
+    }
+
+    // The clothes in the picture can differ from the written look, so only age, origin and hair are described.
+    private fun who(p: Person): String {
+        val look = p.look.split(", wearing")[0].trim()
+        return if (look.isBlank()) if (p.gender == 'm') "a man" else "a woman" else "the $look"
+    }
+}

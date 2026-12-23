@@ -44,7 +44,7 @@ import java.io.File
 import kotlin.math.sin
 
 /** What is on screen for one shot. */
-private class Frame(val shot: Shot, val clip: File?, val still: ImageBitmap?, val zoom: Float, val index: Int)
+private class Frame(val shot: Shot, val clip: File?, val still: ImageBitmap?, val zoom: Float, val index: Int, val live: Boolean = false)
 
 private enum class Phase { LOADING, PLAYING, CHOICE, ENDED }
 
@@ -64,6 +64,7 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
     var skip by remember { mutableIntStateOf(0) }
     var run by remember { mutableIntStateOf(0) }
     var skipToChoice by remember { mutableStateOf(route.atChoice) }
+    var filming by remember { mutableStateOf<Job?>(null) }
     var typing by remember { mutableStateOf(false) }
     val sound = remember { Sound(ctx) }
     val voices = remember { Voices(ctx) }
@@ -80,7 +81,15 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
         typing = false; paused = false; note = null; phase = Phase.LOADING
         status = if (st.settings.key.isNotBlank() && st.settings.aiStory) "The AI is writing what happens next" else "Your choice is changing the story"
         scope.launch {
-            val (p, n) = Repo.advance(show, t)
+            val before = play
+            val next = async { Repo.advance(show, t) }
+            val willFilm = st.settings.film && System.currentTimeMillis() >= st.settings.filmAgain && Scene.filmable(t)
+            // The new scene starts from a picture of the cast, so a first visit needs the show's pictures.
+            val shoot = async { for (k in Packs.missing(ctx, show)) if (!Packs.ready(ctx, k)) Packs.fetch(ctx, k); Repo.film(show, before, t) }
+            val (p, wrote) = next.await()
+            if (willFilm) { status = "Filming your scene. This usually takes 10 to 40 seconds"; filming = shoot }
+            shoot.join(); filming = null
+            val n = wrote ?: if (shoot.isCancelled) null else shoot.await()
             Log.i("PTTEST", "typed '$t' -> episode ${p.current.n} ${p.current.title} ai=${p.current.byAi}")
             play = p; turn = p.turns.lastIndex; note = n; skipToChoice = false; run++
         }
@@ -105,7 +114,24 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
         Log.i("PTTEST", "episode ${episode.n} shots=${episode.shots.size} clips=${episode.shots.count { Packs.clip(ctx, show, it.visual, it.mood) != null }} voiced=${lines.count { it != null }}")
         phase = Phase.PLAYING
         sound.play(R.raw.sfx_whoosh)
+        // The viewer's own words come first, as a scene that was filmed for them.
+        val said = play.turns.getOrNull(turn - 1)?.typed
+        val scene = said?.let { Film.file(ctx, show, play.seed, episode.n - 1, it) }?.takeIf { it.exists() }
+        val words = said?.let { Intents.read(it, show).spoken }
+        if (scene != null) {
+            val v = Scene.from(show, said)
+            val still = withContext(Dispatchers.IO) { Packs.still(ctx, show, v)?.asImageBitmap() }
+            val ms = withContext(Dispatchers.IO) { (Film.seconds(scene) * 1000).toLong() }
+            frame = Frame(Shot(v, words?.let { show.hero.name }, words ?: "", Mood.TENSE), scene, still, 1f, -1, live = true)
+            sound.score(Mood.TENSE, episode.n); if (s.voices) sound.under(true)
+            Log.i("PTTEST", "playing the filmed scene, $ms ms")
+            val mySkip = skip; var t = 0L
+            while (t < ms + 250 && skip == mySkip) { delay(50); if (!paused) t += 50 }
+            sound.under(false)
+        }
         episode.shots.forEachIndexed { i, shot ->
+            // Already said on camera in the filmed scene.
+            if (scene != null && i == 0 && words != null && shot.speaker == show.hero.name) return@forEachIndexed
             val clip = Packs.clip(ctx, show, shot.visual, shot.mood)
             val times = zoomSeen.merge(clip?.path ?: shot.visual.name, 1, Int::plus)!!
             val still = withContext(Dispatchers.IO) { Packs.still(ctx, show, shot.visual)?.asImageBitmap() }
@@ -137,9 +163,9 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
         detectTapGestures(onTap = { if (phase == Phase.PLAYING && !typing) { if (it.x > size.width * .7f) skip++ else paused = !paused } })
     }) {
-        Picture(frame, exo, paused)
+        Picture(frame, exo, paused, st.settings.voices)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x99000000), .16f to Color.Transparent, .55f to Color.Transparent, 1f to Color(0xD9000000))))
-        frame?.let { if (phase == Phase.PLAYING) Subtitles(it, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(20.dp, 0.dp, 20.dp, 118.dp)) }
+        frame?.let { if (phase == Phase.PLAYING && it.shot.line.isNotBlank()) Subtitles(it, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(20.dp, 0.dp, 20.dp, 118.dp)) }
 
         Row(Modifier.statusBarsPadding().fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(back) { Icon(Icons.Filled.ArrowBack, "Leave show", tint = Color.White) }
@@ -153,6 +179,7 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
         when (phase) {
             Phase.LOADING -> Column(Modifier.align(Alignment.Center).background(Color(0xB30E0A12), RoundedCornerShape(18.dp)).padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(color = Rouge); Text(status, Modifier.padding(top = 14.dp), color = Color.White, textAlign = TextAlign.Center)
+                filming?.let { job -> TextButton({ job.cancel() }, Modifier.padding(top = 6.dp)) { Text("Skip filming", color = Gold) } }
             }
             Phase.PLAYING -> if (!route.replay) {
                 if (typing) DecisionPanel("Change the scene right now", emptyList(), Modifier.align(Alignment.BottomCenter), { typing = false; paused = false }) { decide(it) }
@@ -204,7 +231,7 @@ private fun Modifier.clip(s: Shape) = graphicsLayer { shape = s; clip = true }
 
 /** The camera: footage or a still, with a push-in, a shake on hits and a flash on the cut. */
 @Composable
-private fun Picture(f: Frame?, exo: ExoPlayer, paused: Boolean) {
+private fun Picture(f: Frame?, exo: ExoPlayer, paused: Boolean, voices: Boolean) {
     var ratio by remember { mutableFloatStateOf(.56f) }
     var shownClip by remember { mutableStateOf<String?>(null) }
     DisposableEffect(exo) {
@@ -216,6 +243,8 @@ private fun Picture(f: Frame?, exo: ExoPlayer, paused: Boolean) {
     }
     LaunchedEffect(f) {
         val c = f?.clip ?: return@LaunchedEffect
+        exo.volume = if (f.live && voices) 1f else 0f
+        exo.repeatMode = if (f.live) MediaPlayerApi.REPEAT_MODE_OFF else MediaPlayerApi.REPEAT_MODE_ONE
         if (exo.currentMediaItem?.mediaId != c.path) { exo.setMediaItem(MediaItem.Builder().setMediaId(c.path).setUri(android.net.Uri.fromFile(c)).build()); exo.prepare() }
         if (!paused) exo.play()
     }
@@ -226,7 +255,7 @@ private fun Picture(f: Frame?, exo: ExoPlayer, paused: Boolean) {
     val shake = if (f?.shot?.mood == Mood.HIT) (1f - (move.value * 14f)).coerceAtLeast(0f) else 0f
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
         clip = true
-        val z = (f?.zoom ?: 1f) + .09f * move.value + shake * .04f
+        val z = if (f?.live == true) 1f else (f?.zoom ?: 1f) + .09f * move.value + shake * .04f
         scaleX = z; scaleY = z
         transformOrigin = TransformOrigin(.5f, .3f) // stay on the eyes
         translationX = sin(move.value * 900f) * shake * 22f; translationY = sin(move.value * 1300f) * shake * 14f

@@ -7,6 +7,8 @@ import com.scrat.plottwist.ai.AiError
 import com.scrat.plottwist.ai.Gemini
 import com.scrat.plottwist.ai.Writer
 import com.scrat.plottwist.data.*
+import com.scrat.plottwist.media.Film
+import com.scrat.plottwist.media.FilmLimit
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.File
@@ -91,6 +93,28 @@ object Repo {
         } else Engine.advance(show, p, typed)
         put(next); next to note
     }
+
+    /** Films what was typed at the end of the current episode. Returns a note for the viewer when that was not possible. */
+    suspend fun film(show: Show, play: Play, typed: String): String? {
+        val s = state.value.settings; val now = System.currentTimeMillis()
+        if (!s.film) return null
+        if (now < s.filmAgain) return "Today's free filmed scenes are used up, so this episode uses the show's ready-made footage. New scenes from ${clock(s.filmAgain)}."
+        if (!Scene.filmable(typed)) return "That moment happens off camera, so it is told with the show's own footage."
+        return try {
+            withTimeout(150_000) { Film.shoot(ctx, show, typed, s.filmToken, Film.file(ctx, show, play.seed, play.current.n, typed)) }
+            if (now - s.filmFirst > DAY) settings { it.copy(filmFirst = now) }
+            null
+        } catch (e: FilmLimit) {
+            // The allowance returns a day after its first use. When that is unknown, look again in a few hours.
+            val again = if (now - s.filmFirst < DAY) s.filmFirst + DAY else now + DAY / 8
+            settings { it.copy(filmAgain = again) }
+            "Today's free filmed scenes are used up, so this episode uses the show's ready-made footage. New scenes from ${clock(again)}." + if (s.filmToken.isBlank()) " A free token in Settings gives you more." else ""
+        } catch (e: TimeoutCancellationException) { "The video server is busy, so this scene uses the show's ready-made footage."
+        } catch (e: java.io.IOException) { "The video server could not film this scene, so it uses the show's ready-made footage." }
+    }
+
+    private fun clock(t: Long) = android.text.format.DateUtils.formatDateTime(ctx, t, android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY)
+    private const val DAY = 86_400_000L
 
     fun demo(s: AppState) { persist = false; _state.value = s }
 }

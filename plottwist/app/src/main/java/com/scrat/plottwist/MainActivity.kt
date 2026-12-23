@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
 
     /** Used by the emulator self-test and for screenshots. Nothing is saved. */
     private fun demo(screen: String): Route {
-        val s = Repo.catalog[(intent.getIntExtra("show", 1) - 1).coerceIn(0, Repo.catalog.lastIndex)]
+        val s = intent.getIntExtra("show", 2).let { n -> Repo.catalog.firstOrNull { it.pack == n } ?: Repo.catalog[0] }
         Repo.demo(AppState(plays = Repo.catalog.take(4).associate { it.id to Engine.start(it, 1) }, liked = setOf("s3")))
         Log.i("PTTEST", "screen $screen")
         return when (screen) {

@@ -9,6 +9,12 @@ data class Settings(
     val aiVoices: Boolean = true,
     val voices: Boolean = true,
     val music: Boolean = true,
+    val film: Boolean = true,
+    val filmToken: String = "",
+    /** When the free filming allowance opens again, 0 while there is some left. */
+    val filmAgain: Long = 0,
+    /** When the first scene of the current allowance was filmed. */
+    val filmFirst: Long = 0,
 )
 
 data class AppState(
@@ -59,14 +65,15 @@ object Codec {
     }
 
     fun encode(a: AppState): String = JSONObject()
-        .put("settings", a.settings.run { JSONObject().put("key", key).put("aiStory", aiStory).put("aiVoices", aiVoices).put("voices", voices).put("music", music) })
+        .put("settings", a.settings.run { JSONObject().put("key", key).put("aiStory", aiStory).put("aiVoices", aiVoices).put("voices", voices).put("music", music).put("film", film).put("filmToken", filmToken).put("filmAgain", filmAgain).put("filmFirst", filmFirst) })
         .put("custom", JSONArray(a.custom.map(::show))).put("plays", JSONArray(a.plays.values.map(::play))).put("liked", JSONArray(a.liked.toList()))
         .put("endings", JSONObject().apply { a.endings.forEach { (k, v) -> put(k, JSONArray(v.toList())) } }).toString()
 
     fun decode(t: String): AppState {
         val o = JSONObject(t); val s = o.getJSONObject("settings"); val e = o.getJSONObject("endings")
         return AppState(
-            Settings(s.optString("key"), s.optBoolean("aiStory", true), s.optBoolean("aiVoices", true), s.optBoolean("voices", true), s.optBoolean("music", true)),
+            Settings(s.optString("key"), s.optBoolean("aiStory", true), s.optBoolean("aiVoices", true), s.optBoolean("voices", true), s.optBoolean("music", true),
+                s.optBoolean("film", true), s.optString("filmToken"), s.optLong("filmAgain"), s.optLong("filmFirst")),
             o.getJSONArray("custom").objects().map(::show), o.getJSONArray("plays").objects().map(::play).associateBy { it.showId }, o.getJSONArray("liked").strings().toSet(),
             e.keys().asSequence().associateWith { e.getJSONArray(it).strings().toSet() },
         )

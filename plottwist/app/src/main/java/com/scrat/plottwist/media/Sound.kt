@@ -31,6 +31,9 @@ class Sound(private val ctx: Context) {
         level = .22f
     }
 
+    /** Quiet score under a scene that has its own sound. */
+    fun under(on: Boolean) = duck(if (on) .07f else .22f)
+
     private fun duck(v: Float) { level = v; music?.setVolume(v, v) }
 
     /** Plays a line and returns when it ends. */

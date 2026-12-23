@@ -49,6 +49,21 @@ fun SettingsScreen() {
             item { Toggle("AI writes the story", "Off uses the built-in writer.", s.aiStory) { v -> Repo.settings { it.copy(aiStory = v) } } }
             item { Toggle("AI voices", "Falls back to your phone's voices when the free limit runs out.", s.aiVoices) { v -> Repo.settings { it.copy(aiVoices = v) } } }
         }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Toggle("Film what I type", "Every choice becomes a brand-new AI video scene, free.", s.film) { v -> Repo.settings { it.copy(film = v) } }
+                if (s.film) {
+                    var token by remember { mutableStateOf(s.filmToken) }
+                    Note("You get about 3 new scenes a day without an account. A free Hugging Face token gives you more. Create a fine-grained token and leave every permission unticked. Your typed line, a picture of the cast and the token go to a public video server at Hugging Face.")
+                    OutlinedTextField(token, { token = it.trim() }, Modifier.fillMaxWidth(), label = { Text("Hugging Face token (optional)") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // A different account has its own allowance, so the wait starts over.
+                        Button({ Repo.settings { it.copy(filmToken = token, filmAgain = 0, filmFirst = 0) } }, enabled = token != s.filmToken) { Text(if (token.isBlank() && s.filmToken.isNotBlank()) "Remove token" else "Save token") }
+                        TextButton({ ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://huggingface.co/settings/tokens"))) }) { Text("Get a free token") }
+                    }
+                }
+            }
+        }
         item { Toggle("Spoken lines", null, s.voices) { v -> Repo.settings { it.copy(voices = v) } } }
         item { Toggle("Music and sound effects", null, s.music) { v -> Repo.settings { it.copy(music = v) } } }
         item { Note("Version ${BuildConfig.VERSION_NAME}. All shows, faces and footage are AI-made and fictional.") }
