@@ -152,7 +152,7 @@ def key(s,k):
 def clips(s):
     os.environ.setdefault("TRACE",""); argv=sys.argv; sys.argv=["g","1","x"]; import generate as g; from PIL import Image; sys.argv=argv
     # Every part starts at its own place in the list and carries on past its share, so fast servers help slow ones.
-    i,n=map(int,argv[3].split("/")); g.W,g.H=640,1056; names=[j[0] for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")]; q=i*len(names)//n; names=names[q:]+names[:q]
+    i,n=map(int,argv[3].split("/")); g.W,g.H=640,1056; names=[j[0] for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")]; q=i*len(names)//n; names=names[q:]+names[:q]; names.sort(key=lambda k:f"{s.n}:{k}" in open("plottwist/media/originals.txt").read().split())   # pictures being shot again right now come last
     def there(): return set(sh("gh","release","view",TAKES,"--json","assets","-q",".assets[].name").stdout.split())
     left=lambda a:[k for k in names if f"{CAST}{s.n}-clip-{k}.zip" not in a]
     if not left(there()): return log("nothing to do")
