@@ -17,13 +17,13 @@ def prompts(f):
     n,g,title,log,h,hl,l,ll,v,vl,a,b,sec,sch,clue,tw,tone=f
     q=f"photograph, natural skin texture, movie still, {tone}, sharp focus"
     period="period drama, " if g=="ROY" else ""
-    who=lambda look:"mature adult "+look.replace(" year old"," year old",1)
+    who=lambda look:("handsome " if " man," in look else "elegant mature ")+look
     short=lambda look:look.split(", wearing ")[0]
     return {
-     "hero":f"{period}close-up portrait of a {who(hl)}, determined tearful eyes, fully dressed, {q}",
+     "hero":f"{period}close-up portrait of a {who(hl)}, determined eyes, fully dressed, {q}",
      "love":f"{period}close-up portrait of a {who(ll)}, intense longing gaze, fully dressed, {q}",
      "villain":f"{period}close-up portrait of a {who(vl)}, cold cruel smile, fully dressed, {q}",
-     "two":f"{period}{who(hl)}, face to face with {who(ll)}, almost touching, romantic tension, fully dressed, {q}",
+     "two":f"{period}medium close-up of two adults face to face, {who(hl)}, and {who(ll)}, equal height, faces close, romantic tension, {q}",
      "a":f"{period}wide shot of {a}, empty, no people, dramatic, cinematic film still, {tone}, photorealistic",
      "b":f"{period}wide shot of {b}, empty, no people, dramatic, cinematic film still, {tone}, photorealistic",
      "clue":f"{period}macro close-up of {clue} on a dark table, single beam of light, mysterious, cinematic film still, photorealistic"}

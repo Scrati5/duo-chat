@@ -1,7 +1,7 @@
 """Turns content/shows*.txt (what a writer edits) into assets/shows.txt (what the app reads), adding a look for every character."""
 import random, glob, os, re
 here=os.path.dirname(os.path.abspath(__file__))
-HAIR_F=["long dark wavy hair","sleek black bob","auburn curls","honey blonde waves","chestnut hair in a loose bun","long copper hair","short platinum hair","dark brown hair with a fringe","thick black curls","ash brown shoulder-length hair"]
+HAIR_F=["long dark wavy hair","sleek black bob","auburn curls","honey blonde waves","chestnut hair in a loose bun","long copper hair","short platinum hair","dark brown hair swept to one side","thick black curls","ash brown shoulder-length hair"]
 HAIR_M=["short dark hair","swept-back black hair","tousled brown hair","dark blond hair","close-cropped black hair","wavy chestnut hair","salt and pepper hair","dark curly hair","shaved head and trimmed beard","sandy hair and light stubble"]
 ANY=["Black","East Asian","South Asian","Latina|Latino","white","Middle Eastern","mixed-race","Mediterranean","white","Scandinavian"]
 HINT=[("South Asian","Nair Rao Anand Sethi Kapoor Malhotra Rahman Menon Shah Haddad:x"),("East Asian","Zhou Tao Lan Jian Guo Sato Kwan Park Cho Tran Chen Tanaka Ito Sung Mei-Lin Jin Fang Zhao"),
@@ -34,6 +34,7 @@ def look(rnd,name,g,role,genre):
     hair=rnd.choice(HAIR_F if g=="f" else HAIR_M)
     if e in("Black","South Asian","East Asian","Middle Eastern","Latina","Latino"):
         ok=[h for h in(HAIR_F if g=="f" else HAIR_M) if not any(b in h for b in("blond","copper","auburn","platinum","sandy","chestnut","ash"))]; hair=rnd.choice(ok)
+    if e=="East Asian" and g=="f": hair=rnd.choice(["long straight black hair","black hair in an elegant updo","shoulder-length black hair swept back","long black layered hair"])
     if old: hair="silver hair and deep wrinkles"
     k={"h":0,"l":2,"v":4}[role]+(g=="m")
     return f"{age} year old {e} {'man' if g=='m' else 'woman'}, {hair}, wearing {WARD[genre][k]}"
