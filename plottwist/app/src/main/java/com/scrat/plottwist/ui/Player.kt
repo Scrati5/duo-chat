@@ -97,8 +97,7 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
         val need = Packs.missing(ctx, show)
         if (need.isNotEmpty()) { status = "Loading the footage"; for (p in need) if (!Packs.fetch(ctx, p)) note = "Could not download this show's footage, so it plays with still pictures for now. Check your connection." }
         if (skipToChoice) {
-            val last = episode.shots.last(); val b = withContext(Dispatchers.IO) { Packs.still(ctx, show, last.visual)?.asImageBitmap() }
-            frame = Frame(last, Packs.clip(ctx, show, last.visual), b, false, 1f, 0)
+            frame = heroFrame(ctx, show)
             phase = if (episode.ending != null) Phase.ENDED else Phase.CHOICE; return@LaunchedEffect
         }
         var films = withContext(Dispatchers.IO) { Studio.existing(ctx, show, episode) }
@@ -136,6 +135,8 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
         }
         if (route.replay && turn < play.turns.lastIndex) { turn++; return@LaunchedEffect }
         sound.play(if (episode.ending != null) R.raw.sfx_riser else R.raw.sfx_choice)
+        // The decision belongs to the hero, so the camera ends on them.
+        frame = heroFrame(ctx, show)
         phase = if (episode.ending != null) Phase.ENDED else Phase.CHOICE
         Log.i("PTTEST", "episode ${episode.n} finished -> $phase")
     }
@@ -181,6 +182,11 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
             }
         }
     }
+}
+
+private suspend fun heroFrame(c: android.content.Context, show: Show): Frame {
+    val still = withContext(Dispatchers.IO) { Packs.still(c, show, Visual.HERO)?.asImageBitmap() }
+    return Frame(Shot(Visual.HERO, null, "", Mood.CALM), Packs.clip(c, show, Visual.HERO), still, false, 1f, 0)
 }
 
 @Composable
