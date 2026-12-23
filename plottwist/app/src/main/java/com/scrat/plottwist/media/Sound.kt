@@ -2,7 +2,6 @@ package com.scrat.plottwist.media
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.media.SoundPool
 import com.scrat.plottwist.R
@@ -48,8 +47,4 @@ class Sound(private val ctx: Context) {
     fun resume() { if (musicOn) music?.start(); voice?.start() }
     fun stopMusic() { music?.release(); music = null; track = 0 }
     fun close() { stopMusic(); pool.release() }
-
-    companion object {
-        fun millis(f: File): Long = MediaMetadataRetriever().let { r -> try { r.setDataSource(f.path); r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0 } catch (e: RuntimeException) { 0 } finally { r.release() } }
-    }
 }

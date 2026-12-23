@@ -18,7 +18,7 @@ import java.util.zip.ZipInputStream
 /** The pre-made AI footage. Each show has a small pack of clips and stills that is downloaded when it is first opened. */
 object Packs {
     private const val BASE = "https://github.com/Scrati5/duo-chat/releases/download/plottwist-media"
-    private val names = Regex("(hero|love|villain|two|a|b|clue)\\.(mp4|webp)")
+    private val names = Regex("(hero|love|villain|two|a|b|clue)(_(hit|soft|sad))?\\.(mp4|webp)")
     private val lock = Mutex()
     private val cache = object : LruCache<String, Bitmap>(48 * 1024 * 1024) { override fun sizeOf(k: String, v: Bitmap) = v.byteCount }
 
@@ -26,13 +26,14 @@ object Packs {
     fun ready(c: Context, pack: Int) = File(dir(c, pack), "done").exists()
 
     /** True when the show has everything that has been published for it so far. */
-    private fun complete(c: Context, pack: Int) = ready(c, pack) && File(dir(c, pack), "clips").exists()
+    private fun complete(c: Context, pack: Int) = ready(c, pack) && File(dir(c, pack), "clips").exists() && File(dir(c, pack), "moods").exists()
 
     /** Downloads the stills, and the video clips too once they are published. False only when there is nothing to show. */
     suspend fun fetch(c: Context, pack: Int): Boolean = withContext(Dispatchers.IO) {
         lock.withLock {
             if (!ready(c, pack) && !download(c, pack, "$pack.zip", "done")) return@withLock false
-            if (!complete(c, pack)) download(c, pack, "v$pack.zip", "clips")
+            if (!File(dir(c, pack), "clips").exists()) download(c, pack, "v$pack.zip", "clips")
+            if (!File(dir(c, pack), "moods").exists()) download(c, pack, "m$pack.zip", "moods")
             true
         }
     }
@@ -64,15 +65,17 @@ object Packs {
 
     fun packsOf(show: Show): Set<Int> = Visual.entries.flatMap { sources(show, it) }.map { it.first }.toSet()
 
-    fun clip(c: Context, show: Show, v: Visual): File? = sources(show, v).map { (p, n) -> File(dir(c, p), "$n.mp4") }.firstOrNull { it.exists() }
+    /** The take that fits the moment: shouting, tender or in tears when there is one, the plain take otherwise. */
+    fun clip(c: Context, show: Show, v: Visual, mood: Mood): File? {
+        val take = when (mood) { Mood.HIT -> listOf("_hit", ""); Mood.SOFT -> listOf("_soft", ""); Mood.SAD -> listOf("_sad", "_soft", ""); else -> listOf("") }
+        return sources(show, v).flatMap { (p, n) -> take.map { File(dir(c, p), "$n$it.mp4") } }.firstOrNull { it.exists() }
+    }
 
     fun still(c: Context, show: Show, v: Visual): Bitmap? {
         for ((p, n) in sources(show, v)) file(File(dir(c, p), "$n.webp"))?.let { return it }
         val role = when (v) { Visual.HERO -> Role.HERO; Visual.LOVE -> Role.LOVE; Visual.VILLAIN -> Role.VILLAIN; else -> null }
         return (role?.let { face(c, show.face(it)) }) ?: poster(c, show.pack)
     }
-
-    fun stillFile(c: Context, show: Show, v: Visual): File? = sources(show, v).map { (p, n) -> File(dir(c, p), "$n.webp") }.firstOrNull { it.exists() }
 
     private fun file(f: File): Bitmap? = cache.get(f.path) ?: if (!f.exists()) null else BitmapFactory.decodeFile(f.path)?.also { cache.put(f.path, it) }
 

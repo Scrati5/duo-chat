@@ -61,7 +61,7 @@ data class Shot(
     val speaker: String?, // null = narrator
     val line: String,
     val mood: Mood = Mood.TENSE,
-    val action: String = "", // what happens on screen, used to film the shot live
+    val action: String = "", // what happens on screen
 )
 
 data class Episode(

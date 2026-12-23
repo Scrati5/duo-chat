@@ -41,9 +41,9 @@ class Voices(private val ctx: Context) {
     fun close() { tts?.shutdown() }
 
     /** Prepares audio for the whole episode. Missing lines stay null and play as timed subtitles. */
-    suspend fun prepare(show: Show, shots: List<Shot>, skip: Set<Int>, key: String?): List<File?> = coroutineScope {
+    suspend fun prepare(show: Show, shots: List<Shot>, key: String?): List<File?> = coroutineScope {
         val out = arrayOfNulls<File>(shots.size)
-        val todo = shots.indices.filter { it !in skip }
+        val todo = shots.indices.toList()
         if (key != null) {
             val gem = Gemini(key); val gate = Semaphore(4)
             withTimeoutOrNull(30_000) {

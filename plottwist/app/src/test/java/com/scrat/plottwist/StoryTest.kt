@@ -127,7 +127,7 @@ class AiAndSaveTest {
     @Test fun savedStateSurvivesARoundTrip() {
         val mine = newShow(show, "An idea", 5).copy(script = "EPISODE 1: A\n* Hi there.\n> Go -> 1")
         var p = Engine.start(show, 1); repeat(9) { p = Engine.advance(show, p, "kiss him") }
-        val a = AppState(Settings(key = "k", budget = 3.5, spent = .2, spentDay = "2026-01-01"), listOf(mine), mapOf(show.id to p, mine.id to Engine.start(mine, 1)), setOf("s1"), mapOf(show.id to setOf("Love Ending")))
+        val a = AppState(Settings(key = "k", aiVoices = false), listOf(mine), mapOf(show.id to p, mine.id to Engine.start(mine, 1)), setOf("s1"), mapOf(show.id to setOf("Love Ending")))
         assertEquals(a, Codec.decode(Codec.encode(a)))
     }
 
@@ -145,13 +145,6 @@ class AiAndSaveTest {
         assertEquals("The End", com.scrat.plottwist.ai.Writer.parseEpisode(json, show, 10).ending)
         val prompt = com.scrat.plottwist.ai.Writer.episodePrompt(show, Engine.start(show, 1), "I throw the coffee", Stats())
         assertTrue("I throw the coffee" in prompt)
-    }
-
-    @Test fun livePricesStayInsideTheBudget() {
-        val W = com.scrat.plottwist.ai.Writer
-        val e = Engine.start(show, 1).current
-        assertEquals(3, W.keyShots(e, 3).size); assertTrue(0 in W.keyShots(e, 3)); e.shots.forEach { assertTrue(W.seconds(it) in 3..9) }
-        assertEquals(0.5, Settings(spentDay = "a", spent = .3).withSpend("a", .2).spentOn("a"), 1e-9); assertEquals(0.0, Settings(spentDay = "a", spent = .3).spentOn("b"), 1e-9)
     }
 
     @Test fun bareSamplesGetAWavHeader() { val w = com.scrat.plottwist.ai.Wav.ensure(ByteArray(100)); assertEquals(144, w.size); assertEquals(144, com.scrat.plottwist.ai.Wav.ensure(w).size) }

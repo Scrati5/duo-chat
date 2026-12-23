@@ -10,7 +10,6 @@ import com.scrat.plottwist.data.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.File
-import java.time.LocalDate
 
 /** All app state, saved to one JSON file. */
 @SuppressLint("StaticFieldLeak")
@@ -93,7 +92,5 @@ object Repo {
         put(next); next to note
     }
 
-    fun today(): String = LocalDate.now().toString()
-    fun spend(usd: Double) = settings { it.withSpend(today(), usd) }
     fun demo(s: AppState) { persist = false; _state.value = s }
 }

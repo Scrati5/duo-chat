@@ -44,7 +44,7 @@ import java.io.File
 import kotlin.math.sin
 
 /** What is on screen for one shot. */
-private class Frame(val shot: Shot, val clip: File?, val still: ImageBitmap?, val live: Boolean, val zoom: Float, val index: Int)
+private class Frame(val shot: Shot, val clip: File?, val still: ImageBitmap?, val zoom: Float, val index: Int)
 
 private enum class Phase { LOADING, PLAYING, CHOICE, ENDED }
 
@@ -93,38 +93,31 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
         phase = Phase.LOADING
         val s = Repo.state.value.settings
         sound.musicOn = s.music
-        val zoomSeen = HashMap<Visual, Int>()
+        val zoomSeen = HashMap<String, Int>()
         val need = Packs.missing(ctx, show)
         if (need.isNotEmpty()) { status = "Loading the footage"; for (p in need) if (!Packs.fetch(ctx, p)) note = "Could not download this show's footage, so it plays with still pictures for now. Check your connection." }
         if (skipToChoice) {
             frame = heroFrame(ctx, show)
             phase = if (episode.ending != null) Phase.ENDED else Phase.CHOICE; return@LaunchedEffect
         }
-        var films = withContext(Dispatchers.IO) { Studio.existing(ctx, show, episode) }
-        if (s.liveVideo && s.key.isNotBlank() && !route.replay) {
-            val r = Studio.film(ctx, show, episode, s) { status = it }
-            films = r.clips; r.note?.let { note = it }
-        }
         status = "Getting the cast on set"
-        val narrated = films.keys.filter { episode.shots[it].speaker != null }.toSet()
-        val lines = if (s.voices) voices.prepare(show, episode.shots, narrated, s.key.takeIf { it.isNotBlank() && s.aiVoices }) else episode.shots.map { null }
-        Log.i("PTTEST", "episode ${episode.n} shots=${episode.shots.size} clips=${episode.shots.count { Packs.clip(ctx, show, it.visual) != null }} voiced=${lines.count { it != null }} filmed=${films.size}")
+        val lines = if (s.voices) voices.prepare(show, episode.shots, s.key.takeIf { it.isNotBlank() && s.aiVoices }) else episode.shots.map { null }
+        Log.i("PTTEST", "episode ${episode.n} shots=${episode.shots.size} clips=${episode.shots.count { Packs.clip(ctx, show, it.visual, it.mood) != null }} voiced=${lines.count { it != null }}")
         phase = Phase.PLAYING
         sound.play(R.raw.sfx_whoosh)
         episode.shots.forEachIndexed { i, shot ->
-            val film = films[i]
-            val times = zoomSeen.merge(shot.visual, 1, Int::plus)!!
+            val clip = Packs.clip(ctx, show, shot.visual, shot.mood)
+            val times = zoomSeen.merge(clip?.path ?: shot.visual.name, 1, Int::plus)!!
             val still = withContext(Dispatchers.IO) { Packs.still(ctx, show, shot.visual)?.asImageBitmap() }
             // The same footage is reframed each time it returns, the way an editor punches in for coverage.
-            val zoom = if (film != null) 1f else floatArrayOf(1f, 1.32f, 1.12f, 1.5f)[(times - 1) % 4]
-            frame = Frame(shot, film ?: Packs.clip(ctx, show, shot.visual), still, film != null, zoom, i)
+            val zoom = floatArrayOf(1f, 1.32f, 1.12f, 1.5f)[(times - 1) % 4]
+            frame = Frame(shot, clip, still, zoom, i)
             sound.score(shot.mood, episode.n)
             if (shot.mood == Mood.HIT) sound.play(R.raw.sfx_hit, .6f)
             val mySkip = skip
             val job = launch {
                 val f = lines[i]
                 when {
-                    film != null && shot.speaker != null -> delay(maxOf(1500, Sound.millis(film) - 60))
                     f != null -> { sound.speak(f); delay(if (shot.mood == Mood.HIT) 380 else 220) }
                     else -> delay(900L + 62L * shot.line.length)
                 }
@@ -152,7 +145,7 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
             IconButton(back) { Icon(Icons.Filled.ArrowBack, "Leave show", tint = Color.White) }
             Column(Modifier.weight(1f)) {
                 Text(episode.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
-                Text("Episode ${episode.n} of ${show.seasonLength}" + (if (frame?.live == true) ", filmed live" else ""), color = Color(0xFFE4D8E2), fontSize = 13.sp)
+                Text("Episode ${episode.n} of ${show.seasonLength}", color = Color(0xFFE4D8E2), fontSize = 13.sp)
             }
             if (phase == Phase.PLAYING) IconButton({ paused = !paused }) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) "Play" else "Pause", tint = Color.White) }
         }
@@ -186,7 +179,7 @@ fun PlayerScreen(route: Route.Player, back: () -> Unit) {
 
 private suspend fun heroFrame(c: android.content.Context, show: Show): Frame {
     val still = withContext(Dispatchers.IO) { Packs.still(c, show, Visual.HERO)?.asImageBitmap() }
-    return Frame(Shot(Visual.HERO, null, "", Mood.CALM), Packs.clip(c, show, Visual.HERO), still, false, 1f, 0)
+    return Frame(Shot(Visual.HERO, null, "", Mood.CALM), Packs.clip(c, show, Visual.HERO, Mood.CALM), still, 1f, 0)
 }
 
 @Composable
@@ -223,8 +216,7 @@ private fun Picture(f: Frame?, exo: ExoPlayer, paused: Boolean) {
     }
     LaunchedEffect(f) {
         val c = f?.clip ?: return@LaunchedEffect
-        exo.volume = if (f.live) (if (f.shot.speaker != null) 1f else .35f) else 0f
-        if (exo.currentMediaItem?.mediaId != c.path) { exo.setMediaItem(MediaItem.Builder().setMediaId(c.path).setUri(android.net.Uri.fromFile(c)).build()); exo.prepare() } else if (f.live) exo.seekTo(0)
+        if (exo.currentMediaItem?.mediaId != c.path) { exo.setMediaItem(MediaItem.Builder().setMediaId(c.path).setUri(android.net.Uri.fromFile(c)).build()); exo.prepare() }
         if (!paused) exo.play()
     }
     val move = remember(f) { Animatable(0f) }
@@ -234,7 +226,7 @@ private fun Picture(f: Frame?, exo: ExoPlayer, paused: Boolean) {
     val shake = if (f?.shot?.mood == Mood.HIT) (1f - (move.value * 14f)).coerceAtLeast(0f) else 0f
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
         clip = true
-        val z = (f?.zoom ?: 1f) + (if (f?.live == true) 0f else .09f * move.value) + shake * .04f
+        val z = (f?.zoom ?: 1f) + .09f * move.value + shake * .04f
         scaleX = z; scaleY = z
         transformOrigin = TransformOrigin(.5f, .3f) // stay on the eyes
         translationX = sin(move.value * 900f) * shake * 22f; translationY = sin(move.value * 1300f) * shake * 14f

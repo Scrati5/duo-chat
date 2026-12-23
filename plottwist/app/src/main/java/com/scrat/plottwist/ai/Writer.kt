@@ -33,7 +33,7 @@ $history
 
 Write episode $n of ${show.seasonLength}. ${if (last) "This is the finale: resolve the story in a way the viewer's choices earned, and set \"ending\" to a short name for this ending." else "End on a cliffhanger that begs for a decision."}
 Return only JSON: {"title":string,"shots":[{"visual":"HERO|LOVE|VILLAIN|TWO|PLACE_A|PLACE_B|CLUE","speaker":"hero|love|villain|narrator","line":string,"mood":"CALM|TENSE|HIT|SOFT|SAD","action":string}],"question":string,"choices":[string,string,string]${if (last) ",\"ending\":string" else ""}}
-Use 9 to 13 shots. "line" is what is heard, at most 20 words. "action" describes what the camera sees, in one sentence, for a video model. A speaking character is on screen. Choices are short, bold and clearly different."""
+Use 9 to 13 shots. "line" is what is heard, at most 20 words. "action" describes what the camera sees, in one sentence. A speaking character is on screen. Choices are short, bold and clearly different."""
     }
 
     fun parseEpisode(json: String, show: Show, n: Int): Episode {
@@ -81,31 +81,4 @@ Write 8 to 12 lines per episode. Branches must point at episodes you write. Fina
     }
 
     private fun clean(s: String): String { val a = s.indexOf('{'); val b = s.lastIndexOf('}'); require(a >= 0 && b > a) { "the AI did not return a story" }; return s.substring(a, b + 1) }
-
-    /** One shot, described for the video model. Starts from the character's still so that faces stay the same. */
-    fun filmPrompt(show: Show, shot: Shot, seconds: Int): String {
-        val who = when (shot.visual) {
-            Visual.HERO -> show.hero.look; Visual.LOVE -> show.love.look; Visual.VILLAIN -> show.villain.look
-            Visual.TWO -> "${show.hero.look}; and ${show.love.look}"
-            else -> ""
-        }
-        val say = if (shot.speaker != null) "The character looks just off camera and says, with real emotion: \"${shot.line}\" Lips match the words. No other speech." else "Nobody speaks. Only ambient sound."
-        val mood = when (shot.mood) { Mood.HIT -> "explosive, shocking"; Mood.SOFT -> "intimate, tender"; Mood.SAD -> "heartbroken"; Mood.CALM -> "cold, controlled"; Mood.TENSE -> "tense" }
-        val where = if (shot.visual == Visual.PLACE_B) show.placeB else show.placeA
-        return "One continuous $seconds second vertical shot from a glossy live-action short drama. ${if (who.isNotEmpty()) "Character: $who. " else ""}Location: $where. Action: ${shot.action.ifBlank { shot.line }}. $say Mood: $mood. ${show.tone}. Cinematic lighting, shallow depth of field, slow push-in. No subtitles, no captions, no text, no music."
-    }
-
-    fun seconds(shot: Shot): Int = (shot.line.split(Regex("\\s+")).size / 2.4 + 1.2).toInt().coerceIn(3, 9)
-
-    /** The moments worth paying for: the viewer's own move first, then the big hits, spread over the episode. */
-    fun keyShots(e: Episode, count: Int): List<Int> {
-        if (count >= e.shots.size) return e.shots.indices.toList()
-        val scored = e.shots.indices.map { i ->
-            val s = e.shots[i]
-            i to (if (i == 0) 5 else 0) + (if (s.mood == Mood.HIT) 3 else 0) + (if (s.speaker != null) 2 else 0) + (if (i == e.shots.lastIndex) 3 else 0) + (if (s.visual == Visual.TWO) 1 else 0)
-        }
-        val out = ArrayList<Int>()
-        for ((i, _) in scored.sortedByDescending { it.second }) { if (out.size < count && out.none { kotlin.math.abs(it - i) < 2 }) out += i }
-        return out.sorted()
-    }
 }

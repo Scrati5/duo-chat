@@ -32,8 +32,13 @@ MOTION={
  "love":"The {x} speaks softly, lips moving, eyes searching, a small breath. Slow cinematic push-in, realistic motion, shallow depth of field.",
  "villain":"The {x} speaks slowly with a cold smile, lips moving, head tilting slightly. Slow cinematic push-in, realistic motion, dramatic light.",
  "two":"The two people lean closer to each other and hold the look, breathing, light flickering. Slow cinematic orbit, realistic motion.",
- "a":"Slow cinematic camera glide forward through the scene, drifting light and haze, realistic motion, no people.",
- "b":"Slow cinematic camera glide sideways through the scene, moving shadows and mist, realistic motion, no people."}
+ "hero_hit":"The {x} shouts in fury and shock, mouth open, eyes wide, head jerking forward. Fast handheld push-in, dramatic light, realistic motion.",
+ "hero_soft":"The {x} breaks into a small warm smile, eyes softening, head tilting. Slow cinematic push-in, realistic motion, shallow depth of field.",
+ "hero_sad":"The {x} fights back tears, lips trembling, looks down and closes the eyes. Slow cinematic push-in, realistic motion, shallow depth of field.",
+ "love_hit":"The {x} shouts a desperate warning, mouth open, turning the head sharply. Fast handheld push-in, dramatic light, realistic motion.",
+ "love_soft":"The {x} smiles tenderly and whispers, eyes warm, leaning a little closer. Slow cinematic push-in, realistic motion, shallow depth of field.",
+ "villain_hit":"The {x} yells in rage, mouth open, brow furrowed, head shaking. Fast handheld push-in, dramatic light, realistic motion.",
+ "two_soft":"The two people close their eyes and share a gentle kiss, light flickering. Slow cinematic push-in, realistic motion."}
 def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)
 def embed(path):
     from transformers import T5EncoderModel, T5Tokenizer
@@ -79,7 +84,7 @@ class Clips:
         a=(v*255).clip(0,255).astype("uint8"); a=__import__("numpy").concatenate([a,a[-2:0:-1]])   # there and back, so it loops without a jump
         subprocess.run(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","24","-i","-","-c:v","libx264","-profile:v","main","-preset","slow","-crf","25","-pix_fmt","yuv420p","-movflags","+faststart",out],input=a.tobytes(),check=True)
         log("clip",out,round(time.time()-t),"s",os.path.getsize(out)//1024,"KB")
-STILLS=("hero","love","villain","two","a","b","clue"); CLIPS=("hero","love","villain","two")
+STILLS=("hero","love","villain","two","a","b","clue"); CLIPS=("hero","love","villain","two"); MOODS=("hero_hit","two_soft","villain_hit","love_soft","hero_sad","love_hit","hero_soft")
 def gh(*a): return subprocess.run(["gh","release",*a],capture_output=True,text=True)
 def upload(tag,f):
     for k in range(5):
@@ -121,16 +126,19 @@ def images():
         log("show",n,round(time.time()-t),"s"); pack(n,d)
     with zipfile.ZipFile(f"art-{shard}.zip","w") as z: [z.write("art/"+f,f) for f in os.listdir("art")]
     upload("plottwist-art",f"art-{shard}.zip")
-def video():
+def video(takes=CLIPS,letter="v"):
     global W,H
-    W,H=384,640; gh("download","plottwist-probe","-p","emb.pt"); c=Clips("emb.pt")
-    have={a["name"] for a in json.loads(gh("view","plottwist-media","--json","assets").stdout)["assets"]}
+    W,H=384,640; gh("download","plottwist-media","-p","emb.pt"); c=Clips("emb.pt")
     for n in IDS:
-        if f"v{n}.zip" in have: continue
-        gh("download","plottwist-media","-p",f"{n}.zip","--clobber"); d=f"p{n}"; o=f"v{n}"; os.makedirs(d,exist_ok=True); os.makedirs(o,exist_ok=True)
+        z0=f"{letter}{n}.zip"
+        if gh("download","plottwist-media","-p",z0,"-O",os.devnull,"--clobber").returncode==0: continue   # already made
+        gh("download","plottwist-media","-p",f"{n}.zip","--clobber"); d=f"p{n}"; o=f"{letter}{n}"; os.makedirs(d,exist_ok=True); os.makedirs(o,exist_ok=True)
         with zipfile.ZipFile(f"{n}.zip") as z: z.extractall(d)
         f=SHOWS[n]; g={"hero":noun(f[4]),"love":noun(f[6]),"villain":noun(f[8])}
-        for i,k in enumerate(CLIPS): c.make(trim(Image.open(f"{d}/{k}.webp").convert("RGB")),k+g.get(k,""),n*10+i,f"{o}/{k}.mp4",41)
-        with zipfile.ZipFile(f"v{n}.zip","w",zipfile.ZIP_STORED) as z: [z.write(f"{o}/{k}.mp4",f"{k}.mp4") for k in CLIPS]
-        upload("plottwist-media",f"v{n}.zip"); log("published clips",n)
-if __name__=="__main__": {"images":images,"video":video,"redo":redo}[sys.argv[2]]()
+        for i,k in enumerate(takes):
+            who=k.split("_")[0]; c.make(trim(Image.open(f"{d}/{who}.webp").convert("RGB")),k+g.get(who,""),n*10+i,f"{o}/{k}.mp4",41)
+        with zipfile.ZipFile(z0,"w",zipfile.ZIP_STORED) as z: [z.write(f"{o}/{k}.mp4",f"{k}.mp4") for k in takes]
+        upload("plottwist-media",z0); log("published clips",z0)
+def moods(): video(MOODS,"m")
+def embeddings(): embed("emb.pt"); upload("plottwist-media","emb.pt")
+if __name__=="__main__": {"images":images,"video":video,"moods":moods,"redo":redo,"embed":embeddings}[sys.argv[2]]()

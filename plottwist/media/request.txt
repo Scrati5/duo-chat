@@ -1,1 +1,1 @@
-images all
+embed 1

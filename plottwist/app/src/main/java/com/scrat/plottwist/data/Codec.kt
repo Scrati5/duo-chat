@@ -7,20 +7,9 @@ data class Settings(
     val key: String = "",
     val aiStory: Boolean = true,
     val aiVoices: Boolean = true,
-    val liveVideo: Boolean = false,
-    val hd: Boolean = false,
-    val liveShots: Int = 3,
-    val budget: Double = 2.0,
-    val spentDay: String = "",
-    val spent: Double = 0.0,
-    val spentTotal: Double = 0.0,
     val voices: Boolean = true,
     val music: Boolean = true,
-) {
-    val ratePerSecond get() = if (hd) 0.07 else 0.023
-    fun spentOn(day: String) = if (day == spentDay) spent else 0.0
-    fun withSpend(day: String, usd: Double) = copy(spentDay = day, spent = spentOn(day) + usd, spentTotal = spentTotal + usd)
-}
+)
 
 data class AppState(
     val settings: Settings = Settings(),
@@ -70,16 +59,14 @@ object Codec {
     }
 
     fun encode(a: AppState): String = JSONObject()
-        .put("settings", a.settings.run { JSONObject().put("key", key).put("aiStory", aiStory).put("aiVoices", aiVoices).put("live", liveVideo).put("hd", hd).put("shots", liveShots).put("budget", budget)
-            .put("day", spentDay).put("spent", spent).put("total", spentTotal).put("voices", voices).put("music", music) })
+        .put("settings", a.settings.run { JSONObject().put("key", key).put("aiStory", aiStory).put("aiVoices", aiVoices).put("voices", voices).put("music", music) })
         .put("custom", JSONArray(a.custom.map(::show))).put("plays", JSONArray(a.plays.values.map(::play))).put("liked", JSONArray(a.liked.toList()))
         .put("endings", JSONObject().apply { a.endings.forEach { (k, v) -> put(k, JSONArray(v.toList())) } }).toString()
 
     fun decode(t: String): AppState {
         val o = JSONObject(t); val s = o.getJSONObject("settings"); val e = o.getJSONObject("endings")
         return AppState(
-            Settings(s.optString("key"), s.optBoolean("aiStory", true), s.optBoolean("aiVoices", true), s.optBoolean("live"), s.optBoolean("hd"), s.optInt("shots", 3), s.optDouble("budget", 2.0),
-                s.optString("day"), s.optDouble("spent", 0.0), s.optDouble("total", 0.0), s.optBoolean("voices", true), s.optBoolean("music", true)),
+            Settings(s.optString("key"), s.optBoolean("aiStory", true), s.optBoolean("aiVoices", true), s.optBoolean("voices", true), s.optBoolean("music", true)),
             o.getJSONArray("custom").objects().map(::show), o.getJSONArray("plays").objects().map(::play).associateBy { it.showId }, o.getJSONArray("liked").strings().toSet(),
             e.keys().asSequence().associateWith { e.getJSONArray(it).strings().toSet() },
         )
