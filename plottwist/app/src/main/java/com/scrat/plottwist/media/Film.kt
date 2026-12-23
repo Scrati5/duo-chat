@@ -40,10 +40,20 @@ object Film {
     /** Where the scene typed at the end of episode [n] is kept, so that rewatching shows the same footage. */
     fun file(c: Context, show: Show, seed: Int, n: Int, typed: String) = File(dir(c), "${show.id}_${seed}_${n}_${Integer.toHexString(typed.trim().hashCode())}.mp4")
 
-    suspend fun shoot(c: Context, show: Show, typed: String, token: String, out: File) = withContext(Dispatchers.IO) {
+    /** The same for what the viewer did in an original. [step] counts the viewer's deeds, so that the same words later make new footage. */
+    fun file(c: Context, o: Original, step: Int, typed: String) = File(dir(c), "o${o.id}_${step}_${Integer.toHexString(typed.trim().hashCode())}.mp4")
+
+    suspend fun shoot(c: Context, show: Show, typed: String, token: String, out: File) = shoot(c, Scene.prompt(show, typed), typed, token, out) { Packs.still(c, show, Scene.from(show, typed)) }
+
+    /** Films [typed] in an original, seen through the viewer's eyes, from the picture of [who] that is on screen. */
+    suspend fun shoot(c: Context, o: Original, who: Char, look: String, typed: String, token: String, out: File) = shoot(c, Scene.seen(o, who, typed), typed, token, out) {
+        val r = MediaMetadataRetriever(); try { r.setDataSource(Reels.listening(c, o, who, look).path); r.getFrameAtTime(0) } catch (e: RuntimeException) { null } finally { r.release() }
+    }
+
+    private suspend fun shoot(c: Context, prompt: String, typed: String, token: String, out: File, picture: () -> Bitmap?) = withContext(Dispatchers.IO) {
         if (out.exists()) return@withContext
-        val still = Packs.still(c, show, Scene.from(show, typed)) ?: throw IOException("no picture of the cast yet")
-        val jpg = jpeg(still); val prompt = Scene.prompt(show, typed); val began = System.currentTimeMillis()
+        val still = picture() ?: throw IOException("no picture of the cast yet")
+        val jpg = jpeg(still); val began = System.currentTimeMillis()
         var limit: FilmLimit? = null; var failed: IOException? = null
         // A crashed worker is common enough on a shared server that the best one gets a second try.
         for ((i, s) in (listOf(servers[0]) + servers).withIndex()) {

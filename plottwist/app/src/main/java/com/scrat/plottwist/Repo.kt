@@ -35,6 +35,7 @@ object Repo {
         if (f.exists()) runCatching { _state.value = Codec.decode(f.readText()) }.onFailure {
             Log.e("PTTEST", "state unreadable, kept a copy", it); f.copyTo(File(ctx.filesDir, "state.broken.json"), true)
         }
+        scope.launch(Dispatchers.IO) { com.scrat.plottwist.media.Reels.tidy(ctx) }
         scope.launch { state.drop(1).debounce(300).collect { save(it) } }
     }
 
@@ -104,13 +105,18 @@ object Repo {
     }
 
     /** Films what was typed at the end of the current episode. Returns a note for the viewer when that was not possible. */
-    suspend fun film(show: Show, play: Play, typed: String): String? {
+    suspend fun film(show: Show, play: Play, typed: String): String? = filmed(typed, "That moment happens off camera, so it is told with the show's own footage.") { Film.shoot(ctx, show, typed, it, Film.file(ctx, show, play.seed, play.current.n, typed)) }
+
+    /** Films what the viewer does in an original. */
+    suspend fun film(o: Original, who: Char, look: String, typed: String, out: java.io.File): String? = filmed(typed, "That moment happens off camera.") { Film.shoot(ctx, o, who, look, typed, it, out) }
+
+    private suspend fun filmed(typed: String, offCamera: String, shoot: suspend (String) -> Unit): String? {
         val s = state.value.settings; val now = System.currentTimeMillis()
         if (!s.film) return null
         if (now < s.filmAgain) return "Today's free filmed scenes are used up. New ones from ${clock(s.filmAgain)}."
-        if (!Scene.filmable(typed)) return "That moment happens off camera, so it is told with the show's own footage."
+        if (!Scene.filmable(typed)) return offCamera
         return try {
-            withTimeout(150_000) { Film.shoot(ctx, show, typed, s.filmToken, Film.file(ctx, show, play.seed, play.current.n, typed)) }
+            withTimeout(150_000) { shoot(s.filmToken) }
             if (now - s.filmFirst > DAY) settings { it.copy(filmFirst = now) }
             null
         } catch (e: FilmLimit) {
@@ -118,8 +124,8 @@ object Repo {
             val again = if (e.wait != null) now + e.wait else if (now - s.filmFirst < DAY) s.filmFirst + DAY else now + DAY / 8
             settings { it.copy(filmAgain = again) }
             "Today's free filmed scenes are used up. New ones from ${clock(again)}." + if (s.filmToken.isBlank()) " Settings shows how to get more." else ""
-        } catch (e: TimeoutCancellationException) { "The video server is busy, so this scene uses the show's ready-made footage."
-        } catch (e: java.io.IOException) { "The video server could not film this scene, so it uses the show's ready-made footage." }
+        } catch (e: TimeoutCancellationException) { "The video server is busy, so ready-made footage is used."
+        } catch (e: java.io.IOException) { "The video server could not film this scene, so ready-made footage is used." }
     }
 
     private fun clock(t: Long) = android.text.format.DateUtils.formatDateTime(ctx, t, android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY)

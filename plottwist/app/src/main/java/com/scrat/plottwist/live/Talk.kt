@@ -57,7 +57,7 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
     suspend fun say(who: Char, look: String, text: String, begin: suspend (Long) -> Unit) = coroutineScope {
         open(); val t0 = System.currentTimeMillis()
         // The lines of a smile around a talking mouth look wrong, so warm words are spoken with a calm face, as in the filmed scenes.
-        val shot = async(Dispatchers.Default) { take(who, if (look == "warm") "calm" else look) }
+        val shot = async(Dispatchers.Default) { take(who, Reels.speaking(ctx, o, who, if (look == "warm") "calm" else look)) }
         val voice = withContext(Dispatchers.Default) {
             val like = voices.getOrPut(who) { Speech.read(Reels.voice(ctx, o, who)) }; val v = speech!!.say(text, like); val pad = v.rate / 4
             Speech.Voice(FloatArray(v.pcm.size + pad * 2) { i -> v.pcm.getOrElse(i - pad) { 0f } }, v.rate)
@@ -70,9 +70,7 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
         val gap = when { each < 34 -> 1; each < 80 -> 2; else -> 3 }; val need = (total / gap) * each * 1.15; val wait = (need - ms * .9).toLong().coerceAtLeast(gap * 6L)
         val work = launch(Dispatchers.Default) { for (i in 0 until total step gap) { ensureActive(); if (i > 1) make(i) } }
         delay(wait); Log.i("PTTEST", "live line ready: voice ${t1 - t0} ms, mouth ${each.toInt()} ms each, every $gap, waited $wait ms, says ${ms} ms")
-        val track = AudioTrack.Builder().setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-            .setAudioFormat(AudioFormat.Builder().setSampleRate(voice.rate).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-            .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(voice.pcm.size * 4).build()
+        val track = track(voice)
         var late = 0; val stamp = AudioTimestamp()
         try {
             track.write(voice.pcm, 0, voice.pcm.size, AudioTrack.WRITE_BLOCKING); begin(ms); track.play(); val start = System.nanoTime(); var last = -1
@@ -93,6 +91,22 @@ class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
             Log.i("PTTEST", "live line played, $late of $total pictures without a mouth")
         } finally { track.release(); work.cancel() }
     }
+
+    /** The narrator's voice for [text], made ahead. Null when this film came without one. */
+    suspend fun narrator(text: String): Speech.Voice? = withContext(Dispatchers.Default) {
+        val f = Reels.voice(ctx, o, 'N'); if (!f.exists()) return@withContext null
+        open(); speech!!.say(text, voices.getOrPut('N') { Speech.read(f) })
+    }
+
+    /** Plays a voice over whatever is on screen. */
+    suspend fun tell(v: Speech.Voice) {
+        val t = track(v)
+        try { t.write(v.pcm, 0, v.pcm.size, AudioTrack.WRITE_BLOCKING); t.play(); delay(v.pcm.size * 1000L / v.rate + 250) } finally { t.release() }
+    }
+
+    private fun track(v: Speech.Voice) = AudioTrack.Builder().setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        .setAudioFormat(AudioFormat.Builder().setSampleRate(v.rate).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+        .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(v.pcm.size * 4).build()
 
     fun clear() { picture = null }
     override fun close() { speech?.close(); mouth?.close(); speech = null; mouth = null; take = null; picture = null }

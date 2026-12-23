@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         Log.i("PTTEST", "screen $screen")
         return when (screen) {
             "original" -> Route.Original("%02d".format(s0))
-            "cinema" -> { if (intent.hasExtra("say")) com.scrat.plottwist.live.Brain.patience = 150_000; com.scrat.plottwist.live.Brain.script = intent.getStringExtra("reply"); Route.Cinema("%02d".format(s0), intent.getBooleanExtra("ask", false), intent.getStringExtra("say")) }
+            "cinema" -> { if (intent.hasExtra("say") || intent.hasExtra("decide")) com.scrat.plottwist.live.Brain.patience = 150_000; com.scrat.plottwist.live.Brain.script = intent.getStringExtra("reply"); Route.Cinema("%02d".format(s0), intent.getBooleanExtra("ask", false), intent.getStringExtra("say"), intent.getBooleanExtra("quick", false), intent.getStringExtra("decide")) }
             "detail" -> Route.Detail(s.id)
             "player" -> Route.Player(s.id, typed = intent.getStringExtra("typed"))
             "choice" -> Route.Player(s.id, atChoice = true)

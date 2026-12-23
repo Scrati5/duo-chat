@@ -32,7 +32,7 @@ sealed interface Route {
     data class Player(val id: String, val atChoice: Boolean = false, val typed: String? = null, val replay: Boolean = false) : Route
     data class Original(val id: String) : Route
     /** [ask] starts at the first question and [say] answers it, both for the self-test. */
-    data class Cinema(val id: String, val ask: Boolean = false, val say: String? = null) : Route
+    data class Cinema(val id: String, val ask: Boolean = false, val say: String? = null, val quick: Boolean = false, val decide: String? = null) : Route
     data class Editor(val id: String) : Route
 }
 

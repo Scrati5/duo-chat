@@ -7,6 +7,9 @@ import com.scrat.plottwist.data.Tone
 /** What an actor says back to the viewer. */
 data class Reply(val text: String, val feeling: Original.Kind)
 
+/** What a deed of the viewer leads to: what is seen, what the character says, and what could be done next. */
+data class Turn(val see: String, val say: String, val next: List<String>, val name: String? = null)
+
 /** The words that go to the model, and what comes back. */
 object Lines {
     private fun who(o: Original, c: Char) = o.knows[c]?.let { "$it\n\n" } ?: ""
@@ -35,7 +38,37 @@ Write only the words you speak."""
         """In the story "${o.title}" the question is: ${ep.question}
 ${ep.choices.mapIndexed { i, c -> "${i + 1}. ${c.first}" }.joinToString("\n")}
 The viewer answered: "${said.take(300)}"
-Which numbered way forward is closest to what the viewer wants? Answer with the number only."""
+Is that the same as one of the numbered ways forward? Answer with its number only, or with 0 when it is something else."""
+
+    private fun scene(o: Original, who: Char, j: Journey) = """${who(o, who)}You write the film "${o.title}" while it is being watched. ${o.logline}
+The viewer plays ${o.you}. With them now is ${o.cast.getValue(who).name}, the character described above. Everyone is an adult.
+What has just happened, oldest first:
+${j.said.takeLast(12).joinToString("\n")}
+"""
+
+    /** The viewer did something that nobody planned for, so the story follows it. */
+    fun deed(o: Original, who: Char, j: Journey, did: String) = scene(o, who, j) + """Now the viewer does this: "${did.take(300)}"
+It really happens, and it changes the story. Continue in exactly these four lines:
+SEE: one sentence that starts with "You" and tells what the deed leads to
+SAY: the words that ${o.cast.getValue(who).name} says out loud because of it, one or two short sentences
+ONE: something bold the viewer could do next, at most eight words
+TWO: something very different the viewer could do next, at most eight words"""
+
+    fun finale(o: Original, who: Char, j: Journey) = scene(o, who, j) + """The story ends here, as a result of everything the viewer did. Finish it in exactly these three lines:
+SEE: two sentences to the viewer as "you" that tell how it all ends
+SAY: the last words that ${o.cast.getValue(who).name} says out loud, one or two short sentences
+NAME: a title for this ending, two to four words"""
+
+    private val label = Regex("\\b(SEE|SAY|ONE|TWO|NAME)\\b\\**\\s*:")
+
+    /** Reads the labelled lines. Null when the model did not keep to them, or wrote something that does not belong in the film. */
+    fun turn(raw: String?): Turn? {
+        val t = (raw ?: return null).replace(Regex("(?s)<think>.*?(</think>|$)"), " "); val at = label.findAll(t).toList(); val m = HashMap<String, String>()
+        at.forEachIndexed { i, l -> m.putIfAbsent(l.groupValues[1], t.substring(l.range.last + 1, at.getOrNull(i + 1)?.range?.first ?: t.length).replace(Regex("[*_#\"“”]"), "").replace('’', '\'').replace(Regex(" ?[—–] ?"), ", ").replace(Regex("\\s+"), " ").trim().trimEnd('-', ' ')) }
+        val see = m["SEE"]?.takeIf { it.length in 8..400 } ?: return null; val say = read(m["SAY"], "")?.text ?: return null
+        if (assistant.containsMatchIn(see) || young.containsMatchIn(see) || !com.scrat.plottwist.data.Scene.filmable(see)) return null
+        return Turn(see, say, listOfNotNull(m["ONE"], m["TWO"]).map { it.trimEnd('.') }.filter { it.length in 4..90 && !young.containsMatchIn(it) && com.scrat.plottwist.data.Scene.filmable(it) }.distinct(), m["NAME"]?.trimEnd('.')?.takeIf { it.length in 3..40 })
+    }
 
     // The cast are adults. A model that gives one of them a younger age has it wrong.
     private val young = Regex("\\b(1[0-7]|[1-9]|(four|fif|six|seven)teen|ten|eleven|twelve|thirteen)\\b( years old|, at|\\.|$)|\\b(schoolgirl|schoolboy|underage|minor)\\b", RegexOption.IGNORE_CASE)

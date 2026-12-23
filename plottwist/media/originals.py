@@ -1,5 +1,5 @@
 """Shoots the original stories on plain build servers. Every step keeps what it already made in the plottwist-takes release.
-usage: originals.py stills|voice|clips|cut 01 part/parts"""
+usage: originals.py stills|voice|clips|acts|talk|cut 01 part/parts"""
 import sys, os, re, json, time, zipfile, subprocess, shutil
 HERE=os.path.dirname(os.path.abspath(__file__)); DIR=HERE+"/../content/originals/"
 CAST="e"   # change this when the cast changes, so that takes of earlier actors are never reused
@@ -204,7 +204,7 @@ class Lips:
     def speak(s,f,box,m,j,ref):
         import cv2, numpy as np
         x1,y1,x2,y2=box; c=cv2.resize(f[y1:y2,x1:x2],(256,256),interpolation=cv2.INTER_AREA); k=c.copy(); k[128:]=0
-        X=np.concatenate([k,ref],2).transpose(2,0,1)[None].astype(np.float32)/255; w=m[:,[min(j+t,m.shape[1]-1) for t in range(16)]]
+        X=np.concatenate([k,ref],2).transpose(2,0,1)[None].astype(np.float32)/255; w=m[:,[min(max(0,j+t),m.shape[1]-1) for t in range(16)]]
         p=(s.net.run(None,{"mel_spectrogram":w[None,None],"video_frames":X})[0][0].transpose(1,2,0)*255).clip(0,255)
         k=cv2.GaussianBlur(p,(0,0),1.1); p=(p+.45*(p-k)).clip(0,255)   # the model paints a little soft next to a sharp face
         a=cv2.resize(s.mask[...,0],(x2-x1,y2-y1))[...,None]; q=cv2.resize(p,(x2-x1,y2-y1),interpolation=cv2.INTER_CUBIC)
@@ -214,8 +214,8 @@ def room(w,r,wet,size):
     import numpy as np
     from scipy.signal import fftconvolve
     g=np.random.default_rng(3); n=int(size*r); ir=g.standard_normal(n)*np.exp(-6.5*np.arange(n)/n); ir[:int(.006*r)]=0; ir/=np.sqrt((ir**2).sum()); q=w+wet*fftconvolve(w,ir)[:len(w)]; return q*.89/max(.89,np.abs(q).max())
-def write(f,F,wav,crf=22):
-    a=["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","bgr24","-s",f"{OW}x{OH}","-r","24","-i","-"]+(["-i",wav,"-c:a","aac","-b:a","96k","-shortest"] if wav else [])+["-c:v","libx264","-profile:v","high","-preset","slow","-crf",str(crf),"-pix_fmt","yuv420p","-g","48","-movflags","+faststart",f]
+def write(f,F,wav,crf=22,size=None):
+    a=["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","bgr24","-s","%dx%d"%(size or (OW,OH)),"-r","24","-i","-"]+(["-i",wav,"-c:a","aac","-b:a","96k","-shortest"] if wav else [])+["-c:v","libx264","-profile:v","high","-preset","slow","-crf",str(crf),"-pix_fmt","yuv420p","-g","48","-movflags","+faststart",f]
     p=subprocess.Popen(a,stdin=subprocess.PIPE); [p.stdin.write(x.tobytes()) for x in F]; p.stdin.close(); assert p.wait()==0
 def frame(f,z,cx,cy):
     """Reframes the shot like a camera operator: z is the zoom, cx and cy what to keep in view."""
@@ -223,31 +223,54 @@ def frame(f,z,cx,cy):
     h,w=f.shape[:2]; cw=min(w,h*OW/OH)/z; ch=cw*OH/OW; x=min(max(0,cx*w-cw/2),w-cw); y=min(max(0,cy*h-ch*.42),h-ch); k=OW/cw
     import numpy as np
     return cv2.warpAffine(f,np.float32([[k,0,-x*k],[0,k,-y*k]]),(OW,OH),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+def spoken(s,id,who):
+    """The voice of one line as it is heard in the film: in the room, with a breath of silence around it."""
+    import numpy as np, soundfile as sf
+    w,r=sf.read(f"vo/{id}.wav",dtype="float32")
+    if who!="N": w=room(w,r,.16,.5)
+    return np.concatenate([np.zeros(int(.22*r),"float32"),w.astype("float32"),np.zeros(int(.38*r),"float32")]),r
+FORCE={"calm":1.0,"quiet":.9,"whisper":.85,"cold":.9,"tense":1.1,"angry":1.3,"shout":1.45,"shock":1.3,"scared":1.2,"broken":1.2,"laugh":1.2}
+def talked(s):
+    """Every line that an actor speaks, and for each look a take of the face at work with closed lips, which the app puts new words on."""
+    return [(id,x["who"],MOODS[x["mood"]],id,x["mood"]) for id,x in lines(s) if x["who"]!="N"]+[(f"{k}_{m}talk",k,m,[id for id,x in lines(s) if x["who"]==k and len(x["text"])>45][i],"calm") for k in s.cast for i,m in enumerate(LOOKS)]
+def talk(s):
+    """Moves the whole face of the filmed actor with the recorded voice (face.py). The parts share the lines like the clips."""
+    import cv2, librosa, face as fc, tarfile, numpy as np
+    i,n=map(int,sys.argv[3].split("/")); J=talked(s); q=i*len(J)//n; J=J[q:]+J[:q]; z=lambda id:f"{CAST}{s.n}-talk-{id}.zip"; left=lambda:[j for j in J if z(j[0]) not in there()]
+    if not left(): return log("nothing to do")
+    for f in("face-joy.tar","face-lp.tar"): get("plottwist-models",f); tarfile.open(f).extractall(".",filter="data")
+    unpack(f"{CAST}{s.n}-clip-?_*.zip","cl"); unpack(f"b{s.n}-voice-*.zip","vo"); lip=Lips(); act=fc.Motion("joy"); face=fc.Face("lp/liveportrait_onnx"); base={}; os.makedirs("tk",exist_ok=True)
+    while x:=left():
+        id,who,look,voice,mood=x[0]; t0=time.time(); w,r=spoken(s,voice,who); loop=id.endswith("talk"); m=act.act(librosa.resample(w,orig_sr=r,target_sr=16000),seed=int(s.n)*100+len(w)%97); rest=m.mean(0)
+        if (who,look) not in base: F=frames(f"cl/{who}_{look}.mp4"); base[who,look]=F,lip.boxes(F)
+        F,B=base[who,look]; at=0 if loop else (int(id.split("_")[1])*37)%len(F); N=min(len(m),len(F)//2+1) if loop else int(len(w)/r*24); G=[]
+        # The model moves the lips one picture early, measured against the lip matching model.
+        for t in range(N): k=(at+t)%len(F); G.append(face.draw(F[k],B[k],m[min(max(0,t-1),len(m)-1)],rest,FORCE.get(mood,1.0),0 if loop else 1.3))
+        if loop: G+=G[-2:0:-1]
+        h,wd=G[0].shape[:2]; f=f"tk/{id}.mp4"; write(f,G,None,13,(wd,h)); log("talk",id,N,"pictures",round((time.time()-t0)/N,1),"s each"); pack(z(id),[f])
 def cut(s):
     """Edits the finished scenes: every line with its own voice, matched lips, framing and room, packed per episode."""
     import numpy as np, soundfile as sf, librosa, cv2
     from PIL import Image
-    want={f"{CAST}{s.n}-clip-{j[0]}.zip" for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")}; t=time.time()
+    want={f"{CAST}{s.n}-clip-{k}.zip" for k in takes(s,"clips")}|{f"{CAST}{s.n}-talk-{j[0]}.zip" for j in talked(s)}|({f"{CAST}{s.n}-clip-{k}.zip" for k in takes(s,"acts")} if "acts" in open("plottwist/media/originals.txt").read().split() else set()); t=time.time()
     while want-there():
-        if time.time()-t>7200: raise SystemExit("clips are missing")
+        if time.time()-t>14000: raise SystemExit("clips are missing")
         time.sleep(45)
-    unpack(f"{CAST}{s.n}-stills-*.zip","st"); unpack(f"{CAST}{s.n}-clip-*.zip","cl"); unpack(f"b{s.n}-voice-*.zip","vo"); lip=Lips(); base={}; boxes={}; ref={k:lip.open_mouth(k) for k in s.cast}
+    unpack(f"{CAST}{s.n}-stills-*.zip","st"); unpack(f"{CAST}{s.n}-clip-*.zip","cl"); unpack(f"{CAST}{s.n}-talk-*.zip","tk"); unpack(f"b{s.n}-voice-*.zip","vo"); lip=Lips(); base={}; boxes={}; ref={k:lip.open_mouth(k) for k in s.cast}
     for k in s.cast:
         for m in LOOKS: F=frames(f"cl/{k}_{m}.mp4"); base[k,m]=F; boxes[f"{k}_{m}"]=lip.boxes(F)
     i,n=map(int,sys.argv[3].split("/")); os.makedirs("out",exist_ok=True)
     for e,L in list(s.eps.items())[i::n]:
         z=f"o{s.n}_{e}.zip"; out=[]; turn={}
         for q,x in enumerate(L):
-            w,r=sf.read(f"vo/{e}_{q}.wav",dtype="float32"); who=x["who"]; f=f"out/{e}_{q}.mp4"
-            if who!="N": w=room(w,r,.16,.5)
-            w=np.concatenate([np.zeros(int(.22*r),"float32"),w.astype("float32"),np.zeros(int(.38*r),"float32")]); sf.write("a.wav",w,r); N=int(len(w)/r*24)
+            who=x["who"]; f=f"out/{e}_{q}.mp4"; w,r=spoken(s,f"{e}_{q}",who); sf.write("a.wav",w,r); N=int(len(w)/r*24)
             if who=="N":
                 c=f"cl/shot{x['shot']:02d}.mp4"; sh("ffmpeg","-y","-loglevel","error","-i",c,"-vf","setpts=2*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1","-crf","12","slow.mp4"); F=frames("slow.mp4") or frames(c); F=F+F[-2:0:-1]
                 G=(frame(F[t%len(F)],1.02+.05*t/max(N,1),.5,.45) for t in range(N))
-            else:   # a smiling face keeps its smile lines around a talking mouth, which looks wrong, so warm words are spoken with a calm face
-                m=mel(librosa.resample(w,orig_sr=r,target_sr=16000)); look=MOODS[x["mood"]]; look="calm" if look=="warm" else look; F=base[who,look]; B=boxes[f"{who}_{look}"]; k=turn[who]=turn.get(who,-1)+1; at=(q*37)%len(F)
-                Z=1.3 if x["kind"]=="ask" or x["mood"] in("whisper","broken","shout","shock") else (1.0,1.18,1.08)[k%3]; h,wd=F[0].shape[:2]; C=np.array(B,"float32"); cx=(C[:,0]+C[:,2]).mean()/2/wd; cy=(C[:,1]+C[:,3]).mean()/2/h
-                G=(frame(lip.speak(F[(at+t)%len(F)],B[(at+t)%len(F)],m,int(t*80/24),ref[who]),Z+.045*t/max(N,1),cx,cy) for t in range(N))
+            else:
+                F=frames(f"tk/{e}_{q}.mp4"); k=turn[who]=turn.get(who,-1)+1; C=np.array(boxes[f"{who}_{MOODS[x['mood']]}"],"float32")
+                Z=1.3 if x["kind"]=="ask" or x["mood"] in("whisper","broken","shout","shock") else (1.0,1.18,1.08)[k%3]; h,wd=F[0].shape[:2]; cx=(C[:,0]+C[:,2]).mean()/2/wd; cy=(C[:,1]+C[:,3]).mean()/2/h
+                G=(frame(F[min(t,len(F)-1)],Z+.045*t/max(N,1),cx,cy) for t in range(N))
             write(f,G,"a.wav"); out.append(f)
         with zipfile.ZipFile(z,"w",zipfile.ZIP_STORED) as a: [a.write(f,os.path.basename(f)) for f in out]
         put(MEDIA,z)
@@ -256,9 +279,11 @@ def cut(s):
         for k in s.cast:
             for m in LOOKS:
                 F=base[k,m]; h,w=F[0].shape[:2]; C=np.array(boxes[f"{k}_{m}"],"float32"); cx=(C[:,0]+C[:,2]).mean()/2/w; cy=(C[:,1]+C[:,3]).mean()/2/h; G=[frame(f,1.12,cx,cy) for f in F]; B=lip.boxes(G); f=f"out/{k}_{m}.mp4"; write(f,G,None,21); files.append(f); meta[f"{k}_{m}"]=B
+                G=[frame(x,1.12,cx,cy) for x in frames(f"tk/{k}_{m}talk.mp4")]; f=f"out/{k}_{m}talk.mp4"; write(f,G,None,21); files.append(f); meta[f"{k}_{m}talk"]=lip.boxes(G)
             Image.open(f"st/{k}_calm.png").convert("RGB").resize((432,720),Image.LANCZOS).save(f"out/{k}.webp",quality=82); files.append(f"out/{k}.webp"); cv2.imwrite(f"out/{k}_open.webp",ref[k],[cv2.IMWRITE_WEBP_QUALITY,95]); files.append(f"out/{k}_open.webp")
             get("plottwist-models","voices.tgz") if not os.path.exists("voices.tgz") else 0; subprocess.run("tar xzf voices.tgz",shell=True); w,r=librosa.load(f"v/{s.voice[k]}.wav",sr=24000); sf.write(f"out/{k}.wav",w[:24000*12],24000,subtype="PCM_16"); files.append(f"out/{k}.wav")
+        w,r=librosa.load(f"v/{s.voice['N']}.wav",sr=24000); sf.write("out/N.wav",w[:24000*12],24000,subtype="PCM_16"); files.append("out/N.wav")
         json.dump(meta,open("out/boxes.json","w")); files.append("out/boxes.json"); Image.open("st/poster.png").convert("RGB").save("out/poster.webp",quality=86); files.append("out/poster.webp")
         with zipfile.ZipFile(f"o{s.n}.zip","w",zipfile.ZIP_STORED) as a: [a.write(f,os.path.basename(f)) for f in files]
         put(MEDIA,f"o{s.n}.zip")
-if __name__=="__main__": {"stills":stills,"voice":voice,"clips":clips,"acts":lambda s:clips(s,"acts"),"cut":cut}[sys.argv[1]](Story(sys.argv[2]))
+if __name__=="__main__": {"stills":stills,"voice":voice,"talk":talk,"clips":clips,"acts":lambda s:clips(s,"acts"),"cut":cut}[sys.argv[1]](Story(sys.argv[2]))

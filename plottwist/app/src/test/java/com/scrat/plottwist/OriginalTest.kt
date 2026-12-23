@@ -3,6 +3,7 @@ package com.scrat.plottwist
 import com.scrat.plottwist.data.*
 import org.junit.Assert.*
 import org.junit.Test
+import com.scrat.plottwist.live.Lines
 import java.io.File
 
 class OriginalTest {
@@ -35,6 +36,27 @@ class OriginalTest {
     @Test fun typedPlansFindTheirWay() {
         val c = listOf("Tell Nora the truth about the date", "Keep it from her and ask what she can see")
         assertEquals(0, Tone.closest("tell her the truth", c)); assertEquals(1, Tone.closest("ask her what she can see out there", c)); assertNull(Tone.closest("eat a sandwich", c))
+    }
+
+    @Test fun deedsAreToldFromTalk() {
+        for (t in listOf("I throw my wine in her face", "hug her", "*sits down*", "I grab the vial and run out the door", "kiss him", "I'll break the window", "slowly take his hand", "I slap him", "run out the door"))
+            assertTrue(t, Acts.deed(t))
+        for (t in listOf("Run!", "Leave me alone", "Give me the vial", "I love you", "Who are you?", "take me home please", "You broke my heart", "I think you are lying", "Look at me", "no", "Tell me the truth"))
+            assertFalse(t, Acts.deed(t))
+    }
+
+    @Test fun deedsFindTheirFootage() {
+        for ((t, a) in listOf("I throw my wine in her face" to "break", "hug her" to "hug", "I slap him" to "push", "I grab his hand" to "hand", "run out the door" to "leave", "I kiss her" to "tender", "smash the vial" to "break", "I hide under the desk" to "hush", "call the police" to "call"))
+            assertEquals(t, a, Acts.of(t))
+        assertNull(Acts.of("think about it")); assertEquals(16, Acts.all.size); Acts.all.forEach { assertTrue(Acts.answer(it, 3).first.length > 10) }
+    }
+
+    @Test fun aWrittenTurnIsRead() {
+        val t = Lines.turn("SEE: You throw the wine, and the whole table goes silent.\nSAY: \"Well. At last, someone with a spine.\"\nONE: Climb onto the table\n**TWO:** Walk out into the snow.")!!
+        assertEquals("You throw the wine, and the whole table goes silent.", t.see); assertEquals("Well. At last, someone with a spine.", t.say); assertEquals(listOf("Climb onto the table", "Walk out into the snow"), t.next)
+        assertNotNull(Lines.turn("SEE: You run. SAY: Wait for me! ONE: Hide behind the car TWO: Turn around and face him"))
+        assertEquals("The Broken Glass Ending", Lines.turn("SEE: You leave, and nobody follows you.\nSAY: Goodbye, then.\nNAME: The Broken Glass Ending")!!.name)
+        assertNull(Lines.turn("Sure! What would you like to happen?")); assertNull(Lines.turn(null)); assertNull(Lines.turn("SEE: You meet a 15 years old girl.\nSAY: Hello there."))
     }
 
     @Test fun modelTextBecomesSpokenWords() {

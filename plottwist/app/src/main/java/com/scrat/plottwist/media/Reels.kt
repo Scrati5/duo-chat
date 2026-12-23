@@ -21,8 +21,13 @@ object Reels {
     private const val BASE = "https://github.com/Scrati5/duo-chat/releases/download/plottwist-originals"
     private val names = Regex("[A-Za-z0-9_]+\\.(mp4|webp|wav|json)")
     private val lock = Mutex()
-    private fun dir(c: Context, name: String) = File(c.filesDir, "reels/$name")
+    private fun dir(c: Context, name: String) = File(c.filesDir, "$FOLDER/$name")
+    /** Goes up when the films are cut again, so that phones fetch the new ones. */
+    private const val FOLDER = "reels2"
     private fun has(c: Context, name: String) = File(dir(c, name), "done").exists()
+
+    /** Removes films from before the last new cut. */
+    fun tidy(c: Context) { c.filesDir.listFiles()?.filter { it.name.startsWith("reels") && it.name != FOLDER }?.forEach { it.deleteRecursively() } }
 
     fun cast(o: Original) = "o${o.id}"
     fun part(o: Original, n: Int) = "o${o.id}_$n"
@@ -40,6 +45,11 @@ object Reels {
     } }
 
     fun line(c: Context, o: Original, l: Original.Line) = File(dir(c, part(o, l.id.substringBefore('_').toInt())), "${l.id}.mp4")
+    fun acts(o: Original) = "o${o.id}_acts"
+    /** How the actor reacts to one of the common deeds, filmed ahead. */
+    fun act(c: Context, o: Original, who: Char, act: String?): File? = act?.let { File(dir(c, acts(o)), "${who}_act_$it.mp4") }?.takeIf { it.exists() }
+    /** The look with a face at work under closed lips, made for new words to be put on. */
+    fun speaking(c: Context, o: Original, who: Char, look: String) = "${look}talk".takeIf { listening(c, o, who, it).exists() } ?: look
     /** The actor listening, looking at the viewer. It loops without a jump. */
     fun listening(c: Context, o: Original, who: Char, look: String) = File(dir(c, cast(o)), "${who}_$look.mp4")
     fun voice(c: Context, o: Original, who: Char) = File(dir(c, cast(o)), "$who.wav")
