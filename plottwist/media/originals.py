@@ -99,7 +99,8 @@ def stills(s):
     i,n=map(int,sys.argv[3].split("/")); d="st"; unpack(f"{CAST}{s.n}-stills-*.zip",d); have=lambda k:os.path.exists(f"{d}/{k}.png")
     base=[j for j in jobs(s) if j[0].endswith("_calm")]; rest=[j for j in jobs(s) if not j[0].endswith("_calm")][i::n]
     if i<3: rest=base[i::min(n,3)]+rest
-    rest=[j for j in rest if not have(j[0])]
+    redo=[x.split(":")[1] for x in open("plottwist/media/originals.txt").read().split() if x.startswith(s.n+":")]   # "04:shot03" shoots that one again
+    rest=[j for j in rest if j[0] in redo or not have(j[0])]
     if not rest: return log("nothing to do")
     c=Camera([p for _,p,_ in rest])
     for k,p,r in rest:
