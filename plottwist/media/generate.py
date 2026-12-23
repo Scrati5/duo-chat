@@ -39,6 +39,14 @@ MOTION={
  "love_soft":"The {x} smiles tenderly and whispers, eyes warm, leaning a little closer. Slow cinematic push-in, realistic motion, shallow depth of field.",
  "villain_hit":"The {x} yells in rage, mouth open, brow furrowed, head shaking. Fast handheld push-in, dramatic light, realistic motion.",
  "two_soft":"The two people close their eyes and share a gentle kiss, light flickering. Slow cinematic push-in, realistic motion."}
+# For the originals: the actor looks straight at the viewer. The mouth is replaced later, to match the recorded line.
+MOTION.update({
+ "talk_calm":"The {x} looks straight into the camera and talks quietly in conversation, blinking, small natural head movements. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
+ "talk_warm":"The {x} looks straight into the camera and talks with a warm smile, eyes bright, tilting the head a little. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
+ "talk_dark":"The {x} looks straight into the camera and talks with cold intensity, brow low, leaning slowly closer. Slow cinematic push-in, dramatic light, realistic motion, shallow depth of field.",
+ "talk_sad":"The {x} looks straight into the camera and talks with wet eyes, taking an unsteady breath, blinking slowly. Slow cinematic push-in, subtle handheld, realistic motion, shallow depth of field.",
+ "place":"Slow cinematic dolly forward into the scene, nobody is there, light and air moving gently, realistic motion, film grain.",
+ "pair":"The two people talk quietly to each other, small natural head movements, breathing, light moving over them. Slow cinematic orbit, realistic motion."})
 def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)
 def embed(path):
     from transformers import T5EncoderModel, T5Tokenizer
