@@ -1,1 +1,1 @@
-embed 1
+video all

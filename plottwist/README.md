@@ -1,6 +1,6 @@
 # Plot Twist
 
-Interactive vertical dramas. 240 original shows; type anything and the story changes. Write your own shows too.
+Interactive vertical dramas. 60 original shows; type anything and the story changes. Write your own shows too.
 
 - `content/shows*.txt`: the shows, one per line. Run `python3 content/build_shows.py` after an edit to refresh `app/src/main/assets/shows.txt`.
 - `content/make_audio.py`: synthesises the score and stings.

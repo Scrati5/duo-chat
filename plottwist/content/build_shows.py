@@ -38,14 +38,19 @@ def look(rnd,name,g,role,genre):
     if old: hair="silver hair and deep wrinkles"
     k={"h":0,"l":2,"v":4}[role]+(g=="m")
     return f"{age} year old {e} {'man' if g=='m' else 'woman'}, {hair}, wearing {WARD[genre][k]}"
+# The shows that ship. The numbers are fixed because the footage is stored under them; add one here to bring a show back.
+KEEP={2,3,7,11,16, 21,22,23,25,28, 41,42,43,44,49, 61,62,63,65,69, 81,83,84,85,86, 111,112,114,115,118, 128,131,132,135,137, 141,142,143,151,154,
+167,168,171,172,176, 183,184,187,193,194, 201,202,204,211,215, 221,226,228,236,237}
 n=0; out=[]
 for f in sorted(glob.glob(here+"/shows?.txt")):
     for l in open(f,encoding="utf-8"):
         p=l.strip().split("|")
         if len(p)<12: continue
-        n+=1; rnd=random.Random(n*77)
+        n+=1
+        if n not in KEEP: continue
+        rnd=random.Random(n*77)
         g,t,log,h,lo,v,a,b,sec,sch,clue,tw=p
         lk=[look(rnd,x[:-2],x[-1],r,g) for x,r in((h,"h"),(lo,"l"),(v,"v"))]
         if lk[0].split(",")[1]==lk[1].split(",")[1] and h[-1]==lo[-1]: lk[1]=lk[1].replace(lk[1].split(",")[1]," dark blond hair" if h[-1]=="m" else " long copper hair")
         out.append("|".join([str(n),g,t,log,h,lk[0],lo,lk[1],v,lk[2],a,b,sec,sch,clue,tw,STYLE[g]]))
-open(here+"/../app/src/main/assets/shows.txt","w",encoding="utf-8").write("\n".join(out)+"\n"); print(n,"shows")
+open(here+"/../app/src/main/assets/shows.txt","w",encoding="utf-8").write("\n".join(out)+"\n"); print(len(out),"shows")

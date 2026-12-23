@@ -93,7 +93,7 @@ jobs:
         with:
           name: PlotTwist-apk
       - name: Artwork is complete
-        run: test "$(unzip -l PlotTwist.apk | grep -c assets/posters/)" -ge 240
+        run: test "$(unzip -l PlotTwist.apk | grep -c assets/posters/)" -ge 60
       - name: Publish plottwist-latest release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
