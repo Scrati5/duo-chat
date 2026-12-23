@@ -6,12 +6,17 @@ CAST="e"   # change this when the cast changes, so that takes of earlier actors 
 TAKES="plottwist-takes"; MEDIA="plottwist-originals"
 def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)
 def sh(*a,**k): return subprocess.run(a,capture_output=True,text=True,**k)
-def get(tag,f,d="."): return sh("gh","release","download",tag,"-p",f,"-D",d,"--clobber").returncode==0
+def get(tag,f,d="."):
+    for k in range(9):   # many servers share one hourly allowance of requests, so "not found" can also mean "ask again later"
+        r=sh("gh","release","download",tag,"-p",f,"-D",d,"--clobber")
+        if r.returncode==0 or "no assets match" in r.stderr: return r.returncode==0
+        log("waiting to fetch",f,r.stderr.strip()[:90]); time.sleep(60*(k+1))
+    return False
 def put(tag,f):
-    for k in range(6):
+    for k in range(10):
         r=sh("gh","release","upload",tag,f,"--clobber")
         if r.returncode==0: return log("saved",f,os.path.getsize(f)//1024,"KB")
-        time.sleep(6*(k+1))
+        time.sleep(20*(k+1))
     raise SystemExit("upload failed "+r.stderr)
 
 MOODS={"calm":"calm","quiet":"calm","whisper":"calm","tense":"calm","soft":"warm","warm":"warm","smile":"warm","laugh":"warm","cold":"dark","angry":"dark","shout":"dark","sad":"sad","broken":"sad","scared":"sad","shock":"sad"}
@@ -155,7 +160,9 @@ def still(k): return k.split("_")[0]+"_calm" if "_act_" in k else k
 def key(s,k):
     if k.startswith("shot"): return "place"
     return ("act_"+k.split("_")[2] if "_act_" in k else "listen_"+k.split("_")[1])+("man" if s.cast[k[0]]["g"]=="m" else "woman")
-def there(): return set(sh("gh","release","view",TAKES,"--json","assets","-q",".assets[].name").stdout.split())
+def there():
+    while not (a:=set(sh("gh","release","view",TAKES,"--json","assets","-q",".assets[].name").stdout.split())): log("no list yet"); time.sleep(120)
+    return a
 def clips(s,step="clips"):
     os.environ.setdefault("TRACE",""); argv=sys.argv; sys.argv=["g","1","x"]; import generate as g; from PIL import Image; sys.argv=argv
     # Every part starts at its own place in the list and carries on past its share, so fast servers help slow ones.
@@ -236,8 +243,9 @@ def talked(s):
 def talk(s):
     """Moves the whole face of the filmed actor with the recorded voice (face.py). The parts share the lines like the clips."""
     import cv2, librosa, face as fc, tarfile, numpy as np
-    i,n=map(int,sys.argv[3].split("/")); J=talked(s); q=i*len(J)//n; J=J[q:]+J[:q]; z=lambda id:f"{CAST}{s.n}-talk-{id}.zip"; left=lambda:[j for j in J if z(j[0]) not in there()]
-    if not left(): return log("nothing to do")
+    i,n=map(int,sys.argv[3].split("/")); z=lambda id:f"{CAST}{s.n}-talk-{id}.zip"; a=there(); J=[j for j in talked(s) if z(j[0]) not in a]; q=i*len(J)//n; J=J[q:]+J[:q]
+    def left(): a=there(); return [j for j in J if z(j[0]) not in a]
+    if not J: return log("nothing to do")
     for f in("face-joy.tar","face-lp.tar"): get("plottwist-models",f); tarfile.open(f).extractall(".",filter="data")
     unpack(f"{CAST}{s.n}-clip-?_*.zip","cl"); unpack(f"b{s.n}-voice-*.zip","vo"); lip=Lips(); act=fc.Motion("joy"); face=fc.Face("lp/liveportrait_onnx"); base={}; os.makedirs("tk",exist_ok=True)
     while x:=left():
