@@ -23,6 +23,9 @@ go cinema --ei show $O --ez ask true --es say "Are\ you\ afraid\ of\ him?\ /no_t
 # The voice and the mouth must work whatever the model does, so here the words are given.
 has "live line ready" || { go cinema --ei show $O --ez ask true --es say "Are\ you\ afraid\ of\ him?" --es reply "WARM:\ Of\ him?\ No.\ I\ am\ afraid\ of\ what\ you\ will\ do\ when\ you\ remember."; for i in $(seq 1 60); do has "live line ready" && break; has "live failed" && break; sleep 2; done; }
 for t in 1 2 3 4 5; do snap 5$t-live; done; for i in $(seq 1 30); do has "live line played" && break; sleep 2; done
+# A deed that no one wrote: it is filmed, the story follows it, and new ideas come up. The words are given here too.
+go cinema --ei show $O --es decide "I\ throw\ my\ coffee\ in\ her\ face" --es reply "SEE:\ You\ throw\ the\ coffee,\ and\ the\ whole\ shop\ goes\ silent.\ SAY:\ I\ deserved\ that.\ ONE:\ Help\ her\ clean\ up\ TWO:\ Walk\ out\ into\ the\ rain"
+for i in $(seq 1 60); do has "deed 'I throw" && break; sleep 2; [ $i = 8 ] && snap 60-filming; done; for t in 1 2 3 4 5; do snap 6$t-deed; done; for i in $(seq 1 90); do has "own way 1" && break; sleep 2; done; sleep 2; snap 66-ideas
 go original --ei show $O; sleep 5; snap 56-original
 W=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1); X=${W%x*}; Y=${W#*x}
 go detail --ei show 81; sleep 6; snap 31-detail
@@ -39,3 +42,4 @@ grep -q "typed 'slap him and grab the letter' -> episode 2" selftest.txt || { ec
 grep -q "original 03 episode 1 mind" selftest.txt || { echo "::error::the original did not open"; exit 1; }
 grep -q "live line played" selftest.txt || { echo "::error::no live answer was filmed"; exit 1; }
 ! grep -q "FATAL EXCEPTION" fatal.txt
+grep -q "own way 1 in 03, ideas .Help her clean up" selftest.txt || { echo "::error::a deed did not steer the story"; exit 1; }
