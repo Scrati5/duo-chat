@@ -58,7 +58,7 @@ ACTS={
  "leave":"The {x} reaches one arm out toward the camera, desperate to stop the viewer from leaving, as the camera moves backwards and away, the figure getting smaller.",
  "come":"The {x} turns, waves for the viewer to follow and walks quickly away through the room, looking back once over the shoulder, the camera following behind, handheld.",
  "give":"The {x} reaches out toward the camera, takes a small object from the viewer's hand, lifts it to the eyes and studies it closely with surprise.",
- "laugh":"The {x} bursts out laughing, head tipping back, shoulders shaking, covers the mouth with one hand and looks back at the camera with bright eyes.",
+ "laugh":"The {x} bursts out laughing, head tipping back, shoulders shaking, teeth showing, then looks back into the lens with bright eyes and a wide grin, hands out of sight.",
  "comfort":"The {x} breaks down crying, tears running, lowers the head into both hands, then looks up at the camera with a grateful broken look.",
  "hush":"The {x} suddenly presses one finger to the lips, eyes wide, looks sharply over the shoulder at a noise and crouches down low, tense.",
  "search":"The {x} turns away from the camera and searches the room quickly with both hands, moving things aside, then turns back to the camera having found something.",
