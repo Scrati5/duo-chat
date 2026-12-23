@@ -2,9 +2,9 @@ TITLE The Midnight Bakery
 GENRE VAMP
 LOGLINE It only opens for people who are about to make the worst mistake of their lives. You have just walked in, and the baker is already wrapping your order.
 YOU somebody about to make a terrible mistake
-LOVE August Bell|m|38 year old Black man, short beard, warm brown eyes, flour on his rolled denim shirt and apron
-VILLAIN Mr. Sallow|m|55 year old white man, thin face, pale eyes, long grey coat and grey gloves
-FRIEND Odette Finch|f|68 year old white woman, wild white curls, purple shawl, big amber earrings
+LOVE August Bell|m|27 year old Black man, short beard, warm brown eyes, flour on his rolled denim shirt and apron
+VILLAIN Mr. Sallow|m|34 year old white man, thin handsome face, pale eyes, long grey coat and grey gloves
+FRIEND Odette Finch|f|30 year old white woman, wild blonde curls, purple shawl, big amber earrings
 PLACE_A a tiny old bakery at midnight, copper lamps, shelves of golden bread
 PLACE_B a foggy cobbled street at night with one lit shop window
 CLUE a small paper bag tied with red string
@@ -28,7 +28,7 @@ AUGUST (soft): That one's always the kitchen. For me it was a boat.
 + You kept them. Good. People think they've lost someone, and then it turns out they've only stopped baking.
 - All right. Some doors we knock on. We don't kick.
 = You don't know, and you're smiling. That's my favourite kind.
-ODETTE (calm): I came in here in 1974. I was going to marry a dentist. I had a bun, and I sat down, and do you know, I've never quite got round to leaving.
+ODETTE (calm): I came in here in 1974. I was going to marry a dentist. I had a bun, and I sat down, and do you know, I've never quite got round to leaving. Or to getting older. It's the butter.
 * The bell above the door rings. A man in grey gloves is standing where the fog was.
 SALLOW (calm): Good evening, August. I believe that one is mine.
 ? He is looking at the letter in your pocket. What do you do?

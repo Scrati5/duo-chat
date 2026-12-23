@@ -2,9 +2,9 @@ TITLE The Memory Broker
 GENRE SCI
 LOGLINE You sold one memory, years ago, and you do not know which. Tonight you have come to buy it back, and the woman behind the counter is begging you not to.
 YOU someone who sold a memory and forgot it
-LOVE Iris Calloway|f|36 year old East Asian woman, black bob, silver earpiece, dark teal high collared coat
-VILLAIN Dorian Voss|m|47 year old mixed-race man, slicked back greying hair, sharp cheekbones, white minimalist suit
-FRIEND Pip Sandoval|m|29 year old Latino man, messy curls, stubble, patched orange jacket
+LOVE Iris Calloway|f|26 year old East Asian woman, black bob, silver earpiece, dark teal high collared coat
+VILLAIN Dorian Voss|m|34 year old mixed-race man, slicked back black hair, sharp cheekbones, white minimalist suit
+FRIEND Pip Sandoval|m|24 year old Latino man, messy curls, stubble, patched orange jacket
 PLACE_A a dim shop lined with shelves of softly glowing glass vials, neon sign through the window
 PLACE_B a rooftop above a rainy futuristic city at night, neon reflections
 CLUE a small glass vial glowing pale blue
@@ -15,7 +15,7 @@ IRIS (calm): We're closed. Oh. It's you.
 + That's more than last time. You're getting better at asking. I'm not getting better at saying no.
 - Good. Angry is good. Angry people sleep at night.
 = Same coat. Same question. You've been in this shop four times, and this is the first time it's rained.
-IRIS (sad): You sold me something six years ago. You paid me to take it. And you made me swear that if you ever came back for it, I'd lie.
+IRIS (sad): You sold me something three years ago. You paid me to take it. And you made me swear that if you ever came back for it, I'd lie.
 * She does not lie. She puts it on the counter. Pale blue. There is a label, in your own handwriting. It says: Please don't.
 PIP (whisper): Psst. Hey. Don't look round. There's a man across the street who's bought every memory with your face in it. Every single one but that.
 ? The vial is warm. What do you do?
@@ -42,14 +42,14 @@ PIP (calm): His name's Dorian Voss. Owns the towers, owns the trains. He pays tr
 = You really don't know. Wow. That must be like living in a house with a locked room.
 * On the roof, the rain is pink and green. He is waiting under an umbrella, holding a second one out for you.
 DORIAN (calm): You look well. I have eleven hundred hours of you and you still look different in person.
-DORIAN (sad): You were the last one to see my daughter. I have bought everything you ever forgot, and none of it is her.
+DORIAN (sad): You were the last one to see my little sister. I have bought everything you ever forgot, and none of it is her.
 ? He is not angry. That is worse. What do you do?
 > Tell him about the vial -> 4
 > Lie, and go back to Iris -> 5
-EPISODE 4: The Father
+EPISODE 4: The Brother
 DORIAN (quiet): Her name was Juniper. She was nineteen. She had an internship and terrible shoes.
 @ DORIAN (sad): There is a door in your file. A door that was locked. I only want to know one thing. Was it you?
-+ Thank you. Nobody has said that to me in six years. They say accident. They say closure.
++ Thank you. Nobody has said that to me in three years. They say accident. They say closure.
 - You are frightened. Good. So am I. Let us be frightened, and honest.
 = You do not know. You paid to not know. Do you understand how much I envy you?
 IRIS (tense): Dorian, stop. If they take the rest in front of you, it can't be put back. Not for any of us.
@@ -60,7 +60,7 @@ PIP (whisper): Um. What if it's worse than he thinks? What if it's better? Nobod
 > Give the vial to Dorian -> 7
 EPISODE 5: Iris Tells the Truth
 IRIS (sad): Stop. Before you do. I should have said this the first time. I was there too.
-IRIS (sad): I ran the memory trial. It was mine. There was a leak, something in the air, and it was in the people behind that door. If it had opened, it would have been in the whole city.
+IRIS (sad): I was on the memory trial. The controls were mine. There was a leak, something in the air, and it was in the people behind that door. If it had opened, it would have been in the whole city.
 @ IRIS (broken): You held it shut. I told you to. Do you hate me?
 + You said that then, too. Word for word. I've been living on it.
 - You should. I'd sleep better if you did.
@@ -72,7 +72,7 @@ IRIS (whisper): There was a girl who knocked. She figured it out before we did. 
 > Destroy it, and carry only what you know -> 8
 EPISODE 6: What Juniper Said
 * You drink. The door is cold under your hands. The knocking stops. And then a girl's voice, quite steady, close to the wood.
-* She says: It's okay. I've seen the numbers. Don't you dare open this. She says: tell my dad the shoes were worth it.
+* She says: It's okay. I've seen the numbers. Don't you dare open this. She says: tell my brother the shoes were worth it.
 DORIAN (broken): The shoes. We fought about the shoes. It was the last thing I ever said to her.
 @ DORIAN (sad): Say it again. Please. Exactly the way she said it.
 + Yes. Yes, that's her. That's exactly how she lets you off the hook.
@@ -84,11 +84,11 @@ PIP (warm): He's giving them all back, you know. Your noodles and everything. He
 END: The Open Door Ending
 EPISODE 7: A Gift for the Collector
 * You put it in his hand. He looks at it the way people look at the sea.
-IRIS (shock): If he takes that, he becomes you. He'll be the one holding the door shut. Against his own child.
+IRIS (shock): If he takes that, he becomes you. He'll be the one holding the door shut. Against his own sister.
 @ DORIAN (quiet): Would you do it? If she were yours, and it was the only way to hear her voice again?
 + I thought so. Hold my umbrella.
 - Wise. I was never wise. I was only rich.
-= No answer is also an answer. It is the one I have been getting for six years.
+= No answer is also an answer. It is the one I have been getting for three years.
 * He drinks. He stands with both hands flat against the rain, holding shut a door that isn't there. And he hears her.
 DORIAN (broken): She forgave me. No. She forgave you. I was you. Oh, you poor soul. How did you bear it?
 PIP (soft): You didn't. That's what the shop's for.

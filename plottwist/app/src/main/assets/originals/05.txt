@@ -2,9 +2,9 @@ TITLE Eight Minutes to Marlow
 GENRE SCI
 LOGLINE The 7:52 train explodes. Then it is 7:44 again, and the stranger across the aisle leans over and says, you remember it too, don't you?
 YOU a commuter stuck in a time loop
-LOVE Mara Lindqvist|f|34 year old white woman, ash blonde ponytail, tired blue eyes, green rain parka
-VILLAIN Conductor Hale|m|61 year old Black man, white moustache, navy conductor uniform and cap, gold watch chain
-FRIEND Teddy Brandt|m|27 year old white man, ginger beard, headphones around neck, hoodie under a grey blazer
+LOVE Mara Lindqvist|f|26 year old white woman, ash blonde ponytail, tired blue eyes, green rain parka
+VILLAIN Conductor Hale|m|35 year old Black man, neat black moustache, navy conductor uniform and cap, gold watch chain
+FRIEND Teddy Brandt|m|24 year old white man, ginger beard, headphones around neck, hoodie under a grey blazer
 PLACE_A the inside of a commuter train carriage in the morning, sunlight through the windows
 PLACE_B a narrow train engine room with gauges and red warning light
 CLUE a gold pocket watch stopped at 7:52
@@ -35,7 +35,7 @@ TEDDY (calm): That's not a bomb. That's a boiler. Feel it? This is a diesel trai
 > Open the hatch -> 4
 > Let the loop reset, and use the time to plan -> 5
 EPISODE 3: The Conductor
-HALE (warm): Stop the train? My dear friend. In forty years I have never once been late into Marlow.
+HALE (warm): Stop the train? My dear friend. In all my years I have never once been late into Marlow.
 @ HALE (calm): Now what seems to be the matter? Take your time. We have plenty.
 + That is a very odd thing to say so gently. Most people scream it.
 - There is no need for a tone. I have been shouted at by experts.

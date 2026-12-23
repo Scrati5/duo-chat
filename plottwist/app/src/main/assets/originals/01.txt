@@ -2,9 +2,9 @@ TITLE The Last Voicemail
 GENRE THR
 LOGLINE You answer emergency calls on the night shift. The woman on line six has been dead for eleven years, and she needs your help before dawn.
 YOU a night dispatcher
-LOVE Nora Quill|f|33 year old white woman, damp auburn hair, freckles, grey wool cardigan
-VILLAIN Sergeant Cole Maddox|m|52 year old white man, silver crew cut, weathered face, dark police jacket
-FRIEND Bea Okafor|f|45 year old Black woman, short natural hair, round glasses, headset around her neck, mustard sweater
+LOVE Nora Quill|f|25 year old white woman, damp auburn hair, freckles, grey wool cardigan
+VILLAIN Sergeant Cole Maddox|m|35 year old white man, short dark blond hair, strong jaw, stubble, dark police jacket
+FRIEND Bea Okafor|f|26 year old Black woman, short natural hair, round glasses, headset around her neck, mustard sweater
 PLACE_A a small emergency dispatch room at night, wall of glowing screens, rain on the window
 PLACE_B the kitchen of an isolated farmhouse at night, storm outside, one hanging lamp
 CLUE an old answering machine with a blinking red light
@@ -16,7 +16,7 @@ NORA (whisper): Oh thank God. Please don't hang up. There's someone downstairs.
 - Please. I know how it sounds. But if you put this phone down, I don't think I'll be here when the next one rings.
 = You sound far away. Like you're at the bottom of a well. Are you still there?
 NORA (calm): My name is Nora Quill. Four Alder Road. I bake for the church. I'm nobody, I don't know why he's here.
-* You type the name. The screen gives you one result. Nora Quill, thirty three. Died at Four Alder Road. The date is tonight's date, eleven years ago.
+* You type the name. The screen gives you one result. Nora Quill, twenty five. Died at Four Alder Road. The date is tonight's date, eleven years ago.
 BEA (sad): Honey, you've gone grey. Which line are you on? Six? Six isn't plugged into anything.
 ? Nora is waiting. Bea is staring at you. What do you do?
 > Tell Nora the truth about the date -> 2

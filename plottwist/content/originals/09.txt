@@ -2,9 +2,9 @@ TITLE The Honest Mr. Vane
 GENRE REV
 LOGLINE He destroyed your family with one lie. Now an accident has left him unable to tell another, and he has hired you, under a false name, to do his talking for him.
 YOU the new press secretary, hired under a false name
-LOVE Theo Marchetti|m|36 year old Mediterranean man, dark curly hair, short beard, grey suit without a tie
-VILLAIN Sebastian Vane|m|54 year old white man, swept back grey hair, handsome lined face, pinstripe three piece suit
-FRIEND Ruth Adeyemi|f|59 year old Black woman, grey locs tied up, reading glasses on a chain, plum blazer
+LOVE Theo Marchetti|m|26 year old Mediterranean man, dark curly hair, short beard, grey suit without a tie
+VILLAIN Sebastian Vane|m|35 year old white man, swept back dark hair, handsome sharp face, pinstripe three piece suit
+FRIEND Ruth Adeyemi|f|34 year old Black woman, long black locs tied up, reading glasses on a chain, plum blazer
 PLACE_A a glass corner office high above a city at night
 PLACE_B a packed press conference room with bright lights and microphones
 CLUE a newspaper clipping with a red circle drawn on it
@@ -16,7 +16,7 @@ VANE (calm): Sit. I fell off a horse in March. Since then there is a small thing
 - You're not enjoying this. Interesting. Everybody enjoys it. What do you have against me?
 = That's hardly horrible. I'd have asked about the horse.
 VANE (tense): I need someone to stand between me and every question. You'll write what I say. You'll say what I can't. Ruth tells me you have a gift for wording.
-RUTH (whisper): I know who you are, sweetheart. I kept the books for your dad. I put your name on top of the pile. Do what you came to do.
+RUTH (whisper): I know who you are, sweetheart. I was the junior in your dad's office. I put your name on top of the pile. Do what you came to do.
 * So there it is. A man who can't lie, a locked office, and you, with one question you've been carrying for twelve years.
 ? What do you do?
 > Ask him about your father right now -> 2
@@ -35,7 +35,7 @@ THEO (tense): Sorry to interrupt. The board's in the lift. They want him declare
 > Take Theo and go for the box now -> 5
 EPISODE 3: The Gift for Wording
 * For three weeks you are very good at your job. He says, I despise them. You say, Mr. Vane looks forward to a frank discussion.
-THEO (smile): You translated coward as consensus builder. I've worked in law for ten years and I've never seen anything so beautiful.
+THEO (smile): You translated coward as consensus builder. I've worked in law for three years and I've never seen anything so beautiful.
 @ THEO (warm): Can I ask you something? You flinch whenever he's nice to you. Why?
 + I knew it was something. I won't push. But I'm on your side, before I know which side it is.
 - Forget I spoke. I notice things. It's a terrible habit in a lawyer.
@@ -49,7 +49,7 @@ EPISODE 4: The Vote
 * Nine directors. One long table. They have brought a doctor, and the doctor has brought a pen.
 VANE (whisper): If they ask me if I'm well, I'm going to tell them. Do something.
 @ VANE (tense): They've asked if I'm fit to run this company. Quickly. What do I say that's true?
-+ Hm. Yes. Gentlemen, for thirty years I was perfectly healthy, and I lied to you every day. Which one would you rather have?
++ Hm. Yes. Gentlemen, for twelve years I was perfectly healthy, and I lied to you every day. Which one would you rather have?
 - Very well. No, I'm not fit. I never was. I was only convincing.
 = I shall say that my press secretary has gone quiet, which is also true.
 THEO (warm): Did you see their faces? They've never heard one of those before. Four of them are smiling. I think one's crying.
@@ -60,12 +60,12 @@ RUTH (calm): They've given him till tomorrow. There's a press conference at nine
 EPISODE 5: The Thirty First Floor
 THEO (whisper): You know I'm the company's lawyer. I should be stopping you. I'd like it noted that I'm holding the torch.
 * The box is thin. That's the first terrible thing. Twelve years of ruin, and it weighs less than a sandwich.
-THEO (shock): There's a letter in here. It's from your father. To Vane. It says, I know it was you. I won't fight it. You've got a boy in hospital, and I've got a kid who can manage without a big house.
+THEO (shock): There's a letter in here. It's from your father. To Vane. It says, I know it was you. I won't fight it. You've got a little brother in hospital, and I've got a kid who can manage without a big house.
 @ THEO (sad): He let him do it. Your dad let him. What are you thinking?
 + Yeah. I think I'd be proud, and I think I'd want to break every window on this floor.
 - You can be furious at them both. There's no law against it. I'd know.
 = You don't have to say it. I'll just hold the torch.
-RUTH (sad): He made me promise not to tell you. I kept it twelve years. I'm too old to keep it any longer. Vane doesn't know that your father knew. He never opened it.
+RUTH (sad): He made me promise not to tell you. I kept it twelve years. I'm too tired to keep it any longer. Vane doesn't know that your father knew. He never opened it.
 ? You have the letter in your hand. What do you do?
 > Read it to the world at the press conference -> 6
 > Take it to Vane and let him read it alone -> 8
@@ -94,7 +94,7 @@ RUTH (warm): Huh. I'll be damned. The horse did more good than the church.
 END: The Tuesday Ending
 EPISODE 8: The Unopened Letter
 * He reads it standing up. Then he reads it sitting down. Then he folds it, along the same folds, as though he could put it back.
-VANE (broken): My son lived. He's twenty. He plays the trombone, very badly. Your father bought me that. I never knew I'd been given it. I thought I'd stolen it.
+VANE (broken): My brother lived. He's twenty. He plays the trombone, very badly. Your father bought me that. I never knew I'd been given it. I thought I'd stolen it.
 @ VANE (sad): What do I do? I don't mean the company. What does a person do?
 + Go to him. Knock. Yes. It's so simple it makes me feel sick.
 - You don't owe me an answer. I'll think of something. It'll be the first thing I've ever had to think of by myself.

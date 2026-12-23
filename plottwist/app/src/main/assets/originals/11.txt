@@ -2,9 +2,9 @@ TITLE Your Ghost Is Showing
 GENRE SEC
 LOGLINE You have inherited a haunted theatre, a mountain of debt, and one very vain ghost who will not leave until somebody finishes his play.
 YOU the new owner of a haunted theatre
-LOVE Jasper Quince|m|37 year old white man, curly brown hair, pencil moustache, ruffled white shirt and burgundy velvet coat
-VILLAIN Delphine Mercer|f|48 year old Black woman, sleek bob, bold red blazer, gold earrings
-FRIEND Minnie Cho|f|28 year old Korean woman, pink streak in black hair, paint stained dungarees
+LOVE Jasper Quince|m|26 year old white man, curly brown hair, pencil moustache, ruffled white shirt and burgundy velvet coat
+VILLAIN Delphine Mercer|f|32 year old Black woman, sleek bob, bold red blazer, gold earrings
+FRIEND Minnie Cho|f|24 year old Korean woman, pink streak in black hair, paint stained dungarees
 PLACE_A the stage of an old empty theatre, red velvet curtain, single ghost light
 PLACE_B a cluttered backstage dressing room with bulbs around a mirror
 CLUE an unfinished handwritten script with a rose on top

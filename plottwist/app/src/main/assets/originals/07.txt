@@ -2,16 +2,16 @@ TITLE Nine Keys to the Belvedere
 GENRE UND
 LOGLINE Three thieves, one hotel, and a safe that has never been opened. You are the new member of the crew, and one of them has already sold you out.
 YOU the safecracker who is new to the crew
-LOVE Lucia Ferrante|f|37 year old Mediterranean woman, dark brown hair in a loose bun, gold hoop earrings, white tuxedo jacket
-VILLAIN Victor Lang|m|50 year old East Asian man, silver streaked hair, rimless glasses, midnight blue suit
-FRIEND Moses Tate|m|63 year old Black man, white beard, flat cap, brown tweed waistcoat
+LOVE Lucia Ferrante|f|27 year old Mediterranean woman, dark brown hair in a loose bun, gold hoop earrings, white tuxedo jacket
+VILLAIN Victor Lang|m|34 year old East Asian man, sleek black hair, rimless glasses, midnight blue suit
+FRIEND Moses Tate|m|35 year old Black man, short black beard, flat cap, brown tweed waistcoat
 PLACE_A a glamorous grand hotel lobby at night, marble, chandeliers, brass elevators
 PLACE_B a hidden steel vault room with a huge round safe door, single spotlight
 CLUE an old brass hotel key with the number 9
 EPISODE 1: Room 909
 * Everybody in this hotel is pretending to be somebody. You are pretending to be a pianist.
 LUCIA (calm): You're late, you're underdressed, and you're standing like a man who's looking for the exits. I like you already.
-MOSES (warm): Belvedere safe. Nine keys, nine locks, one minute. My brother tried it in '81. Lovely funeral.
+MOSES (warm): Belvedere safe. Nine keys, nine locks, one minute. My brother tried it once. Lovely funeral.
 @ LUCIA (smile): So, before I trust you with my neck. What's the biggest thing you ever stole?
 + Ha! Moses, did you hear that? Keep them. I haven't laughed on a job since Lisbon.
 - Secretive. Fine. Secretive people don't talk in custody.
@@ -52,13 +52,13 @@ LUCIA (tense): Somebody's called the lifts. They're coming down. All of them. So
 + I believe you. I don't know why. I never believe anybody. Keep going.
 - Don't you dare turn it round on me. This is my father's door.
 = Forty seconds and you're being mysterious. Unbelievable.
-MOSES (broken): It was me. It was me, Lu. In '81 as well. They had my boy. They've always had my boy. I'm so tired of being sorry.
+MOSES (broken): It was me. It was me, Lu. Last time as well. They had my boy. They've always had my boy. I'm so tired of being sorry.
 * The ninth lock turns, with a sound like a held breath let go. And behind you, slowly, all the lifts open at once.
 ? What do you do?
 > Open the door and let everyone see what's inside -> 6
 > Cover for Moses and take the blame -> 7
 EPISODE 5: Asking Nicely
-VICTOR (shock): You are asking me. In thirty years of being robbed, nobody has ever thought of that.
+VICTOR (shock): You are asking me. In ten years of being robbed, nobody has ever thought of that.
 LUCIA (angry): You let him die in a lift.
 VICTOR (sad): I held his hand in a lift. For forty minutes. I have never told you, because you never asked. You only ever sent burglars.
 @ VICTOR (quiet): He said one thing at the end. Should I tell her? You know her better than I do tonight.
@@ -78,7 +78,7 @@ VICTOR (broken): That is our game. That's from the week before. He was winning. 
 - Don't laugh. All right, laugh. I'm going to laugh in a second and I may not stop.
 = Neither do I. I don't know what to say either.
 MOSES (warm): Well, don't just stand there. Whose move is it?
-VICTOR (soft): Black. It is black to move. It has been my turn for nineteen years.
+VICTOR (soft): Black. It is black to move. It has been my turn for nine years.
 * She sits in her father's chair. It is a long game. Around four in the morning the police arrive, and Victor Lang tells them, without looking up, that these people are his guests.
 LUCIA (warm): Check. Oh, don't make that face. You left the exits open.
 END: The Black to Move Ending
@@ -90,13 +90,13 @@ VICTOR (calm): You planned this. Alone. A pianist.
 - Then I have a problem, because I think I would rather believe the first version.
 = Hm. I shall take that as whatever is the kindest thing it could mean.
 MOSES (broken): You don't know me. You've known me two days. Why would you do that?
-LUCIA (soft): Because that's what a crew is, you daft old man. Go home. Go and get your boy.
-* You serve eight months. The food is terrible. On the day you get out there's a white car, a woman in a tuxedo jacket, and an old man holding a sign that says PIANIST.
+LUCIA (soft): Because that's what a crew is, you daft man. Go home. Go and get your boy.
+* You serve eight months. The food is terrible. On the day you get out there's a white car, a woman in a tuxedo jacket, and a man in a flat cap holding a sign that says PIANIST.
 LUCIA (smile): So. There's this safe in Lisbon.
 END: The Good Thief Ending
 EPISODE 8: Outside the Door
 * You wait with Moses in the corridor. Through four tons of steel you can hear two people not shouting. Then you can hear two people laughing.
-MOSES (sad): I've got something to tell her when she comes out. It's a bad one. I sold them out in '81. I've been trying to buy it back ever since.
+MOSES (sad): I've got something to tell her when she comes out. It's a bad one. I sold the last crew out. I've been trying to buy it back ever since.
 @ MOSES (scared): Should I tell her? She's happy. Listen to her. Should I go and spoil that?
 + Yeah. Yeah, I thought you'd say that. Stand near me, will you? Don't do anything. Just stand near me.
 - I could keep it. I've got so good at keeping it. But that's the trouble, isn't it?

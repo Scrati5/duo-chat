@@ -2,9 +2,9 @@ TITLE Salt and Lanterns
 GENRE WOLF
 LOGLINE Every seventh winter the sea takes one person from the village and gives back whoever it took last time. This year it has given back your sister's fiancé, and he has not aged a day.
 YOU the new lighthouse keeper
-LOVE Callum Reyne|m|34 year old white man, dark wet hair, grey eyes, thick navy fisherman's sweater
-VILLAIN The Tidewife|f|50 year old pale woman, long silver green hair, pearl jewellery, robe of dark sea silk
-FRIEND Isla Penrose|f|42 year old white woman, windblown red hair, yellow oilskin coat
+LOVE Callum Reyne|m|25 year old white man, dark wet hair, grey eyes, thick navy fisherman's sweater
+VILLAIN The Tidewife|f|ageless 30 year old pale woman, long silver green hair, pearl jewellery, robe of dark sea silk
+FRIEND Isla Penrose|f|30 year old white woman, windblown red hair, yellow oilskin coat
 PLACE_A a lighthouse lamp room at night, huge glowing lens, stormy sea beyond the glass
 PLACE_B a rocky beach at dusk with lanterns and mist
 CLUE a ship's lantern glowing green on wet stones
@@ -76,7 +76,7 @@ TIDEWIFE (shock): You haven't named a price.
 = Then I shall owe you. The sea does not like to owe. You'll have good weather until you die.
 * All along the beach the lanterns go green, and then gold. And up out of the shallows, coughing, astonished, holding one another's sleeves, come four hundred people.
 ISLA (shout): There's a baker! Somebody get blankets! There's a whole baker!
-CALLUM (soft): Isla. You're forty two, and I'm thirty four, and I've no idea how to do this.
+CALLUM (soft): Isla. You're thirty, and I'm twenty five, and I've no idea how to do this.
 ISLA (warm): You can start with the washing up. You've missed seven years of it.
 END: The Four Hundred Ending
 EPISODE 7: The Trade
@@ -88,7 +88,7 @@ TIDEWIFE (cold): Everyone. For one. You bargain like your grandmothers.
 TIDEWIFE (quiet): Take them, then. All but one. There's one who asked to stay.
 CALLUM (sad): It's me. I'm sorry, Isla. Somebody's got to teach her to stop counting. And you were getting on so well.
 ISLA (broken): I was not getting on well. I'd got a cat.
-* He goes at dusk. She walks him down to the water, as if it were a train. Every seventh winter, now, on the longest night, he comes to supper. He is always thirty four. She always makes too much.
+* He goes at dusk. She walks him down to the water, as if it were a train. Every seventh winter, now, on the longest night, he comes to supper. He is always twenty five. She always makes too much.
 END: The Seventh Supper Ending
 EPISODE 8: The Listener
 * You sit down on the wet stones. You ask her the name of the first one. She doesn't know. So you ask her for the second.

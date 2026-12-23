@@ -2,9 +2,9 @@ TITLE The Cartographer's Widow
 GENRE MAF
 LOGLINE Her husband drew one map that every criminal in the city wants. She says it does not exist. She says it in her sleep, too, but in her sleep she gives directions.
 YOU a private detective with one unpaid bill too many
-LOVE Vivian Ashcroft|f|39 year old white woman, dark red waved hair, black veil hat pushed back, black fitted 1940s dress
-VILLAIN Silas Crane|m|57 year old white man, shaved head, thin moustache, camel overcoat, signet ring
-FRIEND Lenny Park|m|44 year old Korean American man, rumpled hair, loosened tie, press card in his hat band
+LOVE Vivian Ashcroft|f|27 year old white woman, dark red waved hair, black veil hat pushed back, black fitted 1940s dress
+VILLAIN Silas Crane|m|35 year old white man, slicked dark hair, thin moustache, camel overcoat, signet ring
+FRIEND Lenny Park|m|27 year old Korean American man, rumpled hair, loosened tie, press card in his hat band
 PLACE_A a 1940s detective office at night, venetian blinds, desk lamp, cigarette haze
 PLACE_B a foggy 1940s harbour pier at night with a single street lamp
 CLUE a folded hand drawn map stained with coffee
@@ -47,7 +47,7 @@ LENNY (whisper): I'll tell you why. Because her old man didn't draw it on paper,
 > Follow the directions, right now -> 5
 EPISODE 4: The Map That Breathes
 VIVIAN (broken): In my sleep. He sat there and put it in me like a letter in a box. I thought he was reading me poems. I told people he read me poems.
-@ VIVIAN (sad): Eleven years. Was any of it for me, do you think? Or was I just somewhere safe to put things?
+@ VIVIAN (sad): Five years. Was any of it for me, do you think? Or was I just somewhere safe to put things?
 + You think it can be both? I'd like that. I'd like to be somewhere he trusted, and not only somewhere he hid.
 - That's hard. I think I needed somebody to be hard. Pour me one of those.
 = You've got a kind way of not answering. He had that too.

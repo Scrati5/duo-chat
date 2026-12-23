@@ -2,9 +2,9 @@ TITLE Snowed In With the Suspects
 GENRE CAM
 LOGLINE Four strangers, one blocked mountain road, and a body in the sauna. The killer has confessed. The trouble is, so have two of the others.
 YOU a travelling insurance clerk taken for a famous detective
-LOVE Dr. Elena Marsh|f|38 year old Latina woman, long dark hair in a braid, cream cable knit sweater
-VILLAIN Colonel Rupert Thorne|m|67 year old white man, white moustache, red cheeks, green hunting jacket
-FRIEND Kit Bellamy|m|31 year old Black man, short twists, tortoiseshell glasses, burgundy bow tie and waistcoat
+LOVE Dr. Elena Marsh|f|28 year old Latina woman, long dark hair in a braid, cream cable knit sweater
+VILLAIN Colonel Rupert Thorne|m|35 year old white man, ginger moustache, red cheeks, green hunting jacket
+FRIEND Kit Bellamy|m|25 year old Black man, short twists, tortoiseshell glasses, burgundy bow tie and waistcoat
 PLACE_A a cosy alpine lodge lounge at night, roaring fireplace, snow against the windows
 PLACE_B a snowy lodge veranda at dawn with mountains behind
 CLUE a silver hip flask lying in the snow
@@ -35,11 +35,11 @@ ELENA (quiet): Fine. When I got to the sauna, he'd already been dead for an hour
 > Ask who Mr. Gorringe really was -> 5
 EPISODE 3: The Colonel
 THORNE (warm): Sit down, sit down. Shot him clean through the, where was he shot? Somewhere fatal, I expect.
-@ THORNE (tense): You're looking at me as though I'm a silly old man. Out with it. What have you spotted?
-+ My hands. Yes. They've shaken since '82. Couldn't hit a barn if I was locked inside it. You'll keep that to yourself?
+@ THORNE (tense): You're looking at me as though I'm a fool. Out with it. What have you spotted?
++ My hands. Yes. They've shaken since I came home. Couldn't hit a barn if I was locked inside it. You'll keep that to yourself?
 - Nothing? Ha! Then you're a worse detective than I'm a murderer.
 = Go carefully. I've been stared at by generals.
-THORNE (sad): That boy Kit. First week, wearing his father's bow tie. He'd got the only key to the sauna. I'm sixty seven. I've had my dinner. You see how a fellow might do the sum.
+THORNE (sad): That boy Kit. First week, wearing his father's bow tie. He'd got the only key to the sauna. I've got nobody waiting for me. He's got his whole life. You see how a fellow might do the sum.
 * So he's protecting Kit. The doctor's protecting the Colonel. And Kit confessed on hotel notepaper. This isn't a murder. It's a queue.
 THORNE (whisper): Gorringe was a swine, though. He'd got something on every one of us. Came up here to collect.
 ? What do you do?
@@ -60,7 +60,7 @@ KIT (shock): And I thought it was the Doctor, because of the pills, and so I sai
 > Gather everyone by the fire and accuse the only one missing -> 7
 EPISODE 5: What Gorringe Knew
 * It's a suitcase full of envelopes. Each has a name, and a price. Yours is there too. It says: Insurance clerk. Afraid of his own life. Ten pounds.
-ELENA (sad): I lost a patient. Years ago. I changed a time on a chart, because I couldn't bear his mother to know that I'd been asleep. That's what he's got. I've paid him every Christmas.
+ELENA (sad): I lost a patient. Three years ago. I changed a time on a chart, because I couldn't bear his mother to know that I'd been asleep. That's what he's got. I've paid him every Christmas.
 @ ELENA (quiet): Do you think less of me?
 + You don't? You must have a very big heart, or a very small envelope. What did it say in yours?
 - Good. I'd have been suspicious of you otherwise. Everyone's so nice to me about it.

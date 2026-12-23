@@ -2,9 +2,9 @@ TITLE The King's Spare Face
 GENRE ROY
 LOGLINE You are an out of work actor with one useful talent. You look exactly like the king, and the king has just gone missing three days before his wedding.
 YOU a travelling actor who looks exactly like the king
-LOVE Princess Isaura Vell|f|31 year old South Asian woman, black hair pinned with pearls, dark green embroidered gown
-VILLAIN Chancellor Aldous Pryce|m|58 year old white man, grey beard, hooded eyes, black velvet robes with gold chain
-FRIEND Wren Tolliver|m|40 year old Black man, close cropped hair, scar on his eyebrow, worn leather guard uniform
+LOVE Princess Isaura Vell|f|25 year old South Asian woman, black hair pinned with pearls, dark green embroidered gown
+VILLAIN Chancellor Aldous Pryce|m|35 year old white man, short dark beard, hooded eyes, black velvet robes with gold chain
+FRIEND Wren Tolliver|m|27 year old Black man, close cropped hair, scar on his eyebrow, worn leather guard uniform
 PLACE_A a candlelit royal study with tapestries and a map table
 PLACE_B a moonlit palace garden with a marble fountain
 CLUE a gold signet ring on dark velvet
@@ -49,7 +49,7 @@ WREN (tense): Highness. Forgive me. They found something in the fountain drain. 
 > Set a trap using the river order -> 5
 EPISODE 4: The Man Who Holds the Pen
 PRYCE (cold): You were hired to have a face, not a spine.
-PRYCE (calm): Shall I tell you what a king is? A hat. I have been the man under it for thirty years. I fed that boy. I taught him to read. He thanked me by planning to starve a valley over a joke.
+PRYCE (calm): Shall I tell you what a king is? A hat. I have been the man under it for ten years. I wrote his speeches. I taught him how to wave. He thanked me by planning to starve a valley over a joke.
 @ PRYCE (quiet): If you had been in my chair, and the river was closing at dawn, what would you have done?
 + Then you understand me better than I would like. Sit down. You had better hear the rest.
 - How clean your hands must be. Come back when someone has asked you to choose.
@@ -68,7 +68,7 @@ PRYCE (shock): This has been read aloud in the square. They are cheering. They t
 + You have made a joke, and it has fed more people than I have in ten years. God help me.
 - Insolent. He was insolent too. But nobody ever cheered for it.
 = They are asking for you at the window. By name. The turnip name.
-WREN (warm): Sir. I've guarded that balcony for nine years. I've never once seen them wave back.
+WREN (warm): Sir. I've guarded that balcony for four years. I've never once seen them wave back.
 PRYCE (sad): Then I will tell you where he is. And you can decide whether this country gets its king again, or keeps its actor.
 ? The crowd is singing. What do you do?
 > Bring the real king back and stand aside -> 6
@@ -90,7 +90,7 @@ ISAURA (calm): One rule. In that room you may be the king. In this garden you wi
 + That is a much better name than his. I am going to keep it where nobody can tax it.
 - Then I shall call you Turnips until you tell me.
 = You have forgotten it already. Oh, my dear. That is how it starts. I will remember it for you.
-PRYCE (sad): I taught one boy to be a king and he became a hat. I should like to try once more. With your permission.
+PRYCE (sad): I taught one man to be a king and he became a hat. I should like to try once more. With your permission.
 WREN (warm): Never thought I'd say it to an actor. Your Majesty.
 * You rule for thirty one years. Historians call it an unusually gentle reign, and note that the king never once performed on a stage, though he always seemed to know where the light was.
 END: The Long Performance Ending
@@ -103,7 +103,7 @@ PRYCE (whisper): Do not do this. They will tear you apart.
 = Then start with your name. People forgive a lot after a name.
 * So you tell them. Actor. Tavern. Three days. A king in a monastery peeling potatoes. There is a silence you could lose a country in.
 ISAURA (shout): This man opened your river. Which of the people with crowns ever did that?
-* It begins at the back, with one old woman, holding up a turnip.
-PRYCE (sad): Thirty years I have been afraid of them finding out they do not need a king. Listen to that. They sound happy.
+* It begins at the back, with one woman, holding up a turnip.
+PRYCE (sad): Ten years I have been afraid of them finding out they do not need a king. Listen to that. They sound happy.
 ISAURA (warm): They have asked you to stand for election. I have asked what an election is. Apparently it is an audition.
 END: The Turnip Republic Ending
