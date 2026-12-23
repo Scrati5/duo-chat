@@ -73,3 +73,37 @@ class Clips:
         a=(v*255).clip(0,255).astype("uint8"); a=__import__("numpy").concatenate([a,a[-2:0:-1]])   # there and back, so it loops without a jump
         subprocess.run(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","24","-i","-","-c:v","libx264","-profile:v","main","-preset","slow","-crf","25","-pix_fmt","yuv420p","-movflags","+faststart",out],input=a.tobytes(),check=True)
         log("clip",out,round(time.time()-t),"s",os.path.getsize(out)//1024,"KB")
+STILLS=("hero","love","villain","two","a","b","clue"); CLIPS=("hero","love","villain","two","a","b")
+def gh(*a): return subprocess.run(["gh","release",*a],capture_output=True,text=True)
+def upload(tag,f):
+    for k in range(5):
+        r=gh("upload",tag,f,"--clobber")
+        if r.returncode==0: return
+        log("upload retry",r.stderr[:200]); time.sleep(8*(k+1))
+    raise SystemExit("upload failed "+f)
+def pack(n,d):
+    with zipfile.ZipFile(f"{n}.zip","w",zipfile.ZIP_STORED) as z:
+        for f in sorted(os.listdir(d)): z.write(f"{d}/{f}",f)
+    upload("plottwist-media",f"{n}.zip"); log("published",n,os.path.getsize(f"{n}.zip")//1024,"KB")
+def images():
+    s=Stills(); os.makedirs("art",exist_ok=True); shard=IDS[0]
+    for n in IDS:
+        d=f"p{n}"; os.makedirs(d,exist_ok=True); t=time.time()
+        for i,(k,p) in enumerate(prompts(SHOWS[n]).items()):
+            im=s.make(p,n*10+i); im.save(f"{d}/{k}.webp",quality=88)
+            if k=="two": w=int(H*.62); im.crop(((W-min(w,W))//2,0,(W+min(w,W))//2,int(min(w,W)/.66))).resize((380,576),Image.LANCZOS).save(f"art/{n}.webp",quality=74)
+            if k in("hero","love","villain"): im.crop((24,40,424,540)).resize((176,220),Image.LANCZOS).save(f"art/{n}_{k}.webp",quality=70)
+        log("show",n,round(time.time()-t),"s"); pack(n,d)
+    with zipfile.ZipFile(f"art-{shard}.zip","w") as z: [z.write("art/"+f,f) for f in os.listdir("art")]
+    upload("plottwist-art",f"art-{shard}.zip")
+def video():
+    gh("download","plottwist-probe","-p","emb.pt"); c=Clips("emb.pt")
+    for n in IDS:
+        r=gh("download","plottwist-media","-p",f"{n}.zip","--clobber"); d=f"p{n}"; os.makedirs(d,exist_ok=True)
+        with zipfile.ZipFile(f"{n}.zip") as z: z.extractall(d)
+        if all(os.path.exists(f"{d}/{k}.mp4") for k in CLIPS): continue
+        f=SHOWS[n]; g={"hero":noun(f[4]),"love":noun(f[6]),"villain":noun(f[8])}
+        for i,k in enumerate(CLIPS):
+            if not os.path.exists(f"{d}/{k}.mp4"): c.make(Image.open(f"{d}/{k}.webp").convert("RGB"),k+g.get(k,""),n*10+i,f"{d}/{k}.mp4")
+        pack(n,d)
+if __name__=="__main__": {"images":images,"video":video}[sys.argv[2]]()
