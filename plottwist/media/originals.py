@@ -273,7 +273,7 @@ def cut(s):
     want={f"{CAST}{s.n}-clip-{k}.zip" for k in takes(s,"clips")}|{f"{CAST}{s.n}-talk-{j[0]}.zip" for j in talked(s)}; t=time.time()
     while want-there():
         if time.time()-t>14000: raise SystemExit("clips are missing")
-        time.sleep(45)
+        time.sleep(150)
     unpack(f"{CAST}{s.n}-stills-*.zip","st"); unpack(f"{CAST}{s.n}-clip-*.zip","cl"); unpack(f"{CAST}{s.n}-talk-*.zip","tk"); unpack(f"b{s.n}-voice-*.zip","vo"); lip=Lips(); base={}; boxes={}; ref={k:lip.open_mouth(k) for k in s.cast}
     for k in s.cast:
         for m in LOOKS: F=frames(f"cl/{k}_{m}.mp4"); base[k,m]=F; boxes[f"{k}_{m}"]=lip.boxes(F)
