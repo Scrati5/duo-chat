@@ -11,11 +11,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {s: Lightricks/LTX-2.5, a: run, e: 0, t: a}
-          - {s: Lightricks/LTX-2.5, a: run, e: 1, t: b}
-          - {s: Upsampler/ltx-2-5, a: generate_video, e: 0, t: c}
+          - {s: Lightricks/LTX-2.5, a: run, t: d, d: 10, k: scene}
+          - {s: Lightricks/LTX-2.5, a: run, t: e, d: 20, k: scene}
+          - {s: Upsampler/ltx-2-5, a: generate_video, t: f, d: 15, k: scene}
+          - {s: Upsampler/ltx-2-5, a: generate_video, t: g, d: 10, k: typed}
     env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q requests
-      - run: python3 plottwist/live/probe.py ${{ matrix.s }} ${{ matrix.a }} ${{ matrix.e }} ${{ matrix.t }}
+      - run: python3 plottwist/live/probe.py ${{ matrix.s }} ${{ matrix.a }} ${{ matrix.t }} ${{ matrix.d }} ${{ matrix.k }}
