@@ -31,4 +31,4 @@ if __name__=="__main__":
         P3=["Iris: We're closed. Oh. It's you.","Iris: This is the memory you sold me. Please don't drink it."]; P4=["Augusta: Nine chairs, eight Harrows. You have until the candles burn down.","Julian: It's only a game, love."]; P1=["Nora: He cut the lights. I'm in the kitchen now.","Cole: Long night, huh? I brought you a coffee."]
         for q in (deed("03","L",P3,"I smash the vial on the floor and run out the door"),deed("04","V",P4,"throw my wine in her face"),deed("01","V",P1,"I kiss him"),deed("01","V",P1,"I order a pizza and dance on the desk"),
                   deed("04","L",P4+["The viewer did this: throw my wine in Augusta's face","Then: You see her smile for the first time tonight."],"","finale")):
-            t=time.time(); r=ask(q,*m); print("###",name,"|",round(time.time()-t,1),"s |",r.stdout.strip()[-900:],"|",r.stderr.strip()[-300:] if r.returncode else "",flush=True)
+            t=time.time(); r=ask(q,*m); print("###",name,"|",round(time.time()-t,1),"s |",r.stdout.strip()[:700],"|",r.stderr.strip()[-300:] if r.returncode else "",flush=True)

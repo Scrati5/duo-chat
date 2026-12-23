@@ -54,6 +54,8 @@ class OriginalTest {
     @Test fun aWrittenTurnIsRead() {
         val t = Lines.turn("SEE: You throw the wine, and the whole table goes silent.\nSAY: \"Well. At last, someone with a spine.\"\nONE: Climb onto the table\n**TWO:** Walk out into the snow.")!!
         assertEquals("You throw the wine, and the whole table goes silent.", t.see); assertEquals("Well. At last, someone with a spine.", t.say); assertEquals(listOf("Climb onto the table", "Walk out into the snow"), t.next)
+        assertEquals("You have made your move", Lines.turn("SEE: You ruin the dress.\nSAY: \"You have made your move,\" she whispers, her voice low.\nONE: Hold her gaze")!!.say)
+        assertEquals("You run out into the rain.", Lines.turn("run out into the rain.\nSAY: Come back!\nONE: Keep running\nTWO: Turn around")!!.see)
         assertNotNull(Lines.turn("SEE: You run. SAY: Wait for me! ONE: Hide behind the car TWO: Turn around and face him"))
         assertEquals("The Broken Glass Ending", Lines.turn("SEE: You leave, and nobody follows you.\nSAY: Goodbye, then.\nNAME: The Broken Glass Ending")!!.name)
         assertNull(Lines.turn("Sure! What would you like to happen?")); assertNull(Lines.turn(null)); assertNull(Lines.turn("SEE: You meet a 15 years old girl.\nSAY: Hello there."))

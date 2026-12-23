@@ -40,31 +40,40 @@ ${ep.choices.mapIndexed { i, c -> "${i + 1}. ${c.first}" }.joinToString("\n")}
 The viewer answered: "${said.take(300)}"
 Is that the same as one of the numbered ways forward? Answer with its number only, or with 0 when it is something else."""
 
-    private fun scene(o: Original, who: Char, j: Journey) = """Notes for the actor who plays ${o.cast.getValue(who).name}: ${who(o, who)}You are the writer of the film "${o.title}" and write it while it is being watched. The story: ${o.logline}
+    private fun scene(o: Original, who: Char, j: Journey) = """A secret note to ${o.cast.getValue(who).name}: ${who(o, who)}The film "${o.title}" is written while it is being watched. The story: ${o.logline}
 The viewer plays ${o.you}. In front of them stands ${o.cast.getValue(who).name}. Everyone is an adult.
 What has just happened, oldest first:
 ${j.said.takeLast(12).joinToString("\n")}
 """
 
     /** The viewer did something that nobody planned for, so the story follows it. */
-    fun deed(o: Original, who: Char, j: Journey, did: String) = scene(o, who, j) + """Now the viewer does this: "${did.take(300)}"
-It really happens, and it changes the story. Continue in exactly these four lines:
-SEE: one sentence that starts with "You" and tells what the deed leads to
-SAY: the words that ${o.cast.getValue(who).name} says out loud because of it, one or two short sentences
-ONE: something bold the viewer could do next, at most eight words
-TWO: something very different the viewer could do next, at most eight words"""
+    fun deed(o: Original, who: Char, j: Journey, did: String) = scene(o, who, j) + """
+Whatever the viewer does really happens and changes the story. It is told in four short lines, and nothing else. This is how it looked in another film, when the viewer kicked a door open:
+SEE: You kick the door open, and three men turn around with cards in their hands.
+SAY: Well, now they know we're here. Stay behind me.
+ONE: Grab the cash and run
+TWO: Sit down and ask to play
 
-    fun finale(o: Original, who: Char, j: Journey) = scene(o, who, j) + """The story ends here, as a result of everything the viewer did. Finish it in exactly these three lines:
-SEE: two sentences to the viewer as "you" that tell how it all ends
-SAY: the last words that ${o.cast.getValue(who).name} says out loud, one or two short sentences
-NAME: a title for this ending, two to four words"""
+SEE tells what the deed leads to, SAY is what ${o.cast.getValue(who).name} says out loud, ONE and TWO are two very different things the viewer could do next.
+Now the viewer does this: "${did.take(300)}"
+SEE: You"""
+
+    fun finale(o: Original, who: Char, j: Journey) = scene(o, who, j) + """
+The story ends now, because of everything the viewer did. The ending is told in three short lines, and nothing else. This is how it looked in another film:
+SEE: You drive until the sea stops you. Behind you, the city finally goes quiet.
+SAY: I would do it all again. Even the bad parts.
+NAME: The Last Road Ending
+
+SEE tells how it all ends for the viewer, SAY is the last thing ${o.cast.getValue(who).name} says out loud, NAME is a title for this ending.
+SEE: You"""
 
     private val label = Regex("\\b(SEE|SAY|ONE|TWO|NAME)\\b\\**\\s*:")
 
     /** Reads the labelled lines. Null when the model did not keep to them, or wrote something that does not belong in the film. */
     fun turn(raw: String?): Outcome? {
-        val t = (raw ?: return null).replace(Regex("(?s)<think>.*?(</think>|$)"), " "); val at = label.findAll(t).toList(); val m = HashMap<String, String>()
-        at.forEachIndexed { i, l -> m.putIfAbsent(l.groupValues[1], t.substring(l.range.last + 1, at.getOrNull(i + 1)?.range?.first ?: t.length).replace(Regex("[*_#\"“”]"), "").replace('’', '\'').replace(Regex(" ?[—–] ?"), ", ").replace(Regex("\\s+"), " ").trim().trimEnd('-', ' ')) }
+        // The prompt ends with "SEE: You", so an answer may carry on in the middle of that sentence.
+        val t = (raw ?: return null).replace(Regex("(?s)<think>.*?(</think>|$)"), " ").trim().let { if (it.startsWith("SEE") || it.startsWith("**SEE") || !it.contains("SAY")) it else "SEE: " + (if (it.startsWith("You")) "" else "You ") + it }; val at = label.findAll(t).toList(); val m = HashMap<String, String>()
+        at.forEachIndexed { i, l -> m.putIfAbsent(l.groupValues[1], t.substring(l.range.last + 1, at.getOrNull(i + 1)?.range?.first ?: t.length).let { v -> if (l.groupValues[1] == "SAY") Regex("[\"“]([^\"”]{2,}[.!?,…])[\"”]").findAll(v).joinToString(" ") { it.groupValues[1] }.trimEnd(',').ifBlank { v } else v }.substringBefore("\n\n").replace(Regex("[*_#\"“”]"), "").replace('’', '\'').replace(Regex(" ?[—–] ?"), ", ").replace(Regex("\\s+"), " ").trim().trimEnd('-', ' ')) }
         val see = m["SEE"]?.takeIf { it.length in 8..400 } ?: return null; val say = read(m["SAY"], "")?.text ?: return null
         if (assistant.containsMatchIn(see) || young.containsMatchIn(see) || !com.scrat.plottwist.data.Scene.filmable(see)) return null
         return Outcome(see, say, listOfNotNull(m["ONE"], m["TWO"]).map { it.trimEnd('.') }.filter { it.length in 4..90 && !young.containsMatchIn(it) && com.scrat.plottwist.data.Scene.filmable(it) }.distinct(), m["NAME"]?.trimEnd('.')?.takeIf { it.length in 3..40 })
