@@ -16,7 +16,7 @@ jobs:
           for t in plottwist-takes plottwist-originals; do gh release view $t >/dev/null 2>&1 || gh release create $t --prerelease --title "Plot Twist originals ($t)" --notes "Used by the Plot Twist app. Do not delete."; done
           python3 - <<'P' >> $GITHUB_OUTPUT
           import json
-          w=open("plottwist/media/originals.txt").read().split(); n={"stills":3,"voice":2,"clips":3,"cut":4}
+          w=open("plottwist/media/originals.txt").read().split(); n={"stills":3,"voice":3,"clips":3,"cut":4}
           ids=[x for x in w if x.isdigit()] or [f"{i:02d}" for i in range(1,13)]
           for k,p in n.items(): print(k+"="+json.dumps([{"s":s,"p":f"{i}/{p}"} for i in range(p) for s in ids] if k in w else []))
           P
