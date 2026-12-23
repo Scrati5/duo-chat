@@ -25,7 +25,8 @@ data class Original(
             fun add(w: Char, mood: String, t: String, k: Kind) { lines += Line("${n}_${lines.size}", w, mood, t, k) }
             for (raw in text.lines()) {
                 val l = raw.trimEnd()
-                person.matchEntire(l)?.let { m -> cast[m.groupValues[1][0]] = Person(m.groupValues[2], m.groupValues[3][0], m.groupValues[4]); continue }
+                val p = person.matchEntire(l)
+                if (p != null) { cast[p.groupValues[1][0]] = Person(p.groupValues[2], p.groupValues[3][0], p.groupValues[4]); continue }
                 if (l.startsWith("EPISODE ")) {
                     close(null); lines = ArrayList(); choices = ArrayList(); q = ""
                     n = l.substringAfter(' ').substringBefore(':').toInt(); title = l.substringAfter(": "); continue
