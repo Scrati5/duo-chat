@@ -17,7 +17,8 @@ jobs:
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q tiktoken diffusers "transformers<5" accelerate sentencepiece protobuf safetensors
       - run: |
           cd plottwist/media; gh release download plottwist-probe -p 'dream*.jpg' -p emb.pt
-          (timeout 1800 python -c "
+          (while sleep 60; do gh release upload plottwist-probe log2.txt --clobber; done) &
+          (lscpu | grep Model; timeout 1800 python -u -c "
           import sys; sys.argv=['x','1']
           import generate as g
           from PIL import Image

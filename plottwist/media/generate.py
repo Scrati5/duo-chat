@@ -59,21 +59,22 @@ class Clips:
     def __init__(s,emb):
         from diffusers import LTXImageToVideoPipeline, LTXVideoTransformer3DModel, AutoencoderKLLTXVideo, FlowMatchEulerDiscreteScheduler
         from huggingface_hub import hf_hub_download
-        s.emb=torch.load(emb); cfg="Lightricks/LTX-Video-0.9.5"
+        DT=torch.bfloat16 if "avx512_bf16" in open("/proc/cpuinfo").read() else torch.float32; log("dtype",DT)   # half precision is emulated, and crawls, on older chips
+        s.emb=torch.load(emb); s.emb={k:(e.to(DT),m) for k,(e,m) in s.emb.items()}; cfg="Lightricks/LTX-Video-0.9.5"
         f=hf_hub_download("Lightricks/LTX-Video","ltxv-2b-0.9.8-distilled.safetensors"); log("checkpoint")
         class Distilled(FlowMatchEulerDiscreteScheduler):   # the eight fixed steps that this model was distilled for
             def set_timesteps(self,num_inference_steps=None,device=None,sigmas=None,mu=None,timesteps=None):
                 v=torch.tensor([1.0,.9937,.9875,.9812,.975,.9094,.725,.4219]); self.timesteps=v*1000; self.sigmas=torch.cat([v,torch.zeros(1)])
                 self.num_inference_steps=len(v); self._step_index=None; self._begin_index=None
-        tr=LTXVideoTransformer3DModel.from_single_file(f,config=cfg,subfolder="transformer",torch_dtype=torch.bfloat16); gc.collect(); log("transformer")
-        s.vae=AutoencoderKLLTXVideo.from_single_file(f,config=cfg,subfolder="vae",torch_dtype=torch.bfloat16); gc.collect(); log("vae",s.vae.config.timestep_conditioning)
+        tr=LTXVideoTransformer3DModel.from_single_file(f,config=cfg,subfolder="transformer",torch_dtype=DT); gc.collect(); log("transformer")
+        s.vae=AutoencoderKLLTXVideo.from_single_file(f,config=cfg,subfolder="vae",torch_dtype=DT); gc.collect(); log("vae",s.vae.config.timestep_conditioning)
         s.pipe=LTXImageToVideoPipeline(scheduler=Distilled.from_pretrained(cfg,subfolder="scheduler"),vae=s.vae,text_encoder=None,tokenizer=None,transformer=tr)
         s.pipe.tokenizer_max_length=128; s.pipe.set_progress_bar_config(disable=True)
     def make(s,im,key,seed,out,frames=57):
         pe,pm=s.emb[key]; t=time.time()
         with torch.inference_mode():
             v=s.pipe(image=im,prompt_embeds=pe,prompt_attention_mask=pm,width=W,height=H,num_frames=frames,frame_rate=24,num_inference_steps=8,
-                guidance_scale=1.0,decode_timestep=0.05,decode_noise_scale=0.025,generator=torch.manual_seed(seed),output_type="np",callback_on_step_end=lambda p,i,ts,k:(log("step",i),k)[1] if os.environ.get("TRACE") else k).frames[0]
+                guidance_scale=1.0,decode_timestep=0.05,decode_noise_scale=0.025,generator=torch.manual_seed(seed),output_type="np",callback_on_step_end=lambda p,i,ts,k:(log("step",i),k)[1] if os.environ.get("TRACE") else k).frames[0]; log("decoded")
         a=(v*255).clip(0,255).astype("uint8"); a=__import__("numpy").concatenate([a,a[-2:0:-1]])   # there and back, so it loops without a jump
         subprocess.run(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","24","-i","-","-c:v","libx264","-profile:v","main","-preset","slow","-crf","25","-pix_fmt","yuv420p","-movflags","+faststart",out],input=a.tobytes(),check=True)
         log("clip",out,round(time.time()-t),"s",os.path.getsize(out)//1024,"KB")
