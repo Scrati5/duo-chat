@@ -128,7 +128,9 @@ def images():
     upload("plottwist-art",f"art-{shard}.zip")
 def video(takes=CLIPS,letter="v"):
     global W,H
-    W,H=384,640; gh("download","plottwist-media","-p","emb.pt"); c=Clips("emb.pt")
+    W,H=384,640; gh("download","plottwist-media","-p","emb.pt")
+    if not os.path.exists("emb.pt"): gh("download","plottwist-probe","-p","emb.pt")   # the first set, without the mood takes
+    c=Clips("emb.pt")
     for n in IDS:
         z0=f"{letter}{n}.zip"
         if gh("download","plottwist-media","-p",z0,"-O",os.devnull,"--clobber").returncode==0: continue   # already made
