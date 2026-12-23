@@ -2,7 +2,7 @@
 usage: originals.py stills|voice|clips|cut 01 part/parts"""
 import sys, os, re, json, time, zipfile, subprocess, shutil
 HERE=os.path.dirname(os.path.abspath(__file__)); DIR=HERE+"/../content/originals/"
-CAST="b"   # change this when the cast changes, so that takes of earlier actors are never reused
+CAST="c"   # change this when the cast changes, so that takes of earlier actors are never reused
 TAKES="plottwist-takes"; MEDIA="plottwist-originals"
 def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)
 def sh(*a,**k): return subprocess.run(a,capture_output=True,text=True,**k)
@@ -47,15 +47,17 @@ def shotlist(n):
         if l.startswith("=="): f=l.split(); on=f[1]==n; w=dict(x.split("=") for x in f[2:]) if on else w
         elif l and on: out.append(l)
     return w,out
-FILM="Cinematic film still from a prestige television drama, shot on ARRI Alexa with anamorphic lens, natural skin with visible pores and fine lines, motivated practical light, rich shadows, shallow depth of field, subtle film grain. No text, no watermark."
+STAR="The lead actor of a prestige drama: strikingly good-looking and charismatic, a memorable original face, defined cheekbones and jaw, expressive eyes, healthy real skin, styled hair, subtle film makeup, fitted costume."
+LIGHT="Lit by a master cinematographer: large soft key light from one side, gentle fill, a rim light on the hair, bright catchlights in the eyes, warm and cool colour contrast."
+FILM="Cinematic film still from a prestige television drama, shot on ARRI Alexa with anamorphic lens, natural skin texture, motivated practical light, rich shadows, shallow depth of field, subtle film grain. No text, no watermark."
 def jobs(s):
     """Everything to photograph: name, prompt, pictures to keep faces consistent."""
     o=[]
     for k,p in s.cast.items():
-        o.append((f"{k}_calm",f"Medium close-up portrait of a {p['look']}. The setting behind: {s.places[s.where[k]]}. Facing the camera straight on, head level and centered, looking directly into the lens, calm attentive expression, lips closed, head and shoulders with some space above the head. {FILM}",[]))
+        o.append((f"{k}_calm",f"Medium close-up of a {p['look']}. {STAR} The setting behind, softly out of focus: {s.places[s.where[k]]}. Shoulders turned a little to one side, face turned to the camera, looking directly into the lens with quiet magnetic presence, lips closed, head and shoulders with some space above the head. {LIGHT} {FILM}",[]))
         # The last one is caught in the middle of a word. The lip matching reads this person's teeth and lips from it.
         for m,t in [*LOOKS.items(),("talk","now in the middle of speaking, mouth open a little, upper teeth clearly visible")]:
-            if t: o.append((f"{k}_{m}",f"The same person from image 1 with the same face, hair, clothes, place and framing, {t}, facing the camera straight on and looking directly into the lens. {FILM}",[k+"_calm"]))
+            if t: o.append((f"{k}_{m}",f"The same person from image 1 with the same face, hair, clothes, place and framing, {t}, looking directly into the lens. {LIGHT} {FILM}",[k+"_calm"]))
     for i,t in enumerate(s.shots):
         r=[]
         def ref(m):
@@ -83,7 +85,7 @@ class Camera:
         s.torch=torch; torch.set_num_threads(os.cpu_count()); cpu=open("/proc/cpuinfo").read(); D=torch.bfloat16 if "avx512_bf16" in cpu or "amx_bf16" in cpu else torch.float32
         R="black-forest-labs/FLUX.2-klein-4B"; log("dtype",D); p=Flux2KleinPipeline.from_pretrained(R,transformer=None,vae=None,torch_dtype=D); s.words={}
         with torch.inference_mode():
-            for t in prompts: s.words[t]=p.encode_prompt(prompt=t,device="cpu",num_images_per_prompt=1,max_sequence_length=256)[0].clone()
+            for t in prompts: s.words[t]=p.encode_prompt(prompt=t,device="cpu",num_images_per_prompt=1,max_sequence_length=384)[0].clone()
         log("read",len(prompts),"prompts"); del p; gc.collect()
         s.p=Flux2KleinPipeline.from_pretrained(R,text_encoder=None,tokenizer=None,torch_dtype=D); s.p.set_progress_bar_config(disable=True); log("camera ready")
     def shoot(s,t,seed,refs=(),W=576,H=960):
@@ -122,7 +124,7 @@ def voice(s):
     import torch, torchaudio, numpy as np, soundfile as sf
     from faster_whisper import WhisperModel
     from chatterbox.tts import ChatterboxTTS
-    i,n=map(int,sys.argv[3].split("/")); z=f"{CAST}{s.n}-voice-{i}of{n}.zip"
+    i,n=map(int,sys.argv[3].split("/")); z=f"b{s.n}-voice-{i}of{n}.zip"
     if get(TAKES,z,"zips"): return log("already made")
     torch.set_num_threads(os.cpu_count()); get("plottwist-models","voices.tgz"); subprocess.run("tar xzf voices.tgz",shell=True,check=True)
     m=ChatterboxTTS.from_pretrained("cpu"); ear=WhisperModel("small.en",device="cpu",compute_type="int8"); os.makedirs("vo",exist_ok=True); out=[]; tot=[]
@@ -207,7 +209,7 @@ def cut(s):
     """Edits the finished scenes: every line with its own voice, matched lips, framing and room, packed per episode."""
     import numpy as np, soundfile as sf, librosa, cv2
     from PIL import Image
-    unpack(f"{CAST}{s.n}-stills-*.zip","st"); unpack(f"{CAST}{s.n}-clip-*.zip","cl"); unpack(f"{CAST}{s.n}-voice-*.zip","vo"); lip=Lips(); base={}; boxes={}; ref={k:lip.open_mouth(k) for k in s.cast}
+    unpack(f"{CAST}{s.n}-stills-*.zip","st"); unpack(f"{CAST}{s.n}-clip-*.zip","cl"); unpack(f"b{s.n}-voice-*.zip","vo"); lip=Lips(); base={}; boxes={}; ref={k:lip.open_mouth(k) for k in s.cast}
     for k in s.cast:
         for m in LOOKS: F=frames(f"cl/{k}_{m}.mp4"); base[k,m]=F; boxes[f"{k}_{m}"]=lip.boxes(F)
     i,n=map(int,sys.argv[3].split("/")); os.makedirs("out",exist_ok=True)
