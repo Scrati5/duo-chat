@@ -43,6 +43,7 @@ android {
     }
     // One file for phones, and one for the test emulator. The phone file is the one that gets published.
     splits { abi { isEnable = true; reset(); include("arm64-v8a", "x86_64"); isUniversalApk = false } }
+    packaging { jniLibs { pickFirsts += setOf("lib/x86/libonnxruntime.so", "lib/armeabi-v7a/libonnxruntime.so") } }   // only in the 32-bit parts, which are not shipped
     buildFeatures {
         compose = true
         buildConfig = true
