@@ -2,7 +2,7 @@
 usage: originals.py stills|voice|clips|cut 01 part/parts"""
 import sys, os, re, json, time, zipfile, subprocess, shutil
 HERE=os.path.dirname(os.path.abspath(__file__)); DIR=HERE+"/../content/originals/"
-CAST="d"   # change this when the cast changes, so that takes of earlier actors are never reused
+CAST="e"   # change this when the cast changes, so that takes of earlier actors are never reused
 TAKES="plottwist-takes"; MEDIA="plottwist-originals"
 def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)
 def sh(*a,**k): return subprocess.run(a,capture_output=True,text=True,**k)
@@ -48,8 +48,8 @@ def shotlist(n):
         elif l and on: out.append(l)
     return w,out
 def grown(look):
-    """The picture model makes people look younger than asked, so everyone is asked for as a clear adult a few years older."""
-    return re.sub(r"(\d+) year old",lambda m:f"{min(35,int(m[1])+4)} year old grown adult",look)
+    """The picture model makes people look younger than asked, so the young leads are asked for a few years older, as clear adults; it ages the thirties up, so those are asked for as 30."""
+    return re.sub(r"(\d+) year old",lambda m:f"{int(m[1])+4 if int(m[1])<29 else 30} year old grown adult",look)
 STAR="The adult lead actor of a prestige drama: strikingly good-looking and charismatic, a memorable original face, defined cheekbones and jaw, expressive eyes, healthy real skin, styled hair, subtle film makeup, fitted costume."
 LIGHT="Lit by a master cinematographer: large soft key light from one side, gentle fill, a rim light on the hair, bright catchlights in the eyes, warm and cool colour contrast."
 FILM="Cinematic film still from a prestige television drama, shot on ARRI Alexa with anamorphic lens, natural skin texture, motivated practical light, rich shadows, shallow depth of field, subtle film grain. No text, no watermark."
