@@ -19,7 +19,7 @@ O=3; go cinema --ei show $O --ez kit true; for t in 1 2 3 4 5 6; do sleep 5; sna
 for i in $(seq 1 60); do has "kit MOUTH ready" && break; sleep 5; done
 curl -sL -o mind.litertlm "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm"; ls -la mind.litertlm
 adb root; sleep 4; adb push mind.litertlm /data/local/tmp/ >/dev/null; U=$(adb shell stat -c %u /data/data/$P/files); adb shell "mv /data/local/tmp/mind.litertlm /data/data/$P/files/kit/ && chown $U:$U /data/data/$P/files/kit/mind.litertlm && restorecon /data/data/$P/files/kit/mind.litertlm"
-go cinema --ei show $O --ez ask true --es say "Are\ you\ afraid\ of\ him?"; for i in $(seq 1 90); do has "live line ready" && break; has "live failed" && break; sleep 2; [ $i = 6 ] && snap 47-asking; done; for t in 1 2 3 4 5; do snap 5$t-live; done; sleep 6
+go cinema --ei show $O --ez ask true --es say "Are\ you\ afraid\ of\ him?\ /no_think"; for i in $(seq 1 120); do has "live line ready" && break; has "live failed" && break; sleep 2; [ $i = 6 ] && snap 47-asking; done; for t in 1 2 3 4 5; do snap 5$t-live; done; sleep 6
 go original --ei show $O; sleep 5; snap 56-original
 W=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1); X=${W%x*}; Y=${W#*x}
 go detail --ei show 81; sleep 6; snap 31-detail

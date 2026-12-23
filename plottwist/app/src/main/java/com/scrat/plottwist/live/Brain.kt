@@ -14,6 +14,8 @@ class Brain(private val ctx: Context, private val key: String?) : AutoCloseable 
     private var nano: GenerativeModel? = null
     private var engine: Engine? = null
     private var onGpu = false
+    @Volatile private var busy = false
+    @Volatile private var closed = false
     var source = "none"; private set
 
     suspend fun open() = withContext(Dispatchers.IO) {
@@ -35,27 +37,39 @@ class Brain(private val ctx: Context, private val key: String?) : AutoCloseable 
 
     val awake get() = source != "none"
 
-    suspend fun ask(prompt: String): String? = withContext(Dispatchers.IO) {
-        try {
-            withTimeoutOrNull(25_000) {
-                when {
-                    key != null -> runInterruptible { Gemini(key).text(prompt, false) }
-                    nano != null -> nano!!.generateContent(prompt).candidates.firstOrNull()?.text
-                    engine != null -> try { engine!!.reply(prompt) } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                        if (!onGpu) throw e
-                        // Some phones only find out while answering that their graphics chip cannot run the model.
-                        Log.i("PTTEST", "graphics chip refused: $e"); onGpu = false; runCatching { engine?.close() }
-                        engine = make(Kit.file(ctx, Kit.Piece.MIND), Backend.CPU()); engine?.reply(prompt)
-                    }
-                    else -> null
-                }
-            }
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.i("PTTEST", "brain failed: $e"); null }
+    /** An answer that takes too long is no conversation. Then the filmed reactions take over, also while a late answer is still being worked out. */
+    suspend fun ask(prompt: String): String? {
+        if (busy) return null
+        busy = true
+        val work = background.async {
+            try { answer(prompt) } catch (e: CancellationException) { throw e } catch (e: Throwable) { Log.i("PTTEST", "brain failed: $e"); null } finally { busy = false; if (closed) shut() }
+        }
+        val t = System.currentTimeMillis(); val r = withTimeoutOrNull(patience) { work.await() }
+        Log.i("PTTEST", "brain $source took ${System.currentTimeMillis() - t} ms: ${r?.take(160)?.replace('\n', ' ')}")
+        return r
+    }
+
+    private suspend fun answer(prompt: String): String? = when {
+        key != null -> Gemini(key).text(prompt, false)
+        nano != null -> nano!!.generateContent(prompt).candidates.firstOrNull()?.text
+        engine != null -> try { engine!!.reply(prompt) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            if (!onGpu) throw e
+            // Some phones only find out while answering that their graphics chip cannot run the model.
+            Log.i("PTTEST", "graphics chip refused: $e"); onGpu = false; runCatching { engine?.close() }
+            engine = make(Kit.file(ctx, Kit.Piece.MIND), Backend.CPU()); engine?.reply(prompt)
+        }
+        else -> null
     }
 
     private fun Engine.reply(prompt: String) = createConversation().use { c -> c.sendMessage(prompt).toString() }
 
-    override fun close() { runCatching { nano?.close() }; runCatching { engine?.close() } }
+    /** Closing the model while it is answering would crash it, so that waits until it is done. */
+    override fun close() { closed = true; if (!busy) shut() }
+    private fun shut() { runCatching { nano?.close() }; runCatching { engine?.close() }; nano = null; engine = null }
 
-    private companion object { val background = CoroutineScope(SupervisorJob() + Dispatchers.IO) }
+    companion object {
+        /** The longest pause before a character answers, in milliseconds. */
+        var patience = 20_000L
+        private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    }
 }
