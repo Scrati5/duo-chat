@@ -1,0 +1,90 @@
+package com.scrat.plottwist.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class Settings(
+    val key: String = "",
+    val aiStory: Boolean = true,
+    val aiVoices: Boolean = true,
+    val liveVideo: Boolean = false,
+    val hd: Boolean = false,
+    val liveShots: Int = 3,
+    val budget: Double = 2.0,
+    val spentDay: String = "",
+    val spent: Double = 0.0,
+    val spentTotal: Double = 0.0,
+    val voices: Boolean = true,
+    val music: Boolean = true,
+) {
+    val ratePerSecond get() = if (hd) 0.07 else 0.023
+    fun spentOn(day: String) = if (day == spentDay) spent else 0.0
+    fun withSpend(day: String, usd: Double) = copy(spentDay = day, spent = spentOn(day) + usd, spentTotal = spentTotal + usd)
+}
+
+data class AppState(
+    val settings: Settings = Settings(),
+    val custom: List<Show> = emptyList(),
+    val plays: Map<String, Play> = emptyMap(),
+    val liked: Set<String> = emptySet(),
+    val endings: Map<String, Set<String>> = emptyMap(),
+)
+
+object Codec {
+    fun show(s: Show): JSONObject = JSONObject().put("id", s.id).put("pack", s.pack).put("genre", s.genre.code).put("title", s.title).put("logline", s.logline)
+        .put("hero", person(s.hero)).put("love", person(s.love)).put("villain", person(s.villain)).put("a", s.placeA).put("b", s.placeB)
+        .put("secret", s.secret).put("scheme", s.scheme).put("clue", s.clue).put("twist", s.twist).put("script", s.script).put("tone", s.tone).put("len", s.seasonLength)
+
+    fun show(o: JSONObject) = Show(
+        o.getString("id"), o.optInt("pack", 1), Genre.of(o.optString("genre")), o.getString("title"), o.optString("logline"),
+        person(o.getJSONObject("hero")), person(o.getJSONObject("love")), person(o.getJSONObject("villain")), o.optString("a"), o.optString("b"),
+        o.optString("secret"), o.optString("scheme"), o.optString("clue"), o.optString("twist"), true, o.optString("script"), o.optString("tone"), o.optInt("len", 10).coerceIn(3, 30),
+    )
+
+    private fun person(p: Person) = JSONObject().put("name", p.name).put("g", p.gender.toString()).put("look", p.look)
+        .apply { p.face?.let { put("fp", it.pack); put("fr", it.role.name) } }
+
+    private fun person(o: JSONObject) = Person(o.getString("name"), if (o.optString("g") == "m") 'm' else 'f', o.optString("look"),
+        if (o.has("fp")) FaceRef(o.getInt("fp"), Role.valueOf(o.getString("fr"))) else null)
+
+    fun episode(e: Episode): JSONObject = JSONObject().put("n", e.n).put("title", e.title).put("q", e.question).put("choices", JSONArray(e.choices)).put("ai", e.byAi)
+        .put("next", JSONArray(e.next.map { it ?: 0 }))
+        .put("shots", JSONArray(e.shots.map { s -> JSONObject().put("v", s.visual.name).put("l", s.line).put("m", s.mood.name).put("a", s.action).apply { s.speaker?.let { put("s", it) } } }))
+        .apply { e.ending?.let { put("end", it) } }
+
+    fun episode(o: JSONObject) = Episode(
+        o.getInt("n"), o.optString("title"),
+        o.getJSONArray("shots").objects().map { Shot(Visual.valueOf(it.getString("v")), if (it.has("s")) it.getString("s") else null, it.getString("l"), Mood.valueOf(it.getString("m")), it.optString("a")) },
+        o.optString("q"), o.getJSONArray("choices").strings(), if (o.has("end")) o.getString("end") else null, o.optBoolean("ai"),
+        o.optJSONArray("next")?.let { a -> (0 until a.length()).map { i -> a.getInt(i).takeIf { it > 0 } } } ?: emptyList(),
+    )
+
+    private fun play(p: Play) = JSONObject().put("id", p.showId).put("seed", p.seed).put("u", p.updated)
+        .put("st", JSONArray(listOf(p.stats.trust, p.stats.heat, p.stats.power, p.stats.danger)))
+        .put("turns", JSONArray(p.turns.map { t -> JSONObject().put("e", episode(t.episode)).apply { t.typed?.let { put("t", it) } } }))
+
+    private fun play(o: JSONObject): Play {
+        val s = o.getJSONArray("st")
+        return Play(o.getString("id"), o.getInt("seed"), o.getJSONArray("turns").objects().map { Turn(episode(it.getJSONObject("e")), if (it.has("t")) it.getString("t") else null) },
+            Stats(s.getInt(0), s.getInt(1), s.getInt(2), s.getInt(3)), o.optLong("u"))
+    }
+
+    fun encode(a: AppState): String = JSONObject()
+        .put("settings", a.settings.run { JSONObject().put("key", key).put("aiStory", aiStory).put("aiVoices", aiVoices).put("live", liveVideo).put("hd", hd).put("shots", liveShots).put("budget", budget)
+            .put("day", spentDay).put("spent", spent).put("total", spentTotal).put("voices", voices).put("music", music) })
+        .put("custom", JSONArray(a.custom.map(::show))).put("plays", JSONArray(a.plays.values.map(::play))).put("liked", JSONArray(a.liked.toList()))
+        .put("endings", JSONObject().apply { a.endings.forEach { (k, v) -> put(k, JSONArray(v.toList())) } }).toString()
+
+    fun decode(t: String): AppState {
+        val o = JSONObject(t); val s = o.getJSONObject("settings"); val e = o.getJSONObject("endings")
+        return AppState(
+            Settings(s.optString("key"), s.optBoolean("aiStory", true), s.optBoolean("aiVoices", true), s.optBoolean("live"), s.optBoolean("hd"), s.optInt("shots", 3), s.optDouble("budget", 2.0),
+                s.optString("day"), s.optDouble("spent", 0.0), s.optDouble("total", 0.0), s.optBoolean("voices", true), s.optBoolean("music", true)),
+            o.getJSONArray("custom").objects().map(::show), o.getJSONArray("plays").objects().map(::play).associateBy { it.showId }, o.getJSONArray("liked").strings().toSet(),
+            e.keys().asSequence().associateWith { e.getJSONArray(it).strings().toSet() },
+        )
+    }
+}
+
+internal fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
+internal fun JSONArray.strings() = (0 until length()).map { getString(it) }

@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- a play triangle that splits into two paths -->
+    <path android:fillColor="#FFFFFF" android:pathData="M38,33 L62,47 L38,61 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M38,72 L54,72 L70,60 M54,72 L70,80" />
+    <path android:fillColor="#FFFFFF" android:pathData="M70,54 L77,56.5 L71.5,62.5 Z M71,76 L77,81.5 L69.5,84 Z" />
+</vector>

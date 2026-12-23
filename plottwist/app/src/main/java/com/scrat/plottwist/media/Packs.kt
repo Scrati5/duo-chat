@@ -1,0 +1,73 @@
+package com.scrat.plottwist.media
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Log
+import android.util.LruCache
+import com.scrat.plottwist.data.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.zip.ZipInputStream
+
+/** The pre-made AI footage. Each show has a small pack of clips and stills that is downloaded when it is first opened. */
+object Packs {
+    private const val BASE = "https://github.com/Scrati5/duo-chat/releases/download/plottwist-media"
+    private val names = Regex("(hero|love|villain|two|a|b|clue)\\.(mp4|webp)")
+    private val lock = Mutex()
+    private val cache = object : LruCache<String, Bitmap>(48 * 1024 * 1024) { override fun sizeOf(k: String, v: Bitmap) = v.byteCount }
+
+    private fun dir(c: Context, pack: Int) = File(c.filesDir, "packs/$pack")
+    fun ready(c: Context, pack: Int) = File(dir(c, pack), "done").exists()
+
+    suspend fun fetch(c: Context, pack: Int): Boolean = withContext(Dispatchers.IO) {
+        lock.withLock {
+            if (ready(c, pack)) return@withLock true
+            try {
+                val d = dir(c, pack).apply { mkdirs() }
+                val con = URL("$BASE/$pack.zip").openConnection() as HttpURLConnection
+                con.connectTimeout = 12_000; con.readTimeout = 25_000
+                if (con.responseCode != 200) { Log.i("PTTEST", "pack $pack http ${con.responseCode}"); return@withLock false }
+                ZipInputStream(con.inputStream.buffered()).use { z ->
+                    while (true) { val e = z.nextEntry ?: break; if (names.matches(e.name)) File(d, e.name).outputStream().use { z.copyTo(it) } }
+                }
+                File(d, "done").writeText("1"); Log.i("PTTEST", "pack $pack ready ${d.list()?.size}"); true
+            } catch (e: java.io.IOException) { Log.i("PTTEST", "pack $pack failed $e"); false }
+        }
+    }
+
+    /** Which files can illustrate a shot, best first. */
+    private fun sources(show: Show, v: Visual): List<Pair<Int, String>> = when (v) {
+        Visual.HERO -> show.face(Role.HERO).let { listOf(it.pack to it.role.file) }
+        Visual.LOVE -> show.face(Role.LOVE).let { listOf(it.pack to it.role.file) }
+        Visual.VILLAIN -> show.face(Role.VILLAIN).let { listOf(it.pack to it.role.file) }
+        Visual.TWO -> if (show.hasTwoShot) listOf(show.pack to "two", show.pack to "love") else show.face(Role.LOVE).let { listOf(it.pack to it.role.file) }
+        Visual.PLACE_A -> listOf(show.pack to "a", show.pack to "b")
+        Visual.PLACE_B -> listOf(show.pack to "b", show.pack to "a")
+        Visual.CLUE -> listOf(show.pack to "clue", show.pack to "b", show.pack to "a")
+    }
+
+    fun packsOf(show: Show): Set<Int> = Visual.entries.flatMap { sources(show, it) }.map { it.first }.toSet()
+
+    fun clip(c: Context, show: Show, v: Visual): File? = sources(show, v).map { (p, n) -> File(dir(c, p), "$n.mp4") }.firstOrNull { it.exists() }
+
+    fun still(c: Context, show: Show, v: Visual): Bitmap? {
+        for ((p, n) in sources(show, v)) file(File(dir(c, p), "$n.webp"))?.let { return it }
+        val role = when (v) { Visual.HERO -> Role.HERO; Visual.LOVE -> Role.LOVE; Visual.VILLAIN -> Role.VILLAIN; else -> null }
+        return (role?.let { face(c, show.face(it)) }) ?: poster(c, show.pack)
+    }
+
+    fun stillFile(c: Context, show: Show, v: Visual): File? = sources(show, v).map { (p, n) -> File(dir(c, p), "$n.webp") }.firstOrNull { it.exists() }
+
+    private fun file(f: File): Bitmap? = cache.get(f.path) ?: if (!f.exists()) null else BitmapFactory.decodeFile(f.path)?.also { cache.put(f.path, it) }
+
+    private fun asset(c: Context, name: String): Bitmap? = cache.get(name) ?: runCatching { c.assets.open(name).use { BitmapFactory.decodeStream(it) } }.getOrNull()?.also { cache.put(name, it) }
+
+    fun poster(c: Context, pack: Int) = asset(c, "posters/$pack.webp")
+    fun face(c: Context, f: FaceRef) = asset(c, "faces/${f.pack}_${f.role.file}.webp")
+}
