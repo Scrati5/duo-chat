@@ -19,7 +19,28 @@ def ask(p,repo=R,file=F):
 for k in range(8):   # the download can fail for a while
     if ask("Say hello.").returncode==0: break
     time.sleep(45)
-for scene,said in ((A,"Are you afraid of him?"),(A,"I remember your laugh."),(A,"Stop lying to me and hand it over!"),(A,"What's your favourite pizza?"),(A,"Did we use to be in love?"),(B,"How old are you really?"),(B,"You have been good to me. I still want you to go."),(C,"He wasn't shot. You're covering for somebody."),(C,"Can I have some of that brandy?")):
-    t=time.time(); r=ask(prompt(*scene,said))
-    print("###",said,"|",round(time.time()-t,1),"s |",r.stdout.strip().split("\n")[-1][-500:],"|",r.stderr.strip()[-600:] if r.returncode else "",flush=True)
-r=ask(prompt(*A,"Are you afraid of him? /no_think"),"litert-community/Qwen3-0.6B","Qwen3-0.6B.litertlm"); print("### the stand-in of the self-test |",r.stdout.strip()[-600:],"|",r.stderr.strip()[-300:] if r.returncode else "",flush=True)
+# Other ways to ask, tried next to the one in the app.
+def facts(sc):
+    n,who,mood,past,first=sc; t=open(f"plottwist/content/originals/{n}.txt").read(); g=lambda k:re.search(rf"^{k} (.+)$",t,re.M)[1]; return g({"L":"LOVE","V":"VILLAIN","F":"FRIEND"}[who]).split("|")[0],g("TITLE"),g("KNOWS_"+who),g("YOU"),"\n".join(past),mood
+def two(sc,said):
+    a,t,k,y,p,m=facts(sc); return f'''You are {a}. {k}
+You are in a scene of the film "{t}", face to face with {y}.
+{p}
+They say: "{said}"
+
+Answer them as {a}. First answer what they said, clearly, then add one small true detail from your life. Two short spoken sentences, 25 words at most. Talk like a real person, not like a poem. You keep your secret, but you may show that you have one.
+Format: WARM or COLD or OTHER (how their words made you feel), a colon, then what you say.'''
+def three(sc,said):
+    a,t,k,y,p,m=facts(sc); return f'''{k}
+
+You are {a}, talking to {y}. Mood: {m}.
+{p}
+
+Someone kind says: "You look tired." You could answer -> WARM: I am. It has been a long night, and I didn't expect to see you.
+Someone rude says: "You're useless." You could answer -> COLD: Then go. The door works both ways.
+Someone asks: "What time is it?" You could answer -> OTHER: Late. Why, is somebody waiting for you?
+
+Now they say: "{said}" You answer, as {a}, straight to the point and with your own past in mind, in one or two short sentences ->'''
+for name,make in (("app",lambda sc,x:prompt(*sc,x)),("two",two),("three",three)):
+  for scene,said in ((A,"Are you afraid of him?"),(A,"I remember your laugh."),(A,"Stop lying to me and hand it over!"),(A,"What's your favourite pizza?"),(A,"Did we use to be in love?"),(B,"How old are you really?"),(B,"You have been good to me. I still want you to go."),(C,"He wasn't shot. You're covering for somebody."),(C,"Can I have some of that brandy?")):
+    r=ask(make(scene,said)); print("###",name,"|",said,"|",r.stdout.strip().split("\n")[-1][-300:],"|",r.stderr.strip()[-200:] if r.returncode else "",flush=True)
