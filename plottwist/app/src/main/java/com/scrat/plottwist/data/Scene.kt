@@ -20,7 +20,7 @@ object Scene {
         val cast = if (from(show, typed) == Visual.TWO) "The picture shows ${h.short}, ${who(h)}, and ${show.love.short}, ${who(show.love)}."
             else "The picture shows ${h.short}, ${who(h)}." + (if (m.target == Role.VILLAIN) " ${show.villain.short} is ${who(show.villain)}." else if (m.target == Role.LOVE) " ${show.love.short} is ${who(show.love)}." else "")
         val act = if (m.spoken != null) "${h.short} looks furious and determined and says out loud: \"${m.spoken.take(110)}\"" else "${h.short} does this, clearly and with big emotion: ${typed.trim().trimEnd('.').take(260)}."
-        return "$cast The scene continues from this picture. $act The other people react with shock. Live-action television drama for ${show.genre.label.lowercase()}, everyone is a fully clothed adult, realistic, cinematic light, natural acting, clear voices, no captions."
+        return "$cast The scene continues from this picture. $act${if (from(show, typed) == Visual.TWO) " ${show.love.short} reacts strongly." else ""} Nobody else is there unless the action needs them. Live-action television drama for ${show.genre.label.lowercase()}, everyone is a fully clothed adult, realistic, cinematic light, natural acting, clear voices, no captions."
     }
 
     // The clothes in the picture can differ from the written look, so only age, origin and hair are described.
