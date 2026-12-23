@@ -9,7 +9,7 @@ SHOWS={}
 for l in open(HERE+"/../app/src/main/assets/shows.txt",encoding="utf-8"):
     f=l.rstrip("\n").split("|")
     if len(f)==17: SHOWS[int(f[0])]=f
-IDS=[int(x) for x in sys.argv[1].split(",")]
+SPECS=sys.argv[1].split(","); IDS=[int(x.split(":")[0]) for x in SPECS]
 torch.set_num_threads(os.cpu_count()); torch.manual_seed(0)
 W,H=448,768
 def noun(g): return "man" if g.endswith("m") else "woman"
@@ -23,7 +23,7 @@ def prompts(f):
      "hero":f"{period}close-up portrait of a {who(hl)}, determined eyes, fully dressed, {q}",
      "love":f"{period}close-up portrait of a {who(ll)}, intense longing gaze, fully dressed, {q}",
      "villain":f"{period}close-up portrait of a {who(vl)}, cold cruel smile, fully dressed, {q}",
-     "two":f"{period}medium close-up of two adults face to face, {who(hl)}, and {who(ll)}, equal height, faces close, romantic tension, {q}",
+     "two":f"two people, a couple, {short(hl)} and {short(ll)}, facing each other in profile, faces close, both faces visible, medium close-up, {period}{q}",
      "a":f"{period}wide shot of {a}, empty, no people, dramatic, cinematic film still, {tone}, photorealistic",
      "b":f"{period}wide shot of {b}, empty, no people, dramatic, cinematic film still, {tone}, photorealistic",
      "clue":f"{period}macro close-up of {clue} on a dark table, single beam of light, mysterious, cinematic film still, photorealistic"}
@@ -91,6 +91,25 @@ def pack(n,d):
     with zipfile.ZipFile(f"{n}.zip","w",zipfile.ZIP_STORED) as z:
         for f in sorted(os.listdir(d)): z.write(f"{d}/{f}",f)
     upload("plottwist-media",f"{n}.zip"); log("published",n,os.path.getsize(f"{n}.zip")//1024,"KB")
+def trim(im):
+    """The image model sometimes paints a pale paper border along the top or bottom. Cut it off and keep the shape."""
+    import numpy as np
+    a=np.asarray(im.convert("L"),dtype="float32"); h,w=a.shape; flat=(a.std(1)<14)&(a.mean(1)>120); lim=h//6; t=b=0
+    while t<lim and flat[t]: t+=1
+    while b<lim and flat[h-1-b]: b+=1
+    if t<3: t=0
+    if b<3: b=0
+    if not t and not b: return im
+    t+=5 if t else 0; b+=5 if b else 0; nh=h-t-b; nw=int(w*nh/h); x=(w-nw)//2
+    return im.crop((x,t,x+nw,h-b)).resize((w,h),Image.LANCZOS)
+def redo():
+    """Remakes single pictures with another seed. usage: generate.py 12:two,34:love:2 redo"""
+    s=Stills()
+    for spec in SPECS:
+        n,k,*r=spec.split(":"); n=int(n); r=int(r[0]) if r else 1; d=f"p{n}"; os.makedirs(d,exist_ok=True)
+        gh("download","plottwist-media","-p",f"{n}.zip","--clobber")
+        with zipfile.ZipFile(f"{n}.zip") as z: z.extractall(d)
+        i=STILLS.index(k); s.make(prompts(SHOWS[n])[k],n*10+i+50000*r,6).save(f"{d}/{k}.webp",quality=88); pack(n,d)
 def images():
     s=Stills(); os.makedirs("art",exist_ok=True); shard=IDS[0]
     for n in IDS:
@@ -111,7 +130,7 @@ def video():
         gh("download","plottwist-media","-p",f"{n}.zip","--clobber"); d=f"p{n}"; o=f"v{n}"; os.makedirs(d,exist_ok=True); os.makedirs(o,exist_ok=True)
         with zipfile.ZipFile(f"{n}.zip") as z: z.extractall(d)
         f=SHOWS[n]; g={"hero":noun(f[4]),"love":noun(f[6]),"villain":noun(f[8])}
-        for i,k in enumerate(CLIPS): c.make(Image.open(f"{d}/{k}.webp").convert("RGB"),k+g.get(k,""),n*10+i,f"{o}/{k}.mp4",41)
+        for i,k in enumerate(CLIPS): c.make(trim(Image.open(f"{d}/{k}.webp").convert("RGB")),k+g.get(k,""),n*10+i,f"{o}/{k}.mp4",41)
         with zipfile.ZipFile(f"v{n}.zip","w",zipfile.ZIP_STORED) as z: [z.write(f"{o}/{k}.mp4",f"{k}.mp4") for k in CLIPS]
         upload("plottwist-media",f"v{n}.zip"); log("published clips",n)
-if __name__=="__main__": {"images":images,"video":video}[sys.argv[2]]()
+if __name__=="__main__": {"images":images,"video":video,"redo":redo}[sys.argv[2]]()
