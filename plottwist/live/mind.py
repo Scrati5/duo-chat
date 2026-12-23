@@ -41,6 +41,22 @@ Someone rude says: "You're useless." You could answer -> COLD: Then go. The door
 Someone asks: "What time is it?" You could answer -> OTHER: Late. Why, is somebody waiting for you?
 
 Now they say: "{said}" You answer, as {a}, straight to the point and with your own past in mind, in one or two short sentences ->'''
-for name,make in (("app",lambda sc,x:prompt(*sc,x)),("two",two),("three",three)):
-  for scene,said in ((A,"Are you afraid of him?"),(A,"I remember your laugh."),(A,"Stop lying to me and hand it over!"),(A,"What's your favourite pizza?"),(A,"Did we use to be in love?"),(B,"How old are you really?"),(B,"You have been good to me. I still want you to go."),(C,"He wasn't shot. You're covering for somebody."),(C,"Can I have some of that brandy?")):
-    r=ask(make(scene,said)); print("###",name,"|",said,"|",r.stdout.strip().split("\n")[-1][-300:],"|",r.stderr.strip()[-200:] if r.returncode else "",flush=True)
+def four(sc,said):
+    a,t,k,y,p,m=facts(sc); f=a.split()[-2] if a.split()[0] in("Dr.","Colonel","Sergeant") else a.split()[0]; return f'''You are {a}, an adult, in the film "{t}". {k}
+You are face to face with {y}. You feel {m}.
+
+{p}
+Them: "{said}"
+
+Say your next line. Answer their words directly, like a real person in a tense moment, in one or two short everyday sentences. If they ask a question, the first sentence answers it or refuses to. No poetry, no riddles, and do not repeat their words or your own earlier lines. If they get close to your secret, show that it hurts, but keep it.
+
+Examples of the form, from another film:
+Them: "You look tired." -> WARM: I am. You're the first person who noticed.
+Them: "You're useless." -> COLD: Then find somebody better. I'll wait.
+Them: "What time is it?" -> OTHER: Almost four. Why, is somebody waiting for you?
+
+Them: "{said}" ->'''
+E4=("litert-community/gemma-4-E4B-it-litert-lm","gemma-4-E4B-it.litertlm")
+for name,make,m in (("four",four,(R,F)),("four, bigger",four,E4),("three, bigger",three,E4),("app, bigger",lambda sc,x:prompt(*sc,x),E4)):
+  for scene,said in ((A,"Are you afraid of him?"),(A,"I remember your laugh."),(A,"Stop lying to me and hand it over!"),(A,"What's your favourite pizza?"),(A,"Did we use to be in love?"),(A,"I love you."),(B,"I trust you completely."),(B,"How old are you really?"),(B,"You have been good to me. I still want you to go."),(C,"He wasn't shot. You're covering for somebody."),(C,"Can I have some of that brandy?")):
+    t=time.time(); r=ask(make(scene,said),*m); print("###",name,"|",said,"|",round(time.time()-t,1),"s |",r.stdout.strip().split("\n")[-1][-300:],"|",r.stderr.strip()[-200:] if r.returncode else "",flush=True)
