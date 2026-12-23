@@ -24,17 +24,17 @@ WARD={ # hero f, hero m, love f, love m, villain f, villain m
 "SCI":("sleek white futuristic jacket","grey flight suit","silver high-collared jumpsuit","dark futuristic coat","sharp metallic high-collared coat","black minimalist uniform"),
 "UND":("faded sports jacket","old work jacket","denim shirt","flannel shirt and canvas jacket","bright designer blazer","shiny grey suit and wide tie"),
 }
-STYLE={"BIL":"luxury, warm gold and black, city lights","REV":"dark red accents, dramatic shadows, candlelight","WOLF":"moonlit blue forest tones, mist","VAMP":"gothic, deep purple and candle glow","MOB":"noir, smoky amber light","WED":"romantic soft light, white flowers","SEC":"nostalgic golden hour, soft rain","HID":"cool teal shadows, single warm light","THR":"cold blue suspense lighting, hard shadows","ROY":"painterly period drama, candlelight and velvet","SCI":"neon cyan and magenta, futuristic","UND":"gritty warm backlight, sweat and dust"}
+STYLE={"BIL":"luxury, warm gold and black, city lights","REV":"dark red accents, dramatic shadows, candlelight","WOLF":"moonlit blue forest tones, mist","VAMP":"gothic, deep purple and candle glow","MOB":"noir, smoky amber light","WED":"romantic soft light, white flowers","SEC":"nostalgic golden hour, soft rain","HID":"cool teal shadows, single warm light","THR":"cold blue suspense lighting, hard shadows","ROY":"lavish period drama, candlelight and velvet","SCI":"neon cyan and magenta, futuristic","UND":"gritty warm backlight, sweat and dust"}
 def look(rnd,name,g,role,genre):
     old=any(w in name for w in("Dowager","Queen Mother","Aunt","Old ","Don Ettore","Mother June","Maaji","Winifred","Agnes Potter"))
-    age={"h":rnd.randint(25,34),"l":rnd.randint(27,37),"v":rnd.randint(36,52)}[role]
+    age={"h":rnd.randint(28,36),"l":rnd.randint(30,39),"v":rnd.randint(36,52)}[role]
     if old: age=62
     e=next((HM[w] for w in name.split()[::-1] if w in HM),None) or rnd.choice(ANY)
     if "|" in e: e=e.split("|")[g=="m"]
     hair=rnd.choice(HAIR_F if g=="f" else HAIR_M)
     if e in("Black","South Asian","East Asian","Middle Eastern","Latina","Latino"):
         ok=[h for h in(HAIR_F if g=="f" else HAIR_M) if not any(b in h for b in("blond","copper","auburn","platinum","sandy","chestnut","ash"))]; hair=rnd.choice(ok)
-    if old: hair="silver hair"
+    if old: hair="silver hair and deep wrinkles"
     k={"h":0,"l":2,"v":4}[role]+(g=="m")
     return f"{age} year old {e} {'man' if g=='m' else 'woman'}, {hair}, wearing {WARD[genre][k]}"
 n=0; out=[]
