@@ -9,6 +9,13 @@ def prompt(n,who,mood,past,said):
         '${j.said.takeLast(12).joinToString("\\n")}':"\n".join(past),"${said.take(300)}":said}.items(): t=t.replace(a,b)
     assert "$" not in t,t
     return t
+SRC=open("plottwist/app/src/main/java/com/scrat/plottwist/live/Lines.kt").read(); SCENE=re.search(r'private fun scene\(.*?"""(.*?)"""',SRC,re.S)[1]
+def deed(n,who,past,did,f="deed"):
+    s=open(f"plottwist/content/originals/{n}.txt").read(); g=lambda k:re.search(rf"^{k} (.+)$",s,re.M)[1]; t=SCENE+re.search(r'fun '+f+r'\(.*?"""(.*?)"""',SRC,re.S)[1]
+    for a,b in {"${who(o, who)}":g("KNOWS_"+who)+"\n\n","${o.cast.getValue(who).name}":g({"L":"LOVE","V":"VILLAIN","F":"FRIEND"}[who]).split("|")[0],"${o.title}":g("TITLE"),"${o.you}":g("YOU"),"${o.logline}":g("LOGLINE"),
+        '${j.said.takeLast(12).joinToString("\\n")}':"\n".join(past),"${did.take(300)}":did}.items(): t=t.replace(a,b)
+    assert "$" not in t,t
+    return t
 def ask(p,repo=R,file=F):
     return subprocess.run(["litert-lm","run",f"--from-huggingface-repo={repo}",file,"--backend=cpu","--prompt",p],capture_output=True,text=True,timeout=900)
 A=("03","L","quiet",["Iris: We're closed. Oh. It's you.","Iris: You don't remember me, do you? What exactly do you remember?"])
@@ -21,6 +28,7 @@ if __name__=="__main__":
         for k in range(8):   # the download can fail for a while
             if ask("Say hello.",*m).returncode==0: break
             time.sleep(45)
-        for scene,said in ((A,"Are you afraid of him?"),(A,"What's your favourite pizza?"),(A,"I love you."),(A,"How old are you?"),(B,"How old are you really?"),(B,"You have been good to me. I still want you to go."),(C,"He wasn't shot. You're covering for somebody."),(D,"This is emergency services. Stay calm. Can you hide?"),(D,"You died eleven years ago, Nora."),(D,"lol who cares")):
-            t=time.time(); r=ask(prompt(*scene,said),*m)
-            print("###",name,"|",said,"|",round(time.time()-t,1),"s |",r.stdout.strip().split("\n")[-1][-400:],"|",r.stderr.strip()[-300:] if r.returncode else "",flush=True)
+        P3=["Iris: We're closed. Oh. It's you.","Iris: This is the memory you sold me. Please don't drink it."]; P4=["Augusta: Nine chairs, eight Harrows. You have until the candles burn down.","Julian: It's only a game, love."]; P1=["Nora: He cut the lights. I'm in the kitchen now.","Cole: Long night, huh? I brought you a coffee."]
+        for q in (deed("03","L",P3,"I smash the vial on the floor and run out the door"),deed("04","V",P4,"throw my wine in her face"),deed("01","V",P1,"I kiss him"),deed("01","V",P1,"I order a pizza and dance on the desk"),
+                  deed("04","L",P4+["The viewer did this: throw my wine in Augusta's face","Then: You see her smile for the first time tonight."],"","finale")):
+            t=time.time(); r=ask(q,*m); print("###",name,"|",round(time.time()-t,1),"s |",r.stdout.strip()[-900:],"|",r.stderr.strip()[-300:] if r.returncode else "",flush=True)

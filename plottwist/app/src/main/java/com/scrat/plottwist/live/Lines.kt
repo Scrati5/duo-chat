@@ -40,8 +40,8 @@ ${ep.choices.mapIndexed { i, c -> "${i + 1}. ${c.first}" }.joinToString("\n")}
 The viewer answered: "${said.take(300)}"
 Is that the same as one of the numbered ways forward? Answer with its number only, or with 0 when it is something else."""
 
-    private fun scene(o: Original, who: Char, j: Journey) = """${who(o, who)}You write the film "${o.title}" while it is being watched. ${o.logline}
-The viewer plays ${o.you}. With them now is ${o.cast.getValue(who).name}, the character described above. Everyone is an adult.
+    private fun scene(o: Original, who: Char, j: Journey) = """Notes for the actor who plays ${o.cast.getValue(who).name}: ${who(o, who)}You are the writer of the film "${o.title}" and write it while it is being watched. The story: ${o.logline}
+The viewer plays ${o.you}. In front of them stands ${o.cast.getValue(who).name}. Everyone is an adult.
 What has just happened, oldest first:
 ${j.said.takeLast(12).joinToString("\n")}
 """
