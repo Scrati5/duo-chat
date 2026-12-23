@@ -1,0 +1,23 @@
+name: Plot Twist media probe
+on:
+  push:
+    paths: ["plottwist/media/probe.py", ".github/workflows/plottwist-probe.yml"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: { which: [dream, xl, ltx] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q diffusers transformers accelerate sentencepiece protobuf imageio imageio-ffmpeg safetensors peft
+      - run: df -h / && free -g && python plottwist/media/probe.py ${{ matrix.which }}
+      - if: always()
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          gh release create plottwist-probe --prerelease --title "Plot Twist media probe" --notes "temporary" || true
+          sleep 3
+          gh release upload plottwist-probe out/* --clobber
