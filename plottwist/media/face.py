@@ -50,11 +50,11 @@ class Face:
         m=np.zeros((512,512),"f"); cv2.rectangle(m,(70,60),(442,452),1,-1); s.mask=cv2.GaussianBlur(m,(0,0),22)
     def crop(s,box):
         x1,y1,x2,y2=box; h=y2-y1; w=x2-x1; q=2.3*max(w*.96,h*.80); cx=(x1+x2)/2; cy=y1+h*.58-.125*q; k=512/q; return np.float32([[k,0,-(cx-q/2)*k],[0,k,-(cy-q/2)*k]])
-    def draw(s,f,box,m,rest,gain=1.0,head=.6):
+    def draw(s,f,box,m,rest,gain=1.0,lips=1.3,head=.8):
         """f is a filmed picture. m is one row from Motion.act and rest its average row, so that only the change counts."""
         M=s.crop(box); c=cv2.warpAffine(f,M,(512,512),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE); x=cv2.cvtColor(cv2.resize(c,(256,256),interpolation=cv2.INTER_AREA),cv2.COLOR_BGR2RGB).transpose(2,0,1)[None].astype("f")/255
         p,y,r,t,e,k,kp=s.pose.run(None,{"img":x}); p,y,r=degree(p[0]),degree(y[0]),degree(r[0]); e=e.reshape(21,3); kp=kp.reshape(21,3); k=float(k[0,0]); t=t[0]
-        src=k*(kp@rot(p,y,r)+e); src[:,:2]+=t[:2]; d=(m[:63]-rest[:63]).reshape(21,3); n=e+gain*d; n[LIPS]=e[LIPS]+(m[:63].reshape(21,3)-e)[LIPS]; n[EYES]=e[EYES]+.25*d[EYES]   # the filmed eyes already blink
+        src=k*(kp@rot(p,y,r)+e); src[:,:2]+=t[:2]; d=(m[:63]-rest[:63]).reshape(21,3); n=e+gain*d; n[LIPS]=(m[:63].reshape(21,3)+(lips-1)*d)[LIPS] if lips else e[LIPS]; n[EYES]=e[EYES]+.25*d[EYES]   # the filmed eyes already blink
         a=(m[63:66]-rest[63:66])*head; dst=k*(kp@rot(p+a[0],y+a[1],r+a[2])+n); dst[:,:2]+=t[:2]
         z=s.stitch.run(None,{"input":np.concatenate([src.ravel(),dst.ravel()])[None].astype("f")})[0][0]; dst=dst+z[:63].reshape(21,3); dst[:,:2]+=z[63:65]
         o=s.warp(s.look.run(None,{"img":x})[0],dst[None].astype("f"),src[None].astype("f"))[0].clip(0,1).transpose(1,2,0)[...,::-1]*255

@@ -16,5 +16,5 @@ jobs:
     env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q requests
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null; pip install -q requests
       - run: python3 plottwist/live/probe.py "${{ matrix.n }}" "${{ matrix.w }}" "${{ matrix.t }}" "${{ matrix.l }}" "${{ matrix.p }}" "${{ matrix.d }}"

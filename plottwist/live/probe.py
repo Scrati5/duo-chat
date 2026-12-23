@@ -14,3 +14,4 @@ with s.get(f"{host}/gradio_api/call/generate_video/{ev}",stream=True,timeout=300
             m=re.search(r'"url": "([^"]+)"',l); print("RES",round(time.time()-t),kind,"" if m else l[:600],flush=True)
             if m: open(f"pov{tag}.mp4","wb").write(s.get(m.group(1),timeout=120).content); subprocess.run(["gh","release","upload","plottwist-probe",f"pov{tag}.mp4","--clobber"])
             break
+# try 2
