@@ -85,7 +85,7 @@ object Film {
     /** Follows the server's progress events until the clip is ready. Heartbeats arrive every 15 seconds. */
     private suspend fun result(c: HttpURLConnection): String = coroutineScope {
         // Closing the connection is what stops a blocking read when the viewer skips the wait.
-        val stop = coroutineContext[Job]!!.invokeOnCompletion(onCancelling = true) { if (it != null) c.disconnect() }
+        val stop = launch { try { awaitCancellation() } finally { c.disconnect() } }
         try {
             if (c.responseCode != 200) throw IOException("queue ${c.responseCode}")
             var kind = ""
@@ -104,7 +104,7 @@ object Film {
                 }
             }
             throw IOException("the server stopped answering")
-        } finally { stop.dispose() }
+        } finally { stop.cancel() }
     }
 
     private fun open(url: String, token: String, timeout: Int) = (URL(url).openConnection() as HttpURLConnection).apply {
