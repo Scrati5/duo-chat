@@ -1,0 +1,75 @@
+"""Makes the footage for the catalog on ordinary CI machines: stills with a distilled image model, then clips with a distilled
+image-to-video model that starts from those stills. Output per show: N.zip (clips + stills), plus a poster and three faces for the APK.
+usage: generate.py first,second,... images|video"""
+import sys, os, gc, time, zipfile, subprocess, json
+import torch
+from PIL import Image
+HERE=os.path.dirname(os.path.abspath(__file__))
+SHOWS={}
+for l in open(HERE+"/../app/src/main/assets/shows.txt",encoding="utf-8"):
+    f=l.rstrip("\n").split("|")
+    if len(f)==17: SHOWS[int(f[0])]=f
+IDS=[int(x) for x in sys.argv[1].split(",")]
+torch.set_num_threads(os.cpu_count()); torch.manual_seed(0)
+W,H=448,768
+def noun(g): return "man" if g.endswith("m") else "woman"
+def prompts(f):
+    n,g,title,log,h,hl,l,ll,v,vl,a,b,sec,sch,clue,tw,tone=f
+    q=f"cinematic film still, {tone}, photorealistic, sharp focus"
+    period="period drama, " if g=="ROY" else ""
+    who=lambda look:look.replace(" year old","yo")
+    short=lambda look:look.split(", wearing ")[0]
+    return {
+     "hero":f"{period}close-up portrait of a {who(hl)}, determined tearful eyes, fully dressed, {q}",
+     "love":f"{period}close-up portrait of a {who(ll)}, intense longing gaze, fully dressed, {q}",
+     "villain":f"{period}close-up portrait of a {who(vl)}, cold cruel smile, fully dressed, {q}",
+     "two":f"{period}movie poster, {who(hl)}, face to face with {who(ll)}, almost touching, romantic tension, fully dressed, {q}",
+     "a":f"{period}wide shot of {a}, empty, no people, dramatic, cinematic film still, {tone}, photorealistic",
+     "b":f"{period}wide shot of {b}, empty, no people, dramatic, cinematic film still, {tone}, photorealistic",
+     "clue":f"{period}macro close-up of {clue} on a dark table, single beam of light, mysterious, cinematic film still, photorealistic"}
+MOTION={
+ "hero":"The {x} looks up slowly and speaks with emotion, lips moving, blinking, hair moving slightly. Slow cinematic push-in, realistic motion, shallow depth of field.",
+ "love":"The {x} speaks softly, lips moving, eyes searching, a small breath. Slow cinematic push-in, realistic motion, shallow depth of field.",
+ "villain":"The {x} speaks slowly with a cold smile, lips moving, head tilting slightly. Slow cinematic push-in, realistic motion, dramatic light.",
+ "two":"The two people lean closer to each other and hold the look, breathing, light flickering. Slow cinematic orbit, realistic motion.",
+ "a":"Slow cinematic camera glide forward through the scene, drifting light and haze, realistic motion, no people.",
+ "b":"Slow cinematic camera glide sideways through the scene, moving shadows and mist, realistic motion, no people."}
+def log(*a): print(time.strftime("%H:%M:%S"),*a,flush=True)
+def embed(path):
+    from transformers import T5EncoderModel, T5Tokenizer
+    B="Lightricks/LTX-Video"; tk=T5Tokenizer.from_pretrained(B,subfolder="tokenizer")
+    te=T5EncoderModel.from_pretrained(B,subfolder="text_encoder",torch_dtype=torch.bfloat16,low_cpu_mem_usage=True).eval(); log("t5 ready")
+    out={}
+    for k,m in MOTION.items():
+        for x in ("man","woman") if "{x}" in m else ("",):
+            t=tk(m.format(x=x),padding="max_length",max_length=128,truncation=True,return_tensors="pt")
+            with torch.inference_mode(): e=te(t.input_ids,attention_mask=t.attention_mask)[0]
+            out[k+x]=(e.to(torch.bfloat16).clone(),t.attention_mask.bool().clone()); log("embedded",k,x)
+    torch.save(out,path)
+class Stills:
+    def __init__(s):
+        from diffusers import DiffusionPipeline
+        s.p=DiffusionPipeline.from_pretrained("SimianLuo/LCM_Dreamshaper_v7",torch_dtype=torch.float32); s.p.set_progress_bar_config(disable=True)
+    def make(s,prompt,seed,steps=4):
+        for k in range(4):   # the safety checker blacks out anything unsuitable, so try another seed
+            r=s.p(prompt,width=W,height=H,num_inference_steps=steps,guidance_scale=8.0,generator=torch.manual_seed(seed+k*1000)); im=r.images[0]
+            if max(im.convert("L").resize((8,8)).getdata())>12: return im
+        return im
+class Clips:
+    def __init__(s,emb):
+        from diffusers import LTXImageToVideoPipeline, LTXVideoTransformer3DModel, AutoencoderKLLTXVideo, FlowMatchEulerDiscreteScheduler
+        from huggingface_hub import hf_hub_download
+        s.emb=torch.load(emb); cfg="Lightricks/LTX-Video-0.9.5"
+        f=hf_hub_download("Lightricks/LTX-Video","ltxv-2b-0.9.8-distilled.safetensors"); log("checkpoint")
+        tr=LTXVideoTransformer3DModel.from_single_file(f,config=cfg,subfolder="transformer",torch_dtype=torch.bfloat16); gc.collect(); log("transformer")
+        s.vae=AutoencoderKLLTXVideo.from_single_file(f,config=cfg,subfolder="vae",torch_dtype=torch.bfloat16); gc.collect(); log("vae",s.vae.config.timestep_conditioning)
+        s.pipe=LTXImageToVideoPipeline(scheduler=FlowMatchEulerDiscreteScheduler.from_pretrained(cfg,subfolder="scheduler"),vae=s.vae,text_encoder=None,tokenizer=None,transformer=tr)
+        s.pipe.tokenizer_max_length=128; s.pipe.set_progress_bar_config(disable=True)
+    def make(s,im,key,seed,out,frames=57):
+        pe,pm=s.emb[key]; t=time.time()
+        with torch.inference_mode():
+            v=s.pipe(image=im,prompt_embeds=pe,prompt_attention_mask=pm,width=W,height=H,num_frames=frames,frame_rate=24,timesteps=[1000,993,987,981,975,909,725,421],
+                guidance_scale=1.0,decode_timestep=0.05,decode_noise_scale=0.025,generator=torch.manual_seed(seed),output_type="np",callback_on_step_end=lambda p,i,ts,k:(log("step",i),k)[1] if os.environ.get("TRACE") else k).frames[0]
+        a=(v*255).clip(0,255).astype("uint8"); a=__import__("numpy").concatenate([a,a[-2:0:-1]])   # there and back, so it loops without a jump
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","24","-i","-","-c:v","libx264","-profile:v","main","-preset","slow","-crf","25","-pix_fmt","yuv420p","-movflags","+faststart",out],input=a.tobytes(),check=True)
+        log("clip",out,round(time.time()-t),"s",os.path.getsize(out)//1024,"KB")

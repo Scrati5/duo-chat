@@ -1,25 +1,33 @@
 name: Plot Twist media probe
 on:
   push:
-    paths: ["plottwist/media/probe.py", ".github/workflows/plottwist-probe.yml"]
+    paths: [".github/workflows/plottwist-probe.yml"]
 permissions:
   contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix: { which: [ltx] }
+    timeout-minutes: 60
+    env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", TRACE: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q tiktoken diffusers "transformers<5" accelerate sentencepiece protobuf imageio imageio-ffmpeg safetensors peft
-      - run: df -h / && free -g && python plottwist/media/probe.py ${{ matrix.which }}
-      - if: always()
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-        run: |
-          gh release create plottwist-probe --prerelease --title "Plot Twist media probe" --notes "temporary" || true
-          sleep 3
-          gh release upload plottwist-probe out/* --clobber
+      - run: sudo swapoff -a; sudo fallocate -l 20G /swp && sudo chmod 600 /swp && sudo mkswap /swp && sudo swapon /swp; free -g; df -h /; lscpu | grep -E "Model name|amx|avx512" | cut -c1-200
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q tiktoken diffusers "transformers<5" accelerate sentencepiece protobuf safetensors
+      - run: |
+          cd plottwist/media
+          (timeout 1200 python -c "
+          import sys; sys.argv=['x','1']
+          import generate as g; g.embed('emb.pt')" 2>&1; gh release upload plottwist-probe emb.pt --clobber -R $GITHUB_REPOSITORY; free -g) 2>&1 | tee log1.txt
+          gh release upload plottwist-probe log1.txt --clobber
+      - run: |
+          cd plottwist/media; gh release download plottwist-probe -p 'dream*.jpg'
+          (timeout 1800 python -c "
+          import sys; sys.argv=['x','1']
+          import generate as g
+          from PIL import Image
+          c=g.Clips('emb.pt')
+          for i,k in enumerate(['herowoman','villainman','two']): 
+              im=Image.open(f'dream{i}.jpg').convert('RGB').crop((32,0,480,768)); c.make(im,k,i,f'clip{i}.mp4'); g.subprocess.run(['gh','release','upload','plottwist-probe',f'clip{i}.mp4','--clobber'])" 2>&1; free -g) 2>&1 | tee log2.txt
+          gh release upload plottwist-probe log2.txt --clobber
