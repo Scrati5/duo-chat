@@ -13,6 +13,7 @@ import kotlinx.coroutines.*
 class Brain(private val ctx: Context, private val key: String?) : AutoCloseable {
     private var nano: GenerativeModel? = null
     private var engine: Engine? = null
+    private var onGpu = false
     var source = "none"; private set
 
     suspend fun open() = withContext(Dispatchers.IO) {
@@ -26,7 +27,7 @@ class Brain(private val ctx: Context, private val key: String?) : AutoCloseable 
         } catch (e: CancellationException) { throw e } catch (e: Throwable) { Log.i("PTTEST", "no phone model: $e") }
         val f = Kit.file(ctx, Kit.Piece.MIND)
         if (f.exists()) try {
-            engine = make(f, Backend.GPU()) ?: make(f, Backend.CPU()); if (engine != null) source = "download"
+            engine = make(f, Backend.GPU())?.also { onGpu = true } ?: make(f, Backend.CPU()); if (engine != null) source = "download"
         } catch (e: CancellationException) { throw e }
     }
 
@@ -36,16 +37,23 @@ class Brain(private val ctx: Context, private val key: String?) : AutoCloseable 
 
     suspend fun ask(prompt: String): String? = withContext(Dispatchers.IO) {
         try {
-            withTimeoutOrNull(20_000) {
+            withTimeoutOrNull(25_000) {
                 when {
                     key != null -> runInterruptible { Gemini(key).text(prompt, false) }
                     nano != null -> nano!!.generateContent(prompt).candidates.firstOrNull()?.text
-                    engine != null -> engine!!.createConversation().use { c -> c.sendMessage(prompt).toString() }
+                    engine != null -> try { engine!!.reply(prompt) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                        if (!onGpu) throw e
+                        // Some phones only find out while answering that their graphics chip cannot run the model.
+                        Log.i("PTTEST", "graphics chip refused: $e"); onGpu = false; runCatching { engine?.close() }
+                        engine = make(Kit.file(ctx, Kit.Piece.MIND), Backend.CPU()); engine?.reply(prompt)
+                    }
                     else -> null
                 }
             }
         } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.i("PTTEST", "brain failed: $e"); null }
     }
+
+    private fun Engine.reply(prompt: String) = createConversation().use { c -> c.sendMessage(prompt).toString() }
 
     override fun close() { runCatching { nano?.close() }; runCatching { engine?.close() } }
 
