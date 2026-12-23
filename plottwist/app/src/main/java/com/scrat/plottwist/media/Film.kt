@@ -16,7 +16,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** The free allowance is used up until later. */
-class FilmLimit : IOException("The free filming allowance is used up for now.")
+class FilmLimit(val detail: String) : IOException("The free filming allowance is used up for now.")
 
 /**
  * Films a brand-new scene from the viewer's words on a free public video server (Hugging Face Spaces running LTX-2.5).
@@ -49,8 +49,8 @@ object Film {
                 tmp.renameTo(out); tidy(c)
                 Log.i("PTTEST", "filmed '$typed' in ${(System.currentTimeMillis() - began) / 1000}s on ${s.host}, ${out.length()} bytes")
                 return@withContext
-            } catch (e: FilmLimit) { Log.i("PTTEST", "film limit reached on ${s.host}"); throw e }
-            catch (e: IOException) { ensureActive(); Log.i("PTTEST", "film failed on ${s.host}: $e"); last = e }
+            } catch (e: FilmLimit) { Log.i("PTTEST", "film limit reached on ${s.host}: ${e.detail}"); last = e } // the next server may ask for less time
+            catch (e: IOException) { ensureActive(); Log.i("PTTEST", "film failed on ${s.host}: $e"); if (last !is FilmLimit) last = e }
             catch (e: org.json.JSONException) { Log.i("PTTEST", "film answer unreadable on ${s.host}: $e"); last = IOException(e) }
         }
         throw last ?: IOException("no video server")
@@ -97,7 +97,7 @@ object Film {
                         "complete" -> return@coroutineScope JSONArray(l.drop(5).trim()).getJSONObject(0).let { it.optJSONObject("video") ?: it }.getString("url")
                         "error" -> {
                             val m = l.drop(5).trim()
-                            if (Regex("runs limit|quota", RegexOption.IGNORE_CASE).containsMatchIn(m)) throw FilmLimit()
+                            if (Regex("runs limit|quota", RegexOption.IGNORE_CASE).containsMatchIn(m)) throw FilmLimit(m.take(300))
                             throw IOException(m.take(300))
                         }
                     }

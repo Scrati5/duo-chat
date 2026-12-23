@@ -10,7 +10,7 @@ go() { adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity --e
 go player --ei show 2; for t in 1 2 3 4 5 6 7 8; do sleep 6; snap 1$t-play; done
 for i in $(seq 1 20); do adb logcat -d | grep -q "finished -> CHOICE" && break; sleep 5; done; sleep 2; snap 20-choice
 go player --ei show 41 --es typed "slap\ him\ and\ grab\ the\ letter"; sleep 7; snap 21-filming
-for i in $(seq 1 60); do adb logcat -d | grep -qE "playing the filmed scene|film limit|film failed.*upsampler" && break; sleep 2; done; for t in 2 3 4 5; do snap 2$t-typed; sleep 1; done
+for i in $(seq 1 60); do adb logcat -d | grep -qE "playing the filmed scene|film (limit reached|failed) on https://upsampler" && break; sleep 2; done; for t in 2 3 4 5; do snap 2$t-typed; sleep 1; done
 adb logcat -d | grep -q "playing the filmed scene" || echo "::warning::the typed scene was not filmed in this run"
 go choice --ei show 7; sleep 8; snap 30-choice
 W=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1); X=${W%x*}; Y=${W#*x}

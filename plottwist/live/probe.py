@@ -18,3 +18,4 @@ for n in range(9):
               if m and n==0: open(f"q{tag}.mp4","wb").write(s.get(m.group(1),timeout=120).content); subprocess.run(["gh","release","upload","plottwist-probe",f"q{tag}.mp4","--clobber"])
               break
   if not ok: break
+# Lightricks at 5 s, with and without prompt expansion
