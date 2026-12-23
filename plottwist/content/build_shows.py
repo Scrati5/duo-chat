@@ -12,9 +12,9 @@ HINT=[("South Asian","Nair Rao Anand Sethi Kapoor Malhotra Rahman Menon Shah Had
 HM={w:e for e,l in HINT for w in l.split() if not w.endswith(":x")}
 WARD={ # hero f, hero m, love f, love m, villain f, villain m
 "BIL":("cream blouse and blazer","plain white shirt and dark jacket","navy tailored dress with sleeves","charcoal three-piece suit","ivory power suit and pearls","black pinstripe suit"),
-"REV":("black high-neck coat","dark wool overcoat","burgundy turtleneck","grey suit and loosened tie","emerald high-neck gown with long sleeves","midnight blue tuxedo"),
+"REV":("black high-neck coat","dark wool overcoat","burgundy turtleneck","grey suit and loosened tie","emerald velvet suit jacket and gold brooch","midnight blue tuxedo"),
 "WOLF":("brown leather jacket over a knit sweater","worn denim jacket","forest green cloak","black leather jacket and henley shirt","silver fur-collared coat","heavy dark fur-collared coat"),
-"VAMP":("dark velvet jacket","corduroy jacket and scarf","deep purple velvet dress with long sleeves","black velvet frock coat","black lace high-neck Victorian dress","long black coat with silver buttons"),
+"VAMP":("dark velvet jacket","corduroy jacket and scarf","deep purple velvet dress with long sleeves","black velvet frock coat","black velvet high-neck Victorian coat dress","long black coat with silver buttons"),
 "MOB":("red silk blouse and black blazer","brown suit and glasses","wine red coat","black suit with open collar","white fur-collared coat and dark glasses","grey double-breasted suit and gold ring"),
 "WED":("elegant white wedding dress with long lace sleeves","cream suit","pale blue dress with sleeves","classic black tuxedo","lilac skirt suit and brooch","beige linen suit"),
 "SEC":("oatmeal sweater and long coat","navy peacoat","green knit cardigan","grey wool coat and scarf","sharp white coat dress","camel coat and black turtleneck"),
