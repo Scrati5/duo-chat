@@ -1,7 +1,7 @@
 name: Plot Twist live video probe
 on:
   push:
-    paths: ['plottwist/live/**']
+    paths: ['plottwist/live/probe.py']
 permissions: {contents: write}
 jobs:
   probe:

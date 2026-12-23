@@ -18,6 +18,7 @@ import java.io.File
 object Repo {
     private lateinit var ctx: Context
     lateinit var catalog: List<Show> private set
+    lateinit var originals: List<Original> private set
     private val _state = MutableStateFlow(AppState())
     val state = _state.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -29,6 +30,7 @@ object Repo {
         if (::ctx.isInitialized) return
         ctx = c.applicationContext
         catalog = Catalog.parse(ctx.assets.open("shows.txt").bufferedReader().readText())
+        originals = ctx.assets.list("originals")!!.filter { it.endsWith(".txt") }.sorted().map { Original.parse(it.removeSuffix(".txt"), ctx.assets.open("originals/$it").bufferedReader().readText()) }
         val f = File(ctx.filesDir, "state.json")
         if (f.exists()) runCatching { _state.value = Codec.decode(f.readText()) }.onFailure {
             Log.e("PTTEST", "state unreadable, kept a copy", it); f.copyTo(File(ctx.filesDir, "state.broken.json"), true)
@@ -60,6 +62,13 @@ object Repo {
         val end = p.current.ending
         st.copy(plays = st.plays + (p.showId to p.copy(updated = System.currentTimeMillis())),
             endings = if (end == null) st.endings else st.endings + (p.showId to (st.endings[p.showId].orEmpty() + end)))
+    }
+
+    fun original(id: String) = originals.firstOrNull { it.id == id }
+    fun journey(id: String) = state.value.journeys[id]?.takeIf { it.now in (original(id)?.episodes ?: emptyMap()) } ?: Journey(id)
+    fun put(j: Journey) = _state.update { st ->
+        val end = original(j.id)?.episodes?.get(j.now)?.ending.takeIf { j.done }; val k = "o${j.id}"
+        st.copy(journeys = st.journeys + (j.id to j.copy(updated = System.currentTimeMillis())), endings = if (end == null) st.endings else st.endings + (k to (st.endings[k].orEmpty() + end)))
     }
 
     fun playOrStart(show: Show): Play = state.value.plays[show.id] ?: restart(show)

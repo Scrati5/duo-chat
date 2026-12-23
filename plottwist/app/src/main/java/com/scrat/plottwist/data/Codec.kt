@@ -23,6 +23,7 @@ data class AppState(
     val plays: Map<String, Play> = emptyMap(),
     val liked: Set<String> = emptySet(),
     val endings: Map<String, Set<String>> = emptyMap(),
+    val journeys: Map<String, Journey> = emptyMap(),
 )
 
 object Codec {
@@ -67,7 +68,8 @@ object Codec {
     fun encode(a: AppState): String = JSONObject()
         .put("settings", a.settings.run { JSONObject().put("key", key).put("aiStory", aiStory).put("aiVoices", aiVoices).put("voices", voices).put("music", music).put("film", film).put("filmToken", filmToken).put("filmAgain", filmAgain).put("filmFirst", filmFirst) })
         .put("custom", JSONArray(a.custom.map(::show))).put("plays", JSONArray(a.plays.values.map(::play))).put("liked", JSONArray(a.liked.toList()))
-        .put("endings", JSONObject().apply { a.endings.forEach { (k, v) -> put(k, JSONArray(v.toList())) } }).toString()
+        .put("endings", JSONObject().apply { a.endings.forEach { (k, v) -> put(k, JSONArray(v.toList())) } })
+        .put("journeys", JSONArray(a.journeys.values.map { JSONObject().put("id", it.id).put("path", JSONArray(it.path)).put("said", JSONArray(it.said)).put("trust", it.trust).put("done", it.done).put("u", it.updated) })).toString()
 
     fun decode(t: String): AppState {
         val o = JSONObject(t); val s = o.getJSONObject("settings"); val e = o.getJSONObject("endings")
@@ -76,6 +78,7 @@ object Codec {
                 s.optBoolean("film", true), s.optString("filmToken"), s.optLong("filmAgain"), s.optLong("filmFirst")),
             o.getJSONArray("custom").objects().map(::show), o.getJSONArray("plays").objects().map(::play).associateBy { it.showId }, o.getJSONArray("liked").strings().toSet(),
             e.keys().asSequence().associateWith { e.getJSONArray(it).strings().toSet() },
+            (o.optJSONArray("journeys") ?: JSONArray()).objects().map { j -> Journey(j.getString("id"), j.getJSONArray("path").let { a -> List(a.length()) { a.getInt(it) } }.ifEmpty { listOf(1) }, j.getJSONArray("said").strings(), j.optInt("trust"), j.optBoolean("done"), j.optLong("u")) }.associateBy { it.id },
         )
     }
 }

@@ -3,7 +3,7 @@ package com.scrat.plottwist.data
 /** A written original: a fixed cast who look at the viewer, episodes that branch, and moments where they wait for an answer. */
 data class Original(
     val id: String, val title: String, val genre: Genre, val logline: String, val you: String,
-    val cast: Map<Char, Person>, val episodes: Map<Int, Part>,
+    val cast: Map<Char, Person>, val episodes: Map<Int, Part>, private val calls: Map<Char, String>,
 ) {
     class Part(val n: Int, val title: String, val lines: List<Line>, val question: String, val choices: List<Pair<String, Int>>, val ending: String?)
 
@@ -11,15 +11,15 @@ data class Original(
     data class Line(val id: String, val who: Char, val mood: String, val text: String, val kind: Kind)
     enum class Kind { TELL, SAY, ASK, WARM, COLD, OTHER }
 
-    fun name(c: Char) = cast[c]?.let { p -> p.name.split(" ").let { w -> if (w[0] in titles) w.last().let { if (it == p.name) it else "${w[0]} $it" } else w[0] } } ?: ""
+    /** What the captions call a character: the name that the script uses for them. */
+    fun name(c: Char) = calls[c] ?: cast[c]?.name ?: ""
 
     companion object {
-        private val titles = setOf("Mr.", "Dr.", "Sergeant", "Conductor", "Colonel", "Chancellor", "Princess", "The")
         private val person = Regex("(LOVE|VILLAIN|FRIEND) (.+?)\\|(\\w)\\|(.+)")
         private val say = Regex("(@ )?([A-Z]+) \\((\\w+)\\): (.+)")
 
         fun parse(id: String, text: String): Original {
-            val head = HashMap<String, String>(); val cast = LinkedHashMap<Char, Person>(); val eps = LinkedHashMap<Int, Part>()
+            val head = HashMap<String, String>(); val cast = LinkedHashMap<Char, Person>(); val eps = LinkedHashMap<Int, Part>(); val calls = HashMap<Char, String>()
             var n = 0; var title = ""; var lines = ArrayList<Line>(); var q = ""; var choices = ArrayList<Pair<String, Int>>(); var who = 'L'
             fun close(end: String?) { if (n > 0) eps[n] = Part(n, title, lines, q, choices, end); n = 0 }
             fun add(w: Char, mood: String, t: String, k: Kind) { lines += Line("${n}_${lines.size}", w, mood, t, k) }
@@ -33,7 +33,7 @@ data class Original(
                 if (n == 0) { if (' ' in l) head[l.substringBefore(' ')] = l.substringAfter(' '); continue }
                 val s = say.matchEntire(l)
                 when {
-                    s != null -> { who = cast.entries.first { s.groupValues[2] in it.value.name.uppercase().split(" ") }.key; add(who, s.groupValues[3], s.groupValues[4], if (s.groupValues[1].isEmpty()) Kind.SAY else Kind.ASK) }
+                    s != null -> { who = cast.entries.first { s.groupValues[2] in it.value.name.uppercase().split(" ") }.key; calls[who] = s.groupValues[2].lowercase().replaceFirstChar { it.uppercase() }; add(who, s.groupValues[3], s.groupValues[4], if (s.groupValues[1].isEmpty()) Kind.SAY else Kind.ASK) }
                     l.startsWith("* ") -> add('N', "calm", l.drop(2), Kind.TELL)
                     l.startsWith("+ ") -> add(who, "warm", l.drop(2), Kind.WARM)
                     l.startsWith("- ") -> add(who, "cold", l.drop(2), Kind.COLD)
@@ -44,7 +44,7 @@ data class Original(
                 }
             }
             close(null)
-            return Original(id, head.getValue("TITLE"), Genre.of(head["GENRE"] ?: ""), head["LOGLINE"] ?: "", head["YOU"] ?: "you", cast, eps)
+            return Original(id, head.getValue("TITLE"), Genre.of(head["GENRE"] ?: ""), head["LOGLINE"] ?: "", head["YOU"] ?: "you", cast, eps, calls)
         }
     }
 }

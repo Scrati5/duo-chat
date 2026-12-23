@@ -23,10 +23,14 @@ class MainActivity : ComponentActivity() {
 
     /** Used by the emulator self-test and for screenshots. Nothing is saved. */
     private fun demo(screen: String): Route {
+        val s0 = intent.getIntExtra("show", 1)
+        if (intent.getBooleanExtra("kit", false)) com.scrat.plottwist.live.Kit.start(this, listOf(com.scrat.plottwist.live.Kit.Piece.VOICE, com.scrat.plottwist.live.Kit.Piece.MOUTH))
         val s = intent.getIntExtra("show", 2).let { n -> Repo.catalog.firstOrNull { it.pack == n } ?: Repo.catalog[0] }
         Repo.demo(AppState(plays = Repo.catalog.take(4).associate { it.id to Engine.start(it, 1) }, liked = setOf("s3")))
         Log.i("PTTEST", "screen $screen")
         return when (screen) {
+            "original" -> Route.Original("%02d".format(s0))
+            "cinema" -> Route.Cinema("%02d".format(s0), intent.getBooleanExtra("ask", false), intent.getStringExtra("say"))
             "detail" -> Route.Detail(s.id)
             "player" -> Route.Player(s.id, typed = intent.getStringExtra("typed"))
             "choice" -> Route.Player(s.id, atChoice = true)

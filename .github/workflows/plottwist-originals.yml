@@ -1,5 +1,5 @@
 name: Plot Twist originals
-# Shoots the original stories. originals.txt holds: steps (stills, voice, clips), then story numbers or "all".
+# Shoots the original stories. originals.txt holds: steps (stills, voice, clips, cut), then story numbers or "all".
 on:
   push:
     paths: ["plottwist/media/originals.txt"]
@@ -8,7 +8,7 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
-    outputs: {stills: "${{ steps.p.outputs.stills }}", voice: "${{ steps.p.outputs.voice }}", clips: "${{ steps.p.outputs.clips }}"}
+    outputs: {stills: "${{ steps.p.outputs.stills }}", voice: "${{ steps.p.outputs.voice }}", clips: "${{ steps.p.outputs.clips }}", cut: "${{ steps.p.outputs.cut }}"}
     steps:
       - uses: actions/checkout@v4
       - id: p
@@ -16,7 +16,7 @@ jobs:
           for t in plottwist-takes plottwist-originals; do gh release view $t >/dev/null 2>&1 || gh release create $t --prerelease --title "Plot Twist originals ($t)" --notes "Used by the Plot Twist app. Do not delete."; done
           python3 - <<'P' >> $GITHUB_OUTPUT
           import json
-          w=open("plottwist/media/originals.txt").read().split(); n={"stills":3,"voice":2,"clips":3}
+          w=open("plottwist/media/originals.txt").read().split(); n={"stills":3,"voice":2,"clips":3,"cut":4}
           ids=[x for x in w if x.isdigit()] or [f"{i:02d}" for i in range(1,13)]
           for k,p in n.items(): print(k+"="+json.dumps([{"s":s,"p":f"{i}/{p}"} for i in range(p) for s in ids] if k in w else []))
           P
@@ -70,3 +70,16 @@ jobs:
         with: {python-version: "3.12"}
       - run: sudo swapoff -a; sudo fallocate -l 16G /swp && sudo chmod 600 /swp && sudo mkswap /swp && sudo swapon /swp; sudo apt-get install -y -qq ffmpeg >/dev/null; pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q tiktoken diffusers "transformers<5" accelerate sentencepiece protobuf safetensors
       - run: python plottwist/media/originals.py clips ${{ matrix.j.s }} ${{ matrix.j.p }}
+  cut:
+    needs: plan
+    if: needs.plan.outputs.cut != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: {fail-fast: false, matrix: {j: "${{ fromJson(needs.plan.outputs.cut) }}"}}
+    env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null; pip install -q "opencv-python-headless<5" onnxruntime librosa soundfile scipy pillow
+      - run: python plottwist/media/originals.py cut ${{ matrix.j.s }} ${{ matrix.j.p }}

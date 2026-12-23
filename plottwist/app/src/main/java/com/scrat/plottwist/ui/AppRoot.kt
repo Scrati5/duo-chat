@@ -23,12 +23,16 @@ import androidx.compose.ui.unit.sp
 import com.scrat.plottwist.Repo
 import com.scrat.plottwist.data.*
 import com.scrat.plottwist.media.Packs
+import com.scrat.plottwist.media.Reels
 import java.time.LocalDate
 
 sealed interface Route {
     data class Tabs(val tab: Int) : Route
     data class Detail(val id: String) : Route
     data class Player(val id: String, val atChoice: Boolean = false, val typed: String? = null, val replay: Boolean = false) : Route
+    data class Original(val id: String) : Route
+    /** [ask] starts at the first question and [say] answers it, both for the self-test. */
+    data class Cinema(val id: String, val ask: Boolean = false, val say: String? = null) : Route
     data class Editor(val id: String) : Route
 }
 
@@ -42,6 +46,8 @@ fun AppRoot(start: Route?) {
         is Route.Tabs -> Tabs(r.tab, { stack = listOf(Route.Tabs(0)) + if (it == 0) emptyList() else listOf(Route.Tabs(it)) }, go)
         is Route.Detail -> DetailScreen(r.id, go, back)
         is Route.Player -> PlayerScreen(r, back)
+        is Route.Original -> OriginalScreen(r.id, go, back)
+        is Route.Cinema -> CinemaScreen(r, back)
         is Route.Editor -> EditorScreen(r.id, go, back)
     }
 }
@@ -84,10 +90,11 @@ private fun HomeScreen(go: (Route) -> Unit) {
             return@Column
         }
         val day = LocalDate.now().toEpochDay().toInt()
-        val star = remember(day) { Repo.catalog[Math.floorMod(day * 37, Repo.catalog.size)] }
         val going = st.plays.values.filter { !it.finished }.sortedByDescending { it.updated }.mapNotNull { Repo.show(it.showId) }
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-            item { Hero(star) { go(Route.Detail(star.id)) } }
+            val lead = Repo.originals[Math.floorMod(day, Repo.originals.size)]
+            item { Hero("o${lead.id}", lead.title, lead.logline, { Reels.poster(it, lead.id) }) { go(Route.Original(lead.id)) } }
+            item { Originals(Repo.originals) { go(Route.Original(it.id)) } }
             if (going.isNotEmpty()) item { Shelf("Continue watching", going) { go(Route.Player(it.id)) } }
             items(Genre.entries.let { g -> g.drop(day.mod(g.size)) + g.take(day.mod(g.size)) }) { g -> Shelf(g.label, remember(g) { Repo.catalog.filter { it.genre == g } }) { go(Route.Detail(it.id)) } }
         }
@@ -95,15 +102,31 @@ private fun HomeScreen(go: (Route) -> Unit) {
 }
 
 @Composable
-private fun Hero(s: Show, open: () -> Unit) {
-    val bmp = rememberBitmap(s.pack) { Packs.poster(it, s.pack) }
+private fun Hero(key: String, title: String, logline: String, art: (android.content.Context) -> android.graphics.Bitmap?, open: () -> Unit) {
+    val bmp = rememberBitmap(key, art)
     Box(Modifier.padding(16.dp, 12.dp).fillMaxWidth().height(400.dp).clip(RoundedCornerShape(18.dp)).background(PanelHigh).clickable(onClick = open)) {
         bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter) }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.35f to Color.Transparent, 1f to Ink)))
         Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
-            Text(s.title, style = MaterialTheme.typography.headlineMedium, color = Cream)
-            Text(s.logline, Modifier.padding(top = 6.dp, bottom = 12.dp), color = Cream, fontSize = 15.sp, lineHeight = 21.sp)
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = Cream)
+            Text(logline, Modifier.padding(top = 6.dp, bottom = 12.dp), color = Cream, fontSize = 15.sp, lineHeight = 21.sp)
             BigButton("Play today's pick", onClick = open)
+        }
+    }
+}
+
+/** The films with a cast that looks at you and talks back. */
+@Composable
+private fun Originals(all: List<Original>, open: (Original) -> Unit) = Column(Modifier.padding(top = 8.dp)) {
+    Text("Originals: talk with the cast", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+    LazyRow(Modifier.padding(top = 10.dp), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(all, key = { it.id }) { o ->
+            val bmp = rememberBitmap("o${o.id}") { Reels.poster(it, o.id) }
+            Box(Modifier.width(176.dp).aspectRatio(.6f).clip(RoundedCornerShape(14.dp)).background(PanelHigh).clickable(onClickLabel = "Open ${o.title}") { open(o) }) {
+                bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.5f to Color.Transparent, 1f to Color(0xF20E0A12))))
+                Text(o.title, Modifier.align(Alignment.BottomStart).padding(12.dp), color = Cream, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 22.sp)
+            }
         }
     }
 }

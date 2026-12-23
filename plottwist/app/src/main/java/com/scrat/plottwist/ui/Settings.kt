@@ -18,6 +18,8 @@ import com.scrat.plottwist.BuildConfig
 import com.scrat.plottwist.Repo
 import com.scrat.plottwist.ai.Gemini
 import com.scrat.plottwist.data.Settings
+import com.scrat.plottwist.live.Brain
+import com.scrat.plottwist.live.Kit
 import kotlinx.coroutines.*
 
 @Composable
@@ -29,6 +31,8 @@ fun SettingsScreen() {
     val on = s.key.isNotBlank()
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium) }
+        item { KitCard() }
+        item { MindCard() }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Gemini key", fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -74,4 +78,18 @@ fun SettingsScreen() {
 private fun Toggle(title: String, sub: String?, on: Boolean, set: (Boolean) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f).padding(end = 12.dp)) { Text(title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp); sub?.let { Note(it) } }
     Switch(on, set)
+}
+
+/** Phones with Google's built-in model need nothing here. Others can download one. */
+@Composable
+private fun MindCard() {
+    val ctx = LocalContext.current; val p by Kit.progress.collectAsState(); val has = remember(p) { Kit.has(ctx, Kit.Piece.MIND) }; var phone by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(Unit) { val b = Brain(ctx, null); b.open(); phone = b.source == "phone"; b.close() }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("How the cast thinks", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Note(when { phone == null -> "Checking this phone"; phone == true -> "This phone has its own AI, so characters can answer anything you say, offline and free."; has -> "The downloaded AI answers for the characters, offline and free."
+            else -> "This phone's own AI is not available right now. Without one, characters answer with the reactions that were filmed for each scene. A free Gemini key below also works, or this one-time ${"%.1f".format(Kit.Piece.MIND.mb / 1024f)} GB download." })
+        if (phone == false && !has && p == null) OutlinedButton({ Kit.start(ctx, listOf(Kit.Piece.MIND)) }, shape = RoundedCornerShape(14.dp)) { Text("Download the AI") }
+        if (has && p == null) TextButton({ Kit.file(ctx, Kit.Piece.MIND).delete(); Kit.start(ctx, emptyList()) }) { Text("Remove the download") }
+    }
 }

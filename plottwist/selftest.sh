@@ -1,7 +1,7 @@
 #!/bin/bash
 # Emulator self-test: a real first launch, then an episode played end to end, a typed line, and every main screen.
 P=com.scrat.plottwist
-adb install -r PlotTwist.apk
+adb install -r test.apk
 adb shell settings put system screen_off_timeout 1800000
 adb logcat -c
 snap() { adb exec-out screencap -p > s.png; python3 -c "from PIL import Image; Image.open('s.png').convert('RGB').save('shot-$1.jpg',quality=85)" || cp s.png shot-$1.jpg; }

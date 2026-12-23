@@ -1,0 +1,92 @@
+package com.scrat.plottwist.live
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.media.MediaMetadataRetriever
+import android.os.Build
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.scrat.plottwist.data.Original
+import com.scrat.plottwist.media.Reels
+import kotlinx.coroutines.*
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+/** Films an actor saying something new, right now: their voice, their face, and a mouth that forms the words. */
+class Talk(private val ctx: Context, private val o: Original) : AutoCloseable {
+    /** What to draw at this moment. */
+    class Picture(val frame: Bitmap, val patch: Bitmap?, val box: Rect)
+
+    var picture by mutableStateOf<Picture?>(null); private set
+    private var speech: Speech? = null
+    private var mouth: Mouth? = null
+    private val voices = HashMap<Char, Speech.Voice>()
+    private var takeKey = ""; private var take: Take? = null
+    private class Take(val frames: List<Bitmap>, val boxes: List<Rect>) {
+        private val loop = maxOf(1, frames.size * 2 - 2)
+        /** The take runs there and back again, like the clip that it came from. */
+        fun at(i: Int) = (i % loop).let { if (it < frames.size) it else loop - it }
+    }
+
+    suspend fun open() = withContext(Dispatchers.Default) {
+        if (speech == null) speech = Speech(Kit.file(ctx, Kit.Piece.VOICE)); if (mouth == null) mouth = Mouth(Kit.file(ctx, Kit.Piece.MOUTH))
+    }
+
+    private fun take(who: Char, look: String): Take {
+        take?.takeIf { takeKey == "$who$look" }?.let { return it }
+        val boxes = Reels.faces(ctx, o, who, look); val n = boxes.size / 2 + 1; val m = MediaMetadataRetriever()
+        try {
+            m.setDataSource(Reels.listening(ctx, o, who, look).path)
+            val f = if (Build.VERSION.SDK_INT >= 28) m.getFramesAtIndex(0, n).map { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it } else listOfNotNull(m.getFrameAtTime(0))
+            return Take(f, boxes.take(f.size)).also { take = it; takeKey = "$who$look" }
+        } finally { m.release() }
+    }
+
+    /** Says [text]. [begin] runs at the moment the actor starts to speak, with the length in milliseconds. */
+    suspend fun say(who: Char, look: String, text: String, begin: suspend (Long) -> Unit) = coroutineScope {
+        open(); val t0 = System.currentTimeMillis()
+        val shot = async(Dispatchers.Default) { take(who, look) }
+        val voice = withContext(Dispatchers.Default) {
+            val like = voices.getOrPut(who) { Speech.read(Reels.voice(ctx, o, who)) }; val v = speech!!.say(text, like); val pad = v.rate / 4
+            Speech.Voice(FloatArray(v.pcm.size + pad * 2) { i -> v.pcm.getOrElse(i - pad) { 0f } }, v.rate)
+        }
+        val t1 = System.currentTimeMillis(); val mel = withContext(Dispatchers.Default) { Mel.of(Mel.resample(voice.pcm, voice.rate, Mel.RATE)) }
+        val film = shot.await(); val ms = voice.pcm.size * 1000L / voice.rate; val total = (ms * FPS / 1000).toInt()
+        val patches = ConcurrentHashMap<Int, Bitmap>(); fun make(i: Int) { val k = film.at(i); patches[i] = mouth!!.patch(film.frames[k], film.boxes[k], mel, i * Mel.PER_SECOND / FPS) }
+        val each = withContext(Dispatchers.Default) { make(0); val a = System.nanoTime(); make(1); (System.nanoTime() - a) / 1e6 }
+        // Slower phones redraw the mouth on every second or third picture, and start once the rest is sure to be ready in time.
+        val gap = when { each < 34 -> 1; each < 80 -> 2; else -> 3 }; val need = (total / gap) * each * 1.15; val wait = (need - ms * .9).toLong().coerceAtLeast(gap * 6L)
+        val work = launch(Dispatchers.Default) { for (i in 0 until total step gap) { ensureActive(); if (i > 1) make(i) } }
+        delay(wait); Log.i("PTTEST", "live line ready: voice ${t1 - t0} ms, mouth ${each.toInt()} ms each, every $gap, waited $wait ms, says ${ms} ms")
+        val track = AudioTrack.Builder().setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(voice.rate).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(voice.pcm.size * 4).build()
+        var late = 0
+        try {
+            track.write(voice.pcm, 0, voice.pcm.size, AudioTrack.WRITE_BLOCKING); begin(ms); track.play(); val start = System.nanoTime(); var last = -1
+            while (true) {
+                // The sound card's own clock keeps the lips on the words. The wall clock takes over where there is no sound output.
+                val heard = track.playbackHeadPosition; val wall = (System.nanoTime() - start) / 1_000_000
+                val at = if (heard > 0) heard * 1000L / voice.rate else if (wall > 600) wall else 0
+                val i = (at * FPS / 1000).toInt(); if (i >= total || wall > ms + 1500) break
+                if (i != last) {
+                    last = i; val k = film.at(i); var p = i; while (p > 0 && patches[p] == null && p > i - 4) p--
+                    if (patches[p] == null) late++
+                    picture = Picture(film.frames[k], patches[p], film.boxes[k]); patches.keys.removeAll { it < i - 6 }
+                }
+                delay(8)
+            }
+            Log.i("PTTEST", "live line played, $late of $total pictures without a mouth")
+        } finally { track.release(); work.cancel() }
+    }
+
+    fun clear() { picture = null }
+    override fun close() { speech?.close(); mouth?.close(); speech = null; mouth = null; take = null; picture = null }
+    companion object { const val FPS = 24 }
+}
