@@ -49,10 +49,10 @@ MOTION.update({
  "pair":"The two people talk quietly to each other, small natural head movements, breathing, light moving over them. Slow cinematic orbit, realistic motion."})
 # What the viewer does to them, seen through the viewer's own eyes. The app picks one of these when the viewer acts instead of talking.
 ACTS={
- "hug":"The {x} steps close to the camera, opens both arms and wraps them around the viewer in a tight hug, eyes closing, cheek pressed beside the lens.",
+ "embrace":"The {x} steps forward right up to the camera until the shoulder and the hair fill the whole picture, chin resting past the lens, eyes closing, breathing out in relief, the picture swaying gently.",
  "hand":"The {x} looks down, reaches out one hand toward the camera, takes the viewer's hand and holds it, then looks up into the lens with feeling.",
- "tender":"The {x} leans in slowly until the face is very close to the camera, eyes half closing, a tender breath, a small loving smile.",
- "push":"The {x} is shoved hard, stumbles backwards away from the camera, arms flying up for balance, hair whipping, shocked and hurt eyes.",
+ "near":"The {x} slowly comes closer to the camera until the face fills the picture, soft shining eyes looking into the lens, lips parting in a faint loving smile, arms down out of sight.",
+ "shove":"The {x} jerks backwards as if struck, the upper body rocking back and the hair swinging, then catches the balance and stares into the lens in shock, mouth open, breathing hard. The face stays toward the camera.",
  "threat":"The {x} freezes in fear, raises both open hands slowly in front of the chest and takes one careful step back from the camera, breathing fast.",
  "shout":"The {x} flinches hard at a sudden shout, shoulders jumping, turns the face away for a moment, then looks back at the camera with wide eyes.",
  "leave":"The {x} reaches one arm out toward the camera, desperate to stop the viewer from leaving, as the camera moves backwards and away, the figure getting smaller.",

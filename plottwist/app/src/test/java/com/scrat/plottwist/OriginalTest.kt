@@ -46,7 +46,7 @@ class OriginalTest {
     }
 
     @Test fun deedsFindTheirFootage() {
-        for ((t, a) in listOf("I throw my wine in her face" to "break", "hug her" to "hug", "I slap him" to "push", "I grab his hand" to "hand", "run out the door" to "leave", "I kiss her" to "tender", "smash the vial" to "break", "I hide under the desk" to "hush", "call the police" to "call"))
+        for ((t, a) in listOf("I throw my wine in her face" to "break", "hug her" to "embrace", "I slap him" to "shove", "I grab his hand" to "hand", "run out the door" to "leave", "I kiss her" to "near", "smash the vial" to "break", "I hide under the desk" to "hush", "call the police" to "call"))
             assertEquals(t, a, Acts.of(t))
         assertNull(Acts.of("think about it")); assertEquals(16, Acts.all.size); Acts.all.forEach { assertTrue(Acts.answer(it, 3).first.length > 10) }
     }

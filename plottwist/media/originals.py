@@ -146,7 +146,7 @@ def voice(s):
         f=f"vo/{id}.wav"; sf.write(f,w,m.sr,subtype="PCM_16"); out.append(f); tot.append(best[0]); log(id,x["who"],x["mood"],"err",round(best[0],2),"takes",take+1,round(len(w)/m.sr,1),"s in",round(time.time()-t),"s",("HEARD "+best[2]) if best[0]>.12 else "")
     log("MEAN",sum(tot)/len(tot)); pack(z,out)
 
-ACTS="hug hand tender push threat shout leave come give laugh comfort hush search call drink break".split()
+ACTS="embrace hand near shove threat shout leave come give laugh comfort hush search call drink break".split()
 def takes(s,step):
     """The clips to film in one step: the scenes, or what each actor does when the viewer acts instead of talking."""
     if step=="clips": return [j[0] for j in jobs(s) if j[0]!="poster" and not j[0].endswith("_talk")]
@@ -248,11 +248,21 @@ def talk(s):
         for t in range(N): k=(at+t)%len(F); G.append(face.draw(F[k],B[k],m[min(max(0,t-1),len(m)-1)],rest,FORCE.get(mood,1.0),0 if loop else 1.3))
         if loop: G+=G[-2:0:-1]
         h,wd=G[0].shape[:2]; f=f"tk/{id}.mp4"; write(f,G,None,13,(wd,h)); log("talk",id,N,"pictures",round((time.time()-t0)/N,1),"s each"); pack(z(id),[f])
+def bundle(s):
+    """Packs what the actors do for the app. The takes begin with a moment of stillness, which is cut."""
+    want={f"{CAST}{s.n}-clip-{k}.zip" for k in takes(s,"acts")}; t=time.time()
+    while want-there() and time.time()-t<18000: time.sleep(60)
+    unpack(f"{CAST}{s.n}-clip-?_act_*.zip","cl"); os.makedirs("out",exist_ok=True); out=[]
+    for k in takes(s,"acts"):
+        if not os.path.exists(f"cl/{k}.mp4"): continue
+        sh("ffmpeg","-y","-loglevel","error","-ss","0.6","-i",f"cl/{k}.mp4","-vf","setpts=1.3*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1","-crf","12","slow.mp4"); F=frames("slow.mp4"); f=f"out/{k}.mp4"; write(f,(frame(x,1.02,.5,.45) for x in F),None,21); out.append(f)
+    with zipfile.ZipFile(f"o{s.n}_acts.zip","w",zipfile.ZIP_STORED) as a: [a.write(f,os.path.basename(f)) for f in out]
+    put(MEDIA,f"o{s.n}_acts.zip"); log(len(out),"of",len(want))
 def cut(s):
     """Edits the finished scenes: every line with its own voice, matched lips, framing and room, packed per episode."""
     import numpy as np, soundfile as sf, librosa, cv2
     from PIL import Image
-    want={f"{CAST}{s.n}-clip-{k}.zip" for k in takes(s,"clips")}|{f"{CAST}{s.n}-talk-{j[0]}.zip" for j in talked(s)}|({f"{CAST}{s.n}-clip-{k}.zip" for k in takes(s,"acts")} if "acts" in open("plottwist/media/originals.txt").read().split() else set()); t=time.time()
+    want={f"{CAST}{s.n}-clip-{k}.zip" for k in takes(s,"clips")}|{f"{CAST}{s.n}-talk-{j[0]}.zip" for j in talked(s)}; t=time.time()
     while want-there():
         if time.time()-t>14000: raise SystemExit("clips are missing")
         time.sleep(45)
@@ -286,4 +296,4 @@ def cut(s):
         json.dump(meta,open("out/boxes.json","w")); files.append("out/boxes.json"); Image.open("st/poster.png").convert("RGB").save("out/poster.webp",quality=86); files.append("out/poster.webp")
         with zipfile.ZipFile(f"o{s.n}.zip","w",zipfile.ZIP_STORED) as a: [a.write(f,os.path.basename(f)) for f in files]
         put(MEDIA,f"o{s.n}.zip")
-if __name__=="__main__": {"stills":stills,"voice":voice,"talk":talk,"clips":clips,"acts":lambda s:clips(s,"acts"),"cut":cut}[sys.argv[1]](Story(sys.argv[2]))
+if __name__=="__main__": {"stills":stills,"voice":voice,"talk":talk,"clips":clips,"acts":lambda s:clips(s,"acts"),"bundle":bundle,"cut":cut}[sys.argv[1]](Story(sys.argv[2]))

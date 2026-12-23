@@ -4,11 +4,11 @@ package com.scrat.plottwist.data
 object Acts {
     /** The actions that were filmed ahead with every actor. They stand in when the free film server has no time left. */
     private val filmed: List<Pair<String, Regex>> = listOf(
-        "push" to "push|shove|punch|hit|slap|kick|tackle|attack|fight|knock (him|her|them) (down|over|out)|trip|headbutt|wrestle|throw (him|her|them)",
+        "shove" to "push|shove|punch|hit|slap|kick|tackle|attack|fight|knock (him|her|them) (down|over|out)|trip|headbutt|wrestle|throw (him|her|them)",
         "break" to "smash|shatter|break|crush|destroy|throw|toss|hurl|drop|burn|spill|splash|pour|tear|rip|flip|explode|blow up",
         "threat" to "threaten|point (a|the|my|his|her) (gun|knife|weapon|sword)|gun|knife|sword|weapon|aim|stab|shoot|kill|choke|strangle|tie (him|her|them)|arrest|handcuff|corner",
-        "hug" to "hug|embrace|cuddle|hold (him|her|them|you)( close| tight)?$|wrap my arms|take (him|her|them|you) in my arms",
-        "tender" to "kiss|lean in|touch (his|her|their|your) (face|cheek|hair)|caress|stroke|flirt|dance",
+        "embrace" to "hug|embrace|cuddle|hold (him|her|them|you)( close| tight)?$|wrap my arms|take (him|her|them|you) in my arms",
+        "near" to "kiss|lean in|touch (his|her|their|your) (face|cheek|hair)|caress|stroke|flirt|dance",
         "hand" to "(take|hold|grab|squeeze|reach for|shake) (his|her|their|your) (hand|arm|wrist|fingers)|handshake|high.?five",
         "comfort" to "comfort|console|wipe|calm (him|her|them)|help (him|her|them) up|pat|reassure|cover (him|her|them)|bandage",
         "leave" to "leave|run|escape|flee|walk (away|out|off)|storm out|go (home|away|out)|get out|drive|jump|climb|exit|back away|turn away",
@@ -44,11 +44,11 @@ object Acts {
 
     /** What a character says after an action when no model is there to write it. */
     fun answer(act: String?, turn: Int): Pair<String, Original.Kind> = when (act) {
-        "push" -> listOf("What is wrong with you? You could have hurt me.", "Do that again, and we are finished.")[turn % 2] to Original.Kind.COLD
+        "shove" -> listOf("What is wrong with you? You could have hurt me.", "Do that again, and we are finished.")[turn % 2] to Original.Kind.COLD
         "break" -> listOf("Do you have any idea what you just did?", "Well. There is no putting that back together.")[turn % 2] to Original.Kind.COLD
         "threat" -> listOf("Easy. Nobody has to get hurt. Tell me what you want.", "You don't want to do this. I can see it in your hands.")[turn % 2] to Original.Kind.COLD
-        "hug" -> listOf("I didn't know how much I needed that.", "Don't let go yet. Just one more second.")[turn % 2] to Original.Kind.WARM
-        "tender" -> listOf("You really do pick your moments.", "Careful. I might start to believe you.")[turn % 2] to Original.Kind.WARM
+        "embrace" -> listOf("I didn't know how much I needed that.", "Don't let go yet. Just one more second.")[turn % 2] to Original.Kind.WARM
+        "near" -> listOf("You really do pick your moments.", "Careful. I might start to believe you.")[turn % 2] to Original.Kind.WARM
         "hand" -> listOf("Your hands are freezing. Are you as scared as I am?", "All right. Together, then.")[turn % 2] to Original.Kind.WARM
         "comfort" -> listOf("Thank you. Nobody has done that for me in a long time.", "I'm all right. I will be. Stay a minute.")[turn % 2] to Original.Kind.WARM
         "leave" -> listOf("Wait. Please. If you go now, you will never know the rest.", "Don't you walk away from this!")[turn % 2] to Original.Kind.OTHER
