@@ -43,7 +43,7 @@ class Mouth(model: File) : AutoCloseable {
         const val S = 256
         /** A soft oval over the mouth and chin, the same one that the filmed lines use. */
         private val mask: IntArray = run {
-            val a = FloatArray(S * S) { i -> val dx = (i % S - 128) / 84f; val dy = (i / S - 186) / 58f; if (dx * dx + dy * dy <= 1f) 1f else 0f }
+            val a = FloatArray(S * S) { i -> val dx = (i % S - 128) / 58f; val dy = (i / S - 196) / 46f; if (dx * dx + dy * dy <= 1f) 1f else 0f }
             val k = FloatArray(67) { val d = it - 33f; exp(-d * d / (2 * 11f * 11f)) }; val sum = k.sum(); val b = FloatArray(S * S)
             for (y in 0 until S) for (x in 0 until S) { var s = 0f; for (j in k.indices) s += k[j] * a[y * S + (x + j - 33).coerceIn(0, S - 1)]; b[y * S + x] = s / sum }
             IntArray(S * S) { i -> val x = i % S; val y = i / S; var s = 0f; for (j in k.indices) s += k[j] * b[(y + j - 33).coerceIn(0, S - 1) * S + x]; (s / sum * 255 + .5f).toInt() }

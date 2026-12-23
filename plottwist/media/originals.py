@@ -182,7 +182,7 @@ class Lips:
         import cv2, onnxruntime as ort, urllib.request, numpy as np
         urllib.request.urlretrieve("https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx","y.onnx"); s.det=cv2.FaceDetectorYN.create("y.onnx","",(320,320),.6)
         get("plottwist-models","wav2lip_256.onnx"); s.net=ort.InferenceSession("wav2lip_256.onnx",providers=["CPUExecutionProvider"])
-        M=np.zeros((256,256),np.float32); cv2.ellipse(M,(128,186),(84,58),0,0,360,1,-1); s.mask=cv2.GaussianBlur(M,(0,0),11)[...,None]
+        M=np.zeros((256,256),np.float32); cv2.ellipse(M,(128,196),(58,46),0,0,360,1,-1); s.mask=cv2.GaussianBlur(M,(0,0),12)[...,None]
     def boxes(s,F):
         """Where the face is in every frame, steadied over neighbouring frames so that the mouth never jitters."""
         import numpy as np
