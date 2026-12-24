@@ -281,14 +281,17 @@ def cut(s):
     for e,L in list(s.eps.items())[i::n]:
         z=f"o{s.n}_{e}.zip"; out=[]; turn={}
         for q,x in enumerate(L):
-            who=x["who"]; f=f"out/{e}_{q}.mp4"; w,r=spoken(s,f"{e}_{q}",who); sf.write("a.wav",w,r); N=int(len(w)/r*24)
+            who=x["who"]; f=f"out/{e}_{q}.mp4"; w,r=spoken(s,f"{e}_{q}",who); N=int(len(w)/r*24)
+            # Measured against the lip matching model, the talking faces still run one and a half pictures ahead: one picture is taken off here, and half of one off the sound.
+            if who!="N": w=np.concatenate([w[int(.021*r):],np.zeros(int(.021*r),"float32")])
+            sf.write("a.wav",w,r)
             if who=="N":
                 c=f"cl/shot{x['shot']:02d}.mp4"; sh("ffmpeg","-y","-loglevel","error","-i",c,"-vf","setpts=2*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1","-crf","12","slow.mp4"); F=frames("slow.mp4") or frames(c); F=F+F[-2:0:-1]
                 G=(frame(F[t%len(F)],1.02+.05*t/max(N,1),.5,.45) for t in range(N))
             else:
                 F=frames(f"tk/{e}_{q}.mp4"); k=turn[who]=turn.get(who,-1)+1; C=np.array(boxes[f"{who}_{MOODS[x['mood']]}"],"float32")
                 Z=1.3 if x["kind"]=="ask" or x["mood"] in("whisper","broken","shout","shock") else (1.0,1.18,1.08)[k%3]; h,wd=F[0].shape[:2]; cx=(C[:,0]+C[:,2]).mean()/2/wd; cy=(C[:,1]+C[:,3]).mean()/2/h
-                G=(frame(F[min(t,len(F)-1)],Z+.045*t/max(N,1),cx,cy) for t in range(N))
+                G=(frame(F[min(max(0,t-1),len(F)-1)],Z+.045*t/max(N,1),cx,cy) for t in range(N))
             write(f,G,"a.wav"); out.append(f)
         with zipfile.ZipFile(z,"w",zipfile.ZIP_STORED) as a: [a.write(f,os.path.basename(f)) for f in out]
         put(MEDIA,z)
