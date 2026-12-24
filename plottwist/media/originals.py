@@ -256,14 +256,16 @@ def talk(s):
         for t in range(N): k=(at+t)%len(F); G.append(face.draw(F[k],B[k],m[min(max(0,t-1),len(m)-1)],rest,FORCE.get(mood,1.0),0 if loop else 1.3))
         if loop: G+=G[-2:0:-1]
         h,wd=G[0].shape[:2]; f=f"tk/{id}.mp4"; write(f,G,None,13,(wd,h)); log("talk",id,N,"pictures",round((time.time()-t0)/N,1),"s each"); pack(z(id),[f])
+# Takes that were looked at and turned out wrong (hands over the face, mostly). Without one, the app tells the action in words.
+DROP={"*":{"give","hand"},"01":{"F_embrace","V_embrace"},"03":{"F_embrace","L_laugh"},"04":{"L_embrace","F_call","V_call","F_leave"}}
 def bundle(s):
     """Packs what the actors do for the app. The takes begin with a moment of stillness, which is cut."""
     want={f"{CAST}{s.n}-clip-{k}.zip" for k in takes(s,"acts")}; t=time.time()
     while want-there() and time.time()-t<18000: time.sleep(60)
     unpack(f"{CAST}{s.n}-clip-?_act_*.zip","cl"); os.makedirs("out",exist_ok=True); out=[]
     for k in takes(s,"acts"):
-        if not os.path.exists(f"cl/{k}.mp4"): continue
-        sh("ffmpeg","-y","-loglevel","error","-ss","0.6","-i",f"cl/{k}.mp4","-vf","setpts=1.3*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1","-crf","12","slow.mp4"); F=frames("slow.mp4"); f=f"out/{k}.mp4"; write(f,(frame(x,1.02,.5,.45) for x in F),None,21); out.append(f)
+        if not os.path.exists(f"cl/{k}.mp4") or k.split("_")[-1] in DROP["*"] or k.replace("_act_","_") in DROP.get(s.n,()): continue
+        sh("ffmpeg","-y","-loglevel","error","-ss","0.6","-i",f"cl/{k}.mp4","-vf","setpts=1.3*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1","-crf","12","slow.mp4"); F=frames("slow.mp4"); F=F[:int(len(F)*(.62 if k.endswith("hush") else 1))]; f=f"out/{k}.mp4"; write(f,(frame(x,1.02,.5,.45) for x in F),None,21); out.append(f)
     with zipfile.ZipFile(f"o{s.n}_acts.zip","w",zipfile.ZIP_STORED) as a: [a.write(f,os.path.basename(f)) for f in out]
     put(MEDIA,f"o{s.n}_acts.zip"); log(len(out),"of",len(want))
 def cut(s):
