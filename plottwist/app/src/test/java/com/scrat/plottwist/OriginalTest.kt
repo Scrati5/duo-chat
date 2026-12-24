@@ -61,6 +61,8 @@ class OriginalTest {
         assertEquals("You throw the wine, and the whole table goes silent.", t.see); assertEquals("Well. At last, someone with a spine.", t.say); assertEquals(listOf("Climb onto the table", "Walk out into the snow"), t.next)
         assertEquals("You have made your move", Lines.turn("SEE: You ruin the dress.\nSAY: \"You have made your move,\" she whispers, her voice low.\nONE: Hold her gaze")!!.say)
         assertEquals("You run out into the rain.", Lines.turn("run out into the rain.\nSAY: Come back!\nONE: Keep running\nTWO: Turn around")!!.see)
+        assertEquals("", Lines.turn("SEE: You kiss him.\nSAY: Cole freezes, his eyes widening in complete shock.\nONE: You pull back")!!.say); assertEquals(listOf("Pull back"), Lines.turn("SEE: You kiss him.\nSAY: Oh!\nONE: You pull back.")!!.next)
+        for (t in listOf("This changes everything.", "Nobody does that to me.", "What is this?", "You destroy what you can no longer hold", "Well, that's one way to start a shift.")) assertEquals(t, Lines.turn("SEE: You run away.\nSAY: $t")!!.say)
         assertNotNull(Lines.turn("SEE: You run. SAY: Wait for me! ONE: Hide behind the car TWO: Turn around and face him"))
         assertEquals("The Broken Glass Ending", Lines.turn("SEE: You leave, and nobody follows you.\nSAY: Goodbye, then.\nNAME: The Broken Glass Ending")!!.name)
         assertNull(Lines.turn("Sure! What would you like to happen?")); assertNull(Lines.turn(null)); assertNull(Lines.turn("SEE: You meet a 15 years old girl.\nSAY: Hello there."))

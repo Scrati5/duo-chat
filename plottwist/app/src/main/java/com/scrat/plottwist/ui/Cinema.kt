@@ -141,7 +141,7 @@ fun CinemaScreen(route: Route.Cinema, back: () -> Unit) {
 
     /** What the character says after a deed. */
     suspend fun answerTo(w: Char, look: String, did: String, t: Outcome?) {
-        val (text, k) = t?.let { it.say to Tone.of(it.say) } ?: Acts.answer(Acts.of(did), off)
+        val (text, k) = t?.takeIf { it.say.isNotBlank() }?.let { it.say to Tone.of(it.say) } ?: Acts.answer(Acts.of(did), off)
         idle(w, look); j = j.copy(trust = j.trust + when (k) { Original.Kind.WARM -> 1; Original.Kind.COLD -> -1; else -> 0 })
         if (Kit.ready(ctx)) { beat = Beat.THINKING; if (sayLive(w, look, text)) j = j.say("${o.name(w)}: $text") }
     }
@@ -238,7 +238,7 @@ fun CinemaScreen(route: Route.Cinema, back: () -> Unit) {
             if (t == null) { note = "The ending did not come out right. Do one more thing, or try again."; beat = Beat.CHOICE; return@launch }
             val v = if (Kit.ready(ctx)) runCatching { talk.narrator(t.see) }.getOrNull() else null
             told = true; caption = t.see; beat = Beat.LIVE; if (v != null) talk.tell(v) else delay(1200L + t.see.length * 50L); caption = ""
-            if (Kit.ready(ctx)) sayLive(w, "calm", t.say)
+            if (Kit.ready(ctx) && t.say.isNotBlank()) sayLive(w, "calm", t.say)
             idle(w, "calm"); caption = ""; ownEnd = t.name ?: "Your Own Ending"; j = j.say("Then: ${t.see}").copy(done = true); Repo.put(j); sound.play(R.raw.sfx_riser); beat = Beat.ENDED
         }
     }

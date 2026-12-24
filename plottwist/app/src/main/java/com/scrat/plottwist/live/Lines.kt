@@ -54,7 +54,7 @@ SAY: Well, now they know we're here. Stay behind me.
 ONE: Grab the cash and run
 TWO: Sit down and ask to play
 
-SEE tells what the deed leads to, SAY is what ${o.cast.getValue(who).name} says out loud, ONE and TWO are two very different things the viewer could do next.
+SEE tells what the deed leads to, SAY is what ${o.cast.getValue(who).name} says out loud, ONE and TWO are two very different things the viewer could do next, at most seven words each, starting with a verb.
 Now the viewer does this: "${did.take(300)}"
 SEE: You"""
 
@@ -74,13 +74,14 @@ SEE: You"""
         // The prompt ends with "SEE: You", so an answer may carry on in the middle of that sentence.
         val t = (raw ?: return null).replace(Regex("(?s)<think>.*?(</think>|$)"), " ").trim().let { if (it.startsWith("SEE") || it.startsWith("**SEE") || !it.contains("SAY")) it else "SEE: " + (if (it.startsWith("You")) "" else "You ") + it }; val at = label.findAll(t).toList(); val m = HashMap<String, String>()
         at.forEachIndexed { i, l -> m.putIfAbsent(l.groupValues[1], t.substring(l.range.last + 1, at.getOrNull(i + 1)?.range?.first ?: t.length).let { v -> if (l.groupValues[1] == "SAY") Regex("[\"“]([^\"”]{2,}[.!?,…])[\"”]").findAll(v).joinToString(" ") { it.groupValues[1] }.trimEnd(',').ifBlank { v } else v }.substringBefore("\n\n").replace(Regex("[*_#\"“”]"), "").replace('’', '\'').replace(Regex(" ?[—–] ?"), ", ").replace(Regex("\\s+"), " ").trim().trimEnd('-', ' ')) }
-        val see = m["SEE"]?.takeIf { it.length in 8..400 } ?: return null; val say = read(m["SAY"], "")?.text ?: return null
+        val see = m["SEE"]?.takeIf { it.length in 8..400 } ?: return null; // A description of the character instead of their words cannot be spoken. The film then uses a line of its own.
+        val say = read(m["SAY"], "")?.text?.takeIf { x -> !Regex("^(He|She|They|[A-Z][a-z]+) (is |just |slowly |suddenly |only )?[a-z]+(s|es)\\b(?! (it|that|this|up)\\b)").containsMatchIn(x) || x.startsWith("This") || x.startsWith("That") || x.startsWith("What") } ?: ""
         if (assistant.containsMatchIn(see) || young.containsMatchIn(see) || !com.scrat.plottwist.data.Scene.filmable(see)) return null
-        return Outcome(see, say, listOfNotNull(m["ONE"], m["TWO"]).map { it.trimEnd('.') }.filter { it.length in 4..90 && !young.containsMatchIn(it) && com.scrat.plottwist.data.Scene.filmable(it) }.distinct(), m["NAME"]?.trimEnd('.')?.takeIf { it.length in 3..40 })
+        return Outcome(see, say, listOfNotNull(m["ONE"], m["TWO"]).map { it.trimEnd('.').removePrefix("You ").replaceFirstChar { c -> c.uppercase() } }.filter { it.length in 4..70 && !young.containsMatchIn(it) && com.scrat.plottwist.data.Scene.filmable(it) }.distinct(), m["NAME"]?.trimEnd('.')?.takeIf { it.length in 3..40 })
     }
 
     // The cast are adults. A model that gives one of them a younger age has it wrong.
-    private val young = Regex("\\b(1[0-7]|[1-9]|(four|fif|six|seven)teen|ten|eleven|twelve|thirteen)\\b( years old|, at|\\.|$)|\\b(schoolgirl|schoolboy|underage|minor)\\b", RegexOption.IGNORE_CASE)
+    private val young = Regex("\\b(1[0-7]|[1-9]|(four|fif|six|seven)teen|ten|eleven|twelve|thirteen)\\b( years old|, at|\\.|$)|\\b(\\d|1[0-7]|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\w+teen)[- ]year[- ]old|\\b(schoolgirl|schoolboy|underage|minor)\\b", RegexOption.IGNORE_CASE)
     // Signs that a model has stepped out of the scene. The filmed reaction is better then.
     private val assistant = Regex("language model|option \\d|nuance|you want to emphasize|\\bAI\\b|(can|may) I (help|assist) you|(input|question) you'd like|1\\. ", RegexOption.IGNORE_CASE)
     private val eager = Regex("^(sure|certainly|absolutely|here's|here is|here are)\\b", RegexOption.IGNORE_CASE)
